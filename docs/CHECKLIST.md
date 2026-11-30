@@ -186,6 +186,9 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 | AI 검색 자동 답변 (키 없음·AI 실패 때) | ✅ 힘듦·두 장소 사이·일정·숙소·준비물 질문 7개 | — |
 | 관련 목록 → 해당 카드·통계로 이동 | ✅ 구간·준비물·숙소 이동과 반짝임, AI 가 지어낸 항목 버림, AI 글은 글자로만 표시 | — |
 
+- ✅ 배포 (2026-11-30): Vercel 프로젝트 `jeju-hanbakwi-bike`, Root Directory `bike`, Production Branch `my-jeju` → https://jeju-hanbakwi-bike.vercel.app
+  - 첫 화면 200, `server.py` 404(올리지 않음), `/api/ask` 가 키 없음 503 으로 답하고 화면은 자동 답변으로 동작, 날씨 표시 확인
+  - ⏳ Vercel 환경 변수 `GEMINI_API_KEY` 를 넣지 않아 배포 주소에서 실제 AI 답변은 못 봄
 - ⏳ 휴대전화에서 카카오맵 **앱**이 자전거 길찾기로 바로 열리는지(`kakaomap://route ... by=BICYCLE`): 실제 휴대전화가 없어 확인하지 못함
 - ⏳ 고도 그래프는 카카오맵 그래프 그림을 40칸으로 읽은 값이라 ±5m 정도 차이가 있을 수 있음. 실제 주행 기록(GPX)으로 바꾸면 더 정확함
 - 카카오맵·Trip.com 주소 형식은 공개된 규칙이 아니라 실제 사이트에서 확인한 방식이라, 사이트가 바뀌면 다시 맞춰야 할 수 있음
