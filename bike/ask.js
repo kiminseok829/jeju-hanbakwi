@@ -212,12 +212,12 @@ function renderAnswer({ answer, refs, source, model }) {
   // AI 가 준 id 중 사이트에 실제로 있는 것만 씁니다.
   const valid = [...new Set(refs)].filter((id) => REFS[id]).slice(0, 5);
   const head = source === "ai"
-    ? `<span class="ai-badge">AI</span><b>AI 답변</b><span>· ${esc(model || "Gemini")}</span>`
+    ? `<span class="ai-badge">AI</span><b>AI 답변</b><span>· ${esc(model || "Gemini")} · 틀릴 수 있으니 중요한 건 출발 전 확인하세요</span>`
     : `<span class="ai-badge" style="background:#8d959c">자동</span><b>자동 답변</b><span>· AI 연결 전이라 사이트 자료로 계산했어요</span>`;
   box.innerHTML = `
     <div class="answer-head">${head}</div>
     <p class="answer-text"></p>
-    ${valid.length ? `<p class="ref-title">사이트에서 찾은 관련 내용</p>
+    ${valid.length ? `<p class="ref-title">이 사이트에서 이어서 보기</p>
     <div class="ref-list">${valid.map((id) => `
       <button class="ref" data-id="${id}">
         <span class="ref-kind ${REFS[id].cls}">${esc(REFS[id].kind)}</span>
