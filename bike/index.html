@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>제주 자전거 한 바퀴 — 234km 일주 안내</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!--
+    화면 배치는 Visit Jeju(visitjeju.net) 첫 화면의 순서를 참고했습니다.
+    큰 슬라이드 → 검색 → 배너 → 카드 줄 → 넘기는 이야기 카드 → 회색 바탕 해시태그 영역 → 바닥글.
+    로고·이름·사진·문구는 쓰지 않고, 내용은 모두 자전거 일주에 맞게 새로 썼습니다.
+  -->
+
+  <!-- 머리글: 첫 화면 위에서는 투명, 내려가면 흰 바탕으로 바뀝니다. -->
+  <header class="topbar" id="topbar">
+    <a class="logo" href="#top"><span class="logo-mark">🚲</span> 제주 자전거 한 바퀴</a>
+    <nav class="menu">
+      <a href="#packing">준비물</a>
+      <a href="#profile-section">코스·경사</a>
+      <a href="#stay">숙소</a>
+    </nav>
+    <div class="top-icons">
+      <button class="icon-btn" id="open-search" aria-label="검색">⌕</button>
+    </div>
+  </header>
+
+  <!-- 오른쪽에 떠 있는 바로가기 -->
+  <div class="quick-menu" id="quick-menu">
+    <button class="quick-toggle" id="quick-toggle" aria-expanded="false">＋<small>QUICK<br>MENU</small></button>
+    <div class="quick-list">
+      <a href="#packing">🎒 준비물</a>
+      <a href="#profile-section">⛰️ 경사</a>
+      <a href="#course">🗺️ 길찾기</a>
+      <a href="#stay">🏨 숙소</a>
+      <a href="#top">⬆ 맨 위로</a>
+    </div>
+  </div>
+
+  <!-- ① 큰 슬라이드 -->
+  <section class="hero" id="top">
+    <div class="slides" id="slides"></div>
+    <div class="hero-bottom">
+      <div class="hero-caption">
+        <div class="slide-progress"><span id="slide-count">1/4</span><i><b id="slide-bar"></b></i></div>
+        <div class="caption-row">
+          <button class="arrow" id="prev" aria-label="이전">‹</button>
+          <a class="caption-text" id="caption-link" href="#course">
+            <h1 id="caption-title"></h1>
+            <p id="caption-sub"></p>
+          </a>
+          <button class="arrow" id="next" aria-label="다음">›</button>
+        </div>
+      </div>
+      <div class="weather" id="weather">
+        <div class="weather-text">
+          <small>오늘<br>제주시</small>
+          <b id="weather-desc">날씨 확인 중</b>
+        </div>
+        <span class="weather-icon" id="weather-icon">⛅</span>
+        <button class="pause" id="pause" aria-label="자동 넘김 멈춤">❚❚</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 검색 -->
+  <section class="search-wrap" id="search">
+    <form class="search" id="search-form">
+      <input id="search-input" type="search" placeholder="'귤', '오르막', '애월'을 검색해 보세요" />
+      <button type="submit" class="search-icon" aria-label="검색">⌕</button>
+    </form>
+    <a class="search-more" href="#stay">숙소 찾기</a>
+    <div class="search-result" id="search-result" hidden></div>
+  </section>
+
+  <main>
+    <!-- ③ 배너: 며칠에 나눠 달릴지 -->
+    <section class="wrap">
+      <div class="banner">
+        <div class="banner-text">
+          <p class="banner-small">나만의 일주 일정 만들기</p>
+          <h2>며칠 동안<br>달려 볼까요?</h2>
+          <div class="day-chips" id="day-chips"></div>
+          <p class="banner-result" id="day-result"></p>
+        </div>
+        <div class="banner-art" aria-hidden="true">🚴‍♀️🍊</div>
+      </div>
+    </section>
+
+    <!-- ④ 카드 줄: 준비물 -->
+    <section class="wrap section" id="packing">
+      <div class="section-head">
+        <h2>옷은 챙겼는데, 귤은요?</h2>
+        <span class="head-note" id="packing-progress"></span>
+        <button class="more" id="packing-more">의외로 필요한 것만 ＋</button>
+      </div>
+      <!-- 세로 체크리스트: 상자 크기는 고정, 안에서 아래로 내려 봅니다. -->
+      <div class="checklist">
+        <ul class="check-scroll" id="packing-list"></ul>
+        <div class="check-nav">
+          <button id="pack-up" aria-label="위로">▲ 위로</button>
+          <button id="pack-down" class="primary" aria-label="아래로">아래로 ▼</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 경사 그래프 -->
+    <section class="wrap section" id="profile-section">
+      <div class="section-head">
+        <h2>한눈에 보는 오르막</h2>
+        <span class="head-note">카카오맵 자전거 길찾기 고도 자료 기준</span>
+      </div>
+      <!-- 일주 전체 요약 숫자 -->
+      <div class="stat-row" id="profile-stats"></div>
+      <div class="profile-card">
+        <div class="profile-legend">
+          <span><i class="dot l1"></i>평지 (최고 40m 미만)</span>
+          <span><i class="dot l2"></i>언덕 (40~79m)</span>
+          <span><i class="dot l3"></i>오르막 (80m 이상)</span>
+          <span class="muted">그래프를 누르면 아래 표에서 그 구간을 보여 줘요</span>
+        </div>
+        <svg id="profile" viewBox="0 0 1000 240" preserveAspectRatio="none" role="img" aria-label="일주 전체 고도 그래프"></svg>
+        <div class="profile-axis" id="profile-axis"></div>
+      </div>
+      <!-- 구간별 고도 표 -->
+      <div class="table-wrap">
+        <table class="climb-table" id="climb-table">
+          <thead>
+            <tr><th>구간</th><th>거리</th><th>예상 시간</th><th>최고 고도</th><th>오르는 높이 합</th><th>가장 가파른 곳</th><th>난이도</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted source">
+        거리는 공식 코스 안내도, 시간·고도는 카카오맵 자전거 길찾기("자전거 도로우선", 평속 20km/h 기준) 값입니다.
+        "오르는 높이 합"과 "가장 가파른 곳"은 카카오맵 고도 그래프를 약 0.5km 간격으로 읽어 계산해서, 실제 짧은 급경사는 이보다 가파를 수 있어요.
+      </p>
+    </section>
+
+    <!-- ⑤ 넘기는 이야기 카드: 구간 -->
+    <section class="wrap section" id="course">
+      <div class="section-head">
+        <h2>구간별 코스 이야기</h2>
+        <span class="head-note">용두암에서 서쪽으로 도는 순서</span>
+      </div>
+      <div class="carousel">
+        <button class="c-arrow left" data-target="course-track" aria-label="이전">‹</button>
+        <div class="track" id="course-track"></div>
+        <button class="c-arrow right" data-target="course-track" aria-label="다음">›</button>
+      </div>
+      <div class="dots" id="course-dots"></div>
+    </section>
+
+    <!-- ⑥ 회색 바탕: 숙소 -->
+    <section class="gray" id="stay">
+      <div class="wrap">
+        <h2 class="center-title">인증센터 근처에서 묵기</h2>
+        <p class="center-sub">10곳의 인증센터를 기준으로 숙소를 찾아요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나오니 날짜만 고르세요.</p>
+        <div class="stay-layout">
+          <div class="stay-side">
+            <div class="orange-bar"><span id="stay-current">전체</span><span>›</span></div>
+            <div class="hashtags" id="stay-filter"></div>
+            <p class="muted">원하는 것을 고르면 맞는 곳만 보여 드려요. 자전거를 맡길 수 있는지는 예약 전에 숙소에 꼭 물어보세요.</p>
+          </div>
+          <div class="stay-grid" id="stay-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑦ 함께 쓰면 좋은 곳 (Visit Jeju 의 SNS 아이콘 줄 자리) -->
+    <section class="wrap section links">
+      <h2 class="center-title">함께 쓰면 좋은 곳</h2>
+      <div class="link-row">
+        <a target="_blank" rel="noopener" href="https://map.kakao.com/?q=%EC%A0%9C%EC%A3%BC%20%ED%99%98%EC%83%81%EC%9E%90%EC%A0%84%EA%B1%B0%EA%B8%B8"><span class="l-kakao">K</span>카카오맵</a>
+        <a target="_blank" rel="noopener" href="https://kr.trip.com/hotels/list?city=737"><span class="l-trip">T</span>Trip.com</a>
+        <a target="_blank" rel="noopener" href="https://www.weather.go.kr/w/index.do"><span class="l-weather">☀</span>기상청</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><b>제주 자전거 한 바퀴</b> · 학습용 화면 구성 예시</p>
+    <p class="muted">화면 배치는 Visit Jeju 를 참고했습니다. 거리와 높이는 대략적인 값이니 출발 전 실제 길과 날씨를 확인하세요.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
