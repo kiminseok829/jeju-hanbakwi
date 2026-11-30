@@ -34,7 +34,8 @@ def read_env() -> dict:
 def get_key_and_model() -> tuple[str, str]:
     env = read_env()
     key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY", "")
-    model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL", "")
+    # api/.env 의 GEMINI_MODEL 은 본 서비스(일정 짜기)용이라, 자전거 페이지는 따로 BIKE_GEMINI_MODEL 을 봅니다.
+    model = env.get("BIKE_GEMINI_MODEL") or os.getenv("BIKE_GEMINI_MODEL", "")
     return key, model
 
 

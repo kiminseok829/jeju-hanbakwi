@@ -14,7 +14,11 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+# 앞에서부터 차례로 써 보고, 바쁘거나(503) 느리면 다음 모델로 넘어갑니다.
+# 2026-11-30 확인: gemini-3.8-flash 는 60초 동안 답이 없었고, 3.5-flash 2.9초 · 3.5-flash-lite 1.1초에 답함.
+# 다른 모델을 먼저 쓰고 싶으면 환경 변수 BIKE_GEMINI_MODEL 에 이름을 넣습니다.
+MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+TRY_TIMEOUT = 10     # 모델 하나를 기다리는 시간(초) — 넘으면 다음 모델로
 MAX_QUESTION = 200    # 질문 글자 수 제한 — 긴 글로 AI 비용을 키우지 못하게
 MAX_FACTS = 30_000    # 화면이 보내는 사이트 자료 크기 제한
 
@@ -39,7 +43,7 @@ def ask_gemini(question: str, facts: str, key: str, model: str) -> dict:
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=25) as response:
+    with urllib.request.urlopen(request, timeout=TRY_TIMEOUT) as response:
         data = json.loads(response.read().decode("utf-8"))
 
     text = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -65,12 +69,16 @@ def handle_ask(raw: bytes, key: str, model: str) -> tuple[int, dict]:
         return 400, {"error": "empty_question"}
     if not key:
         return 503, {"error": "no_key"}
-    try:
-        return 200, ask_gemini(question, facts, key, model or DEFAULT_MODEL)
-    except urllib.error.HTTPError as e:
-        print(f"[AI] Gemini 오류 {e.code}", flush=True)  # 응답 본문에 키가 섞일 수 있어 코드만 남깁니다.
-    except Exception as e:  # 네트워크 끊김, 형식이 틀린 답 등
-        print(f"[AI] 실패: {type(e).__name__}", flush=True)
+    models = ([model] if model else []) + [m for m in MODELS if m != model]
+    for m in models:
+        try:
+            return 200, ask_gemini(question, facts, key, m)
+        except urllib.error.HTTPError as e:
+            print(f"[AI] {m} 오류 {e.code}", flush=True)  # 응답 본문에 키가 섞일 수 있어 코드만 남깁니다.
+            if e.code in (400, 401, 403):
+                break  # 키가 틀렸거나 막힌 경우 — 다른 모델로 바꿔도 같으므로 멈춤
+        except Exception as e:  # 시간 초과, 네트워크 끊김, 형식이 틀린 답 등 → 다음 모델
+            print(f"[AI] {m} 실패: {type(e).__name__}", flush=True)
     return 502, {"error": "ai_failed"}
 
 
@@ -88,5 +96,5 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        status, body = handle_ask(raw, os.getenv("GEMINI_API_KEY", ""), os.getenv("GEMINI_MODEL", ""))
+        status, body = handle_ask(raw, os.getenv("GEMINI_API_KEY", ""), os.getenv("BIKE_GEMINI_MODEL", ""))
         send_json(self, status, body)
