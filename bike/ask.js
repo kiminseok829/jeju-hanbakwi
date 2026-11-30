@@ -23,9 +23,64 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // id 마다 [종류, 제목, 한 줄 설명, 누르면 할 일, AI 에게 줄 자료] 를 둡니다.
 function flash(el) {
   if (!el) return;
-  el.classList.remove("flash");
+  el.classList.remove("hl-pulse");
   void el.offsetWidth; // 애니메이션을 다시 시작하려고 한 번 읽습니다.
-  el.classList.add("flash");
+  el.classList.add("hl-pulse");
+}
+
+// ── 파란 테두리 강조 ─────────────────────────────────────
+// AI 답변의 관련 항목이 화면 어디에 있는지 파란 테두리와 "여기에요!" 로 알려 줍니다.
+// 다음 질문을 하거나 "강조 지우기"를 누를 때까지 남겨 둡니다.
+let highlighted = [];
+
+// 항목 id → 화면에서 테두리를 칠 곳들. [요소, 표시 방식]
+//   "abs": 상자 오른쪽 위에 표시 / "inline": 줄 끝에 표시 / "cell": 표 줄의 첫 칸에 표시
+function targetsOf(id) {
+  const q = (sel) => document.querySelector(sel);
+  let m;
+  if ((m = id.match(/^seg-(\d+)$/))) return [[$(`seg-${m[1]}`), "abs"], [$(`row-${m[1]}`), "cell"]];
+  if ((m = id.match(/^cp-(\d+)$/))) return [[$(`stay-${m[1]}`), "abs"]];
+  if (id.startsWith("pack-")) return [[$(id)?.querySelector(".check-row"), "inline"]];
+  // 섹션 전체는 상자 대신 섹션 제목에 표시합니다. (상자 모서리에 붙이면 그 안의 카드 하나를 가리키는 것처럼 보여서)
+  if (id === "section-profile") return [[q("#profile-section h2"), "inline"]];
+  if (id === "section-days") return [[q(".banner h2"), "inline"]];
+  if (id === "section-packing") return [[q("#packing h2"), "inline"]];
+  if (id === "section-stay") return [[q("#stay .center-title"), "inline"]];
+  return [];
+}
+
+function clearHighlights() {
+  document.querySelectorAll(".hl-target").forEach((el) => el.classList.remove("hl-target"));
+  document.querySelectorAll(".hl-badge").forEach((b) => b.remove());
+}
+
+// 목록을 다시 그리면(준비물 보기 바꾸기, 숙소 고르기) 테두리가 사라지므로, app.js 가 그린 뒤 이 함수를 다시 부릅니다.
+function applyHighlights() {
+  clearHighlights();
+  highlighted.forEach((id) => targetsOf(id).forEach(([el, mode]) => {
+    if (!el) return; // 지금 숨겨져 있는 항목(예: '의외로만' 보기에서 빠진 준비물)은 건너뜀
+    el.classList.add("hl-target");
+    const badge = document.createElement("span");
+    badge.className = "hl-badge" + (mode === "abs" ? " abs" : "");
+    badge.textContent = "여기에요!";
+    (mode === "cell" ? el.cells[0] : el).appendChild(badge);
+  }));
+}
+
+// 상자 안에서만 스크롤되는 곳(준비물 목록, 구간 카드 줄)은 첫 강조 항목이 보이게 미리 맞춰 둡니다.
+// 화면 전체는 움직이지 않으니, 사용자가 그곳까지 내려가면 바로 보입니다.
+function revealInsideBoxes() {
+  const pack = highlighted.find((id) => id.startsWith("pack-") && $(id));
+  // 화면 밖에 있는 상자는 부드러운 스크롤이 멈출 수 있어, 바로 이동(instant)합니다.
+  if (pack) {
+    const list = $("packing-list");
+    list.scrollTo({ top: $(pack).offsetTop - list.offsetTop - 40, behavior: "instant" });
+  }
+  const seg = highlighted.find((id) => id.startsWith("seg-"));
+  if (seg) {
+    const track = $("course-track");
+    track.scrollTo({ left: $(seg).offsetLeft - track.offsetLeft, behavior: "instant" }); // 카드 id 가 곧 항목 id
+  }
 }
 
 function buildRefs() {
@@ -226,6 +281,18 @@ function renderAnswer({ answer, refs, source, model }) {
       </button>`).join("")}</div>` : ""}`;
   box.querySelector(".answer-text").textContent = answer; // AI 글은 글자로만 넣습니다(코드로 실행되지 않게).
   box.querySelectorAll(".ref").forEach((b) => b.addEventListener("click", () => REFS[b.dataset.id].go()));
+
+  // 관련 항목을 화면에서 파란 테두리로 표시
+  highlighted = valid;
+  applyHighlights();
+  revealInsideBoxes();
+  if (valid.length) {
+    const clear = document.createElement("button");
+    clear.className = "hl-clear";
+    clear.textContent = "강조 지우기";
+    clear.addEventListener("click", () => { highlighted = []; applyHighlights(); clear.remove(); });
+    box.querySelector(".answer-head").appendChild(clear);
+  }
 }
 
 async function ask(question) {
@@ -237,6 +304,8 @@ async function ask(question) {
     return;
   }
   box.innerHTML = '<p class="answer-loading">답을 찾는 중</p>';
+  highlighted = []; // 새 질문을 하면 이전 강조는 지웁니다.
+  applyHighlights();
   try {
     const res = await fetch("/api/ask", {
       method: "POST",

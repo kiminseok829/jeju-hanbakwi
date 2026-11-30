@@ -13,6 +13,8 @@
   --easy: #3bb273;
   --mid: #f2b01d;
   --hard: #e2483d;
+  --blue: #2f7cf6;         /* AI 답변이 가리키는 곳 강조 */
+  --blue-soft: #eaf2ff;
   --radius: 16px;
   --pill: 999px;
 }
@@ -160,9 +162,33 @@ button { font: inherit; cursor: pointer; }
 .k-stay { background: var(--sea); }
 .k-pack { background: var(--orange); }
 
-/* 관련 목록을 눌러 이동했을 때 그 자리를 잠깐 반짝입니다 */
-.flash { animation: flash 1.6s ease-out; }
-@keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--orange); } 100% { box-shadow: 0 0 0 0 transparent; } }
+/* AI 답변이 가리키는 곳: 다음 질문 전까지 파란 테두리와 "여기에요!" 표시를 남깁니다 */
+.hl-target {
+  position: relative;
+  outline: 3px solid var(--blue); outline-offset: 2px;
+  background-color: var(--blue-soft);
+  border-radius: 12px;
+}
+tr.hl-target, .check-row.hl-target { outline-offset: -3px; } /* 스크롤 상자 안이라 테두리를 안쪽에 그림 */
+h2.hl-target { width: fit-content; padding: 2px 12px; }
+h2.center-title.hl-target { margin-left: auto; margin-right: auto; }
+h2.hl-target .hl-badge { vertical-align: middle; }
+tr.hl-target td { background: var(--blue-soft) !important; }
+.hl-badge {
+  display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: var(--pill);
+  background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(47, 124, 246, 0.4);
+  animation: hl-bounce 1.2s ease-in-out infinite;
+}
+.hl-badge::before { content: "👉 "; }
+.hl-badge.abs { position: absolute; top: 8px; right: 8px; margin: 0; z-index: 3; }
+/* 구간 카드는 오른쪽 위에 거리(30km)가 있어서 가운데 위에 둡니다 */
+.course-card .hl-badge.abs { right: auto; left: calc(50% - 42px); top: 34px; }
+@keyframes hl-bounce { 50% { transform: translateY(-3px); } }
+/* "보기 ›" 로 이동했을 때 한 번 더 반짝입니다 */
+.hl-pulse { animation: hl-pulse 1.4s ease-out; }
+@keyframes hl-pulse { 0%, 40% { box-shadow: 0 0 0 8px rgba(47, 124, 246, 0.35); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.hl-clear { margin-left: auto; border: 0; background: none; color: var(--gray); font-size: 13px; text-decoration: underline; }
 
 /* ── ③ 배너 ── */
 .banner {

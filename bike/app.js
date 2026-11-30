@@ -264,6 +264,13 @@ function renderPacking() {
     }));
   updatePackingProgress();
   updatePackNav();
+  redrawHighlights();
+}
+
+// AI 답변의 파란 테두리(ask.js)는 목록을 다시 그리면 사라지므로 다시 붙입니다.
+// ask.js 가 아직 안 읽혔을 때(첫 화면 그리기)는 건너뜁니다.
+function redrawHighlights() {
+  if (typeof applyHighlights === "function") applyHighlights();
 }
 
 function updatePackingProgress() {
@@ -445,6 +452,7 @@ function renderStays() {
         </div>
       </div>
     </div>`).join("") : '<p class="empty">조건에 맞는 곳이 없어요. 다른 것을 골라 보세요.</p>';
+  redrawHighlights();
 }
 
 // ── 처음 그리기 ───────────────────────────────────────
