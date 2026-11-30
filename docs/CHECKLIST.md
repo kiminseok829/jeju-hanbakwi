@@ -188,7 +188,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 - ✅ 배포 (2026-11-30): Vercel 프로젝트 `jeju-hanbakwi-bike`, Root Directory `bike`, Production Branch `my-jeju` → https://jeju-hanbakwi-bike.vercel.app
   - 첫 화면 200, `server.py` 404(올리지 않음), `/api/ask` 가 키 없음 503 으로 답하고 화면은 자동 답변으로 동작, 날씨 표시 확인
-  - ⏳ Vercel 환경 변수 `GEMINI_API_KEY` 를 넣지 않아 배포 주소에서 실제 AI 답변은 못 봄
+  - ✅ Vercel 환경 변수 `GEMINI_API_KEY` 설정 후 다시 배포 → 배포 주소에서 실제 AI 답변 3건 확인
 - ⏳ 휴대전화에서 카카오맵 **앱**이 자전거 길찾기로 바로 열리는지(`kakaomap://route ... by=BICYCLE`): 실제 휴대전화가 없어 확인하지 못함
 - ⏳ 고도 그래프는 카카오맵 그래프 그림을 40칸으로 읽은 값이라 ±5m 정도 차이가 있을 수 있음. 실제 주행 기록(GPX)으로 바꾸면 더 정확함
 - 카카오맵·Trip.com 주소 형식은 공개된 규칙이 아니라 실제 사이트에서 확인한 방식이라, 사이트가 바뀌면 다시 맞춰야 할 수 있음
@@ -197,7 +197,7 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 | 날짜 | 문제 | 원인과 수정 |
 |---|---|---|
-| 11-30 | 자전거 페이지 AI 답변이 25초 뒤 실패 | `gemini-3.8-flash` 가 60초 동안 답이 없음(연결·키는 정상). `gemini-3.5-flash` → `3.5-flash-lite` 순서로 쓰고, 10초 안에 답이 없으면 다음 모델로 넘어가게 함 |
+| 11-30 | 자전거 페이지 AI 답변이 25초 뒤 실패 | `gemini-3.8-flash` 가 60초 동안 답이 없음(연결·키는 정상). `gemini-3.5-flash-lite` → `3.5-flash` 순서로 쓰고, 10초 안에 답이 없으면 다음 모델로 넘어가게 함 (배포 주소에서 3.5-flash 가 자주 10초를 넘겨 lite 를 앞에 둠) |
 | 11-19 | 앱 웹 실행에서 칩·버튼 한글이 잘림 | 테마 `textTheme` 이 글꼴 지정을 덮어씀 → Pretendard 포함, 테마 수정 |
 | 11-20 | 저장한 일정 날짜가 하루 전으로 표시 (웹·앱) | 서버 시각(UTC) 글자를 그대로 잘라 씀 → 사용자 시간대로 변환. 단위 테스트는 통과하던 상태였고, 아침에 화면으로 확인하다 발견 |
 

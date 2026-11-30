@@ -15,9 +15,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler
 
 # 앞에서부터 차례로 써 보고, 바쁘거나(503) 느리면 다음 모델로 넘어갑니다.
-# 2026-11-30 확인: gemini-3.8-flash 는 60초 동안 답이 없었고, 3.5-flash 2.9초 · 3.5-flash-lite 1.1초에 답함.
+# 2026-11-30 확인: gemini-3.8-flash 는 60초 동안 답이 없었음. 배포 주소에서는 3.5-flash 가 자주 10초를 넘겼고,
+# 3.5-flash-lite 는 3~5초에 사이트 자료를 잘 반영해 답해서 lite 를 먼저 씁니다.
 # 다른 모델을 먼저 쓰고 싶으면 환경 변수 BIKE_GEMINI_MODEL 에 이름을 넣습니다.
-MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
+MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 TRY_TIMEOUT = 10     # 모델 하나를 기다리는 시간(초) — 넘으면 다음 모델로
 MAX_QUESTION = 200    # 질문 글자 수 제한 — 긴 글로 AI 비용을 키우지 못하게
 MAX_FACTS = 30_000    # 화면이 보내는 사이트 자료 크기 제한
