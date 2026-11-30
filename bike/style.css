@@ -121,13 +121,48 @@ button { font: inherit; cursor: pointer; }
   border-radius: var(--pill); padding: 0 32px; display: grid; place-items: center;
   box-shadow: 0 6px 20px rgba(201, 96, 26, 0.35);
 }
+.ai-badge {
+  background: linear-gradient(135deg, var(--orange), #f5a623); color: #fff;
+  font-size: 12px; font-weight: 900; border-radius: 8px; padding: 3px 8px; margin-right: 10px;
+}
+.ask-examples { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-examples button {
+  border: 1px solid var(--line); background: #fff; border-radius: var(--pill);
+  padding: 6px 14px; font-size: 14px; color: var(--ink);
+}
+.ask-examples button:hover { border-color: var(--orange); color: var(--orange-deep); }
+
+/* AI 답변 상자 */
 .search-result {
   flex-basis: 100%; background: #fff; border-radius: var(--radius);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); padding: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); padding: 18px 20px;
 }
-.search-result a { display: block; padding: 8px 12px; border-radius: 10px; }
-.search-result a:hover { background: var(--orange-soft); }
-.search-result small { color: var(--orange); font-weight: 700; margin-right: 8px; }
+.answer-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--gray); }
+.answer-head b { color: var(--ink); font-size: 15px; }
+.answer-text { margin: 0 0 14px; font-size: 16px; line-height: 1.7; }
+.answer-loading { color: var(--gray); }
+.answer-loading::after { content: " ●●●"; animation: blink 1s infinite; color: var(--orange); }
+@keyframes blink { 50% { opacity: 0.2; } }
+.ref-title { font-size: 13px; font-weight: 700; color: var(--gray); margin: 0 0 6px; }
+.ref-list { display: grid; gap: 8px; }
+.ref {
+  display: flex; align-items: center; gap: 12px; text-align: left; width: 100%;
+  border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 14px;
+}
+.ref:hover { border-color: var(--orange); background: var(--orange-soft); }
+.ref .ref-kind { font-size: 12px; font-weight: 700; color: #fff; border-radius: var(--pill); padding: 2px 10px; white-space: nowrap; }
+.ref .ref-main { flex: 1; min-width: 0; }
+.ref .ref-main b { display: block; font-size: 15px; }
+.ref .ref-main span { color: var(--gray); font-size: 13px; }
+.ref .ref-go { color: var(--orange-deep); font-weight: 700; white-space: nowrap; }
+.k-section { background: var(--ink); }
+.k-seg { background: var(--hard); }
+.k-stay { background: var(--sea); }
+.k-pack { background: var(--orange); }
+
+/* 관련 목록을 눌러 이동했을 때 그 자리를 잠깐 반짝입니다 */
+.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--orange); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 /* ── ③ 배너 ── */
 .banner {

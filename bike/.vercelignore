@@ -1,0 +1,3 @@
+# Vercel 에 올리지 않을 파일 — 내 컴퓨터에서만 쓰는 서버
+server.py
+__pycache__/

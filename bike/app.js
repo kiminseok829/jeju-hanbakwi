@@ -210,37 +210,7 @@ $("quick-toggle").addEventListener("click", () => {
 document.querySelectorAll(".quick-list a").forEach((a) =>
   a.addEventListener("click", () => $("quick-menu").classList.remove("open")));
 
-// ── ② 검색: 준비물·구간·숙소에서 찾아 줍니다 ────────────
-function searchAll(word) {
-  const w = word.trim();
-  if (!w) return [];
-  const hits = [];
-  PACKING.forEach((g) => g.items.forEach((it) => {
-    if ((it.name + it.why + g.category).includes(w)) hits.push({ kind: "준비물", text: it.name, href: "#packing" });
-  }));
-  SEGMENTS.forEach((s, i) => {
-    const title = `${startOf(i).name} → ${endOf(i).name}`;
-    if ((title + s.note).includes(w)) hits.push({ kind: "코스", text: `${i + 1}구간 ${title}`, href: "#course", seg: i });
-  });
-  CHECKPOINTS.forEach((c) => {
-    if ((c.name + c.area + c.stay + c.tags.join(" ")).includes(w)) hits.push({ kind: "숙소", text: `${c.name} 근처`, href: "#stay" });
-  });
-  return hits;
-}
-
-$("search-form").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const word = $("search-input").value;
-  const hits = searchAll(word);
-  const box = $("search-result");
-  box.hidden = false;
-  if (!word.trim()) { box.innerHTML = '<p class="empty">찾을 낱말을 넣어 주세요.</p>'; return; }
-  if (hits.length === 0) { box.innerHTML = `<p class="empty">'${word}' 에 맞는 내용이 없어요.</p>`; return; }
-  box.innerHTML = hits.slice(0, 8).map((h) =>
-    `<a href="${h.href}" ${h.seg !== undefined ? `data-seg="${h.seg}"` : ""}><small>${h.kind}</small>${h.text}</a>`).join("");
-  box.querySelectorAll("[data-seg]").forEach((a) =>
-    a.addEventListener("click", () => setTimeout(() => selectSegment(Number(a.dataset.seg)), 400)));
-});
+// ── ② AI 검색은 ask.js 에 있습니다 ──────────────────────
 $("open-search").addEventListener("click", () => {
   $("search").scrollIntoView({ block: "center" });
   $("search-input").focus();
@@ -265,14 +235,14 @@ let checked = loadChecked();
 function renderPacking() {
   const list = $("packing-list");
   let html = "";
-  PACKING.forEach((g) => {
+  PACKING.forEach((g, gi) => {
     const items = g.items.filter((it) => !onlySurprise || it.surprise);
     if (items.length === 0) return;
     html += `<li class="check-group">${g.icon} ${g.category}</li>`;
     items.forEach((it) => {
       const on = checked.includes(it.name);
       html += `
-        <li>
+        <li id="pack-${gi}-${g.items.indexOf(it)}">
           <label class="check-row ${on ? "done" : ""}">
             <input type="checkbox" data-name="${it.name}" ${on ? "checked" : ""} />
             <span class="c-name">${it.name}</span>
@@ -463,7 +433,7 @@ function renderStays() {
 
   const list = CHECKPOINTS.map((c, k) => ({ ...c, k })).filter((c) => stayTag === "전체" || c.tags.includes(stayTag));
   $("stay-list").innerHTML = list.length ? list.map((c) => `
-    <div class="stay-card">
+    <div class="stay-card" id="stay-${c.k}">
       <div class="stay-photo">${c.name}</div>
       <div class="stay-body">
         <span class="stay-day">${c.k === 0 ? "출발·도착 · 0 / 234km" : `${c.k}구간 도착 · 누적 ${cumKm(c.k)}km`}</span>

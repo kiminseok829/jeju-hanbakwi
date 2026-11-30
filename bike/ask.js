@@ -1,0 +1,267 @@
+// AI 검색: 질문을 받으면 짧은 답과 "사이트 안에서 찾은 관련 목록"을 보여 줍니다.
+//
+// 흐름
+//   1) 사이트 자료(구간·고도·숙소·준비물)를 글로 정리해(buildFacts) 질문과 함께 서버(/api/ask)로 보냅니다.
+//   2) 서버(server.py)가 키를 들고 Gemini 에 묻고, {answer, refs} 를 돌려줍니다.
+//   3) refs 는 아래 REFS 목록에 있는 것만 씁니다. AI 가 지어낸 항목은 버립니다.
+//   4) 서버나 키가 없으면 localAnswer() 가 사이트 자료로 직접 계산해 답합니다. (화면이 멈추지 않게)
+//
+// app.js 의 함수와 값(startOf, climbStats, selectSegment, renderStays 등)을 그대로 씁니다.
+
+const EXAMPLES = [
+  "얼마나 힘들어?",
+  "가장 힘든 구간은 어디야?",
+  "귤 말고 뭘 챙겨야 해?",
+  "3일이면 하루에 몇 km 달려?",
+  "성산 근처에서 자고 싶어",
+  "함덕에서 용두암까지 어때?",
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ── 사이트 안의 항목들 (관련 목록으로 보여 줄 수 있는 것) ──────────
+// id 마다 [종류, 제목, 한 줄 설명, 누르면 할 일, AI 에게 줄 자료] 를 둡니다.
+function flash(el) {
+  if (!el) return;
+  el.classList.remove("flash");
+  void el.offsetWidth; // 애니메이션을 다시 시작하려고 한 번 읽습니다.
+  el.classList.add("flash");
+}
+
+function buildRefs() {
+  const refs = {};
+  const climbs = SEGMENTS.map((s) => climbStats(s).climb);
+  const highest = SEGMENTS.reduce((b, s, i) => (s.maxH > SEGMENTS[b].maxH ? i : b), 0);
+  const flatKm = SEGMENTS.filter((s) => levelOf(s) === 1).reduce((a, s) => a + s.km, 0);
+  const minutes = SEGMENTS.reduce((a, s) => a + minutesOf(s.time), 0);
+
+  refs["section-profile"] = {
+    kind: "통계", cls: "k-section", title: "한눈에 보는 오르막",
+    sub: `가장 높은 곳 ${SEGMENTS[highest].maxH}m · 오르는 높이 합 약 ${climbs.reduce((a, b) => a + b, 0)}m · 평지 ${Math.round(flatKm / TOTAL_KM * 100)}%`,
+    go: () => { $("profile-section").scrollIntoView(); flash(document.querySelector(".profile-card")); },
+    fact: `일주 전체 ${TOTAL_KM}km, 인증센터 10곳. 가장 높은 곳 ${SEGMENTS[highest].maxH}m(${highest + 1}구간). 오르는 높이 합 약 ${climbs.reduce((a, b) => a + b, 0)}m. 최고 고도 40m 미만 평지 구간이 ${flatKm}km(${Math.round(flatKm / TOTAL_KM * 100)}%). 달리는 시간 합 약 ${Math.floor(minutes / 60)}시간 ${minutes % 60}분(평속 20km/h, 쉬는 시간 제외).`,
+  };
+  refs["section-days"] = {
+    kind: "통계", cls: "k-section", title: "며칠 동안 달려 볼까요? (일정 나누기)",
+    sub: `1박 2일 ${Math.round(TOTAL_KM / 2)}km · 2박 3일 ${Math.round(TOTAL_KM / 3)}km · 3박 4일 ${Math.round(TOTAL_KM / 4)}km (하루 평균)`,
+    go: () => { document.querySelector(".banner").scrollIntoView({ block: "center" }); flash(document.querySelector(".banner")); },
+    fact: `하루 평균 거리: 2일 ${Math.round(TOTAL_KM / 2)}km, 3일 ${Math.round(TOTAL_KM / 3)}km, 4일 ${Math.round(TOTAL_KM / 4)}km, 5일 ${Math.round(TOTAL_KM / 5)}km.`,
+  };
+  refs["section-packing"] = {
+    kind: "목록", cls: "k-section", title: "준비물 체크리스트",
+    sub: `${PACKING.reduce((a, g) => a + g.items.length, 0)}가지 · 의외로 놓치기 쉬운 것 ${PACKING.flatMap((g) => g.items).filter((i) => i.surprise).length}가지`,
+    go: () => { $("packing").scrollIntoView(); flash(document.querySelector(".checklist")); },
+    fact: "준비물 체크리스트가 있음.",
+  };
+  refs["section-stay"] = {
+    kind: "목록", cls: "k-section", title: "인증센터 근처에서 묵기",
+    sub: "인증센터 10곳 기준 · Trip.com 가까운 순 검색",
+    go: () => { $("stay").scrollIntoView(); },
+    fact: "숙소는 인증센터 10곳 기준으로 찾고, Trip.com 에서 가까운 순으로 검색됨. 자전거 보관 가능 여부는 숙소에 직접 물어봐야 함.",
+  };
+
+  SEGMENTS.forEach((s, i) => {
+    const lv = levelOf(s);
+    refs[`seg-${i}`] = {
+      kind: `${i + 1}구간`, cls: "k-seg", title: `${startOf(i).name} → ${endOf(i).name}`,
+      sub: `${s.km}km · 약 ${s.time} · 최고 ${s.maxH}m · ${LEVEL_NAME[lv]}`,
+      go: () => { $("course").scrollIntoView(); selectSegment(i); flash($(`seg-${i}`)); },
+      fact: `${i + 1}구간 ${startOf(i).name}→${endOf(i).name}: 공식 ${s.km}km, 약 ${s.time}, 고도 ${s.minH}~${s.maxH}m, ` +
+            `오르는 높이 합 약 ${climbs[i]}m, 가장 가파른 곳 ${steepText(s)}, 난이도 ${LEVEL_NAME[lv]}, 누적 ${cumKm(i + 1)}km. ${s.note}`,
+    };
+  });
+
+  CHECKPOINTS.forEach((c, k) => {
+    refs[`cp-${k}`] = {
+      kind: "숙소", cls: "k-stay", title: `${c.name} 근처`,
+      sub: `${k === 0 ? "출발·도착" : `${k}구간 도착 · 누적 ${cumKm(k)}km`} · ${c.tags.join(", ")}`,
+      go: () => {
+        stayTag = "전체";
+        renderStays();
+        $(`stay-${k}`).scrollIntoView({ block: "center" });
+        flash($(`stay-${k}`));
+      },
+      fact: `${c.name} 인증센터(${c.area}) 근처 숙소: ${c.tags.join(", ")}. ${c.stay}`,
+    };
+  });
+
+  PACKING.forEach((g, gi) => g.items.forEach((it, ii) => {
+    refs[`pack-${gi}-${ii}`] = {
+      kind: "준비물", cls: "k-pack", title: it.name,
+      sub: `${g.category}${it.surprise ? " · 의외로 놓치기 쉬움" : ""}`,
+      go: () => {
+        if (onlySurprise && !it.surprise) $("packing-more").click(); // 숨겨져 있으면 전체 보기로
+        $("packing").scrollIntoView();
+        const li = $(`pack-${gi}-${ii}`);
+        const list = $("packing-list");
+        list.scrollTop = li.offsetTop - list.offsetTop - 40;
+        flash(li.querySelector(".check-row"));
+      },
+      fact: `준비물 "${it.name}"(${g.category}${it.surprise ? ", 의외로 놓치기 쉬움" : ""}): ${it.why}`,
+    };
+  }));
+  return refs;
+}
+
+const REFS = buildRefs();
+
+function buildFacts() {
+  return Object.entries(REFS).map(([id, r]) => `[${id}] ${r.fact}`).join("\n");
+}
+
+// ── AI 없이 답하기 (키가 없거나 AI 가 실패했을 때) ──────────────
+// 질문 속 낱말로 무엇을 묻는지 짐작하고, 사이트 자료로 직접 답을 만듭니다.
+function findCheckpoint(q) {
+  const k = CHECKPOINTS.findIndex((c) => q.includes(c.area) || q.includes(c.name) || q.includes(c.name.slice(0, 2)));
+  return k;
+}
+
+function localAnswer(question) {
+  const q = question.replace(/\s+/g, " ");
+  const k = findCheckpoint(q);
+  const byHeight = SEGMENTS.map((s, i) => i).sort((a, b) => SEGMENTS[b].maxH - SEGMENTS[a].maxH);
+  const isHard = /힘들|힘든|경사|오르막|언덕|난이도|가파|높|어때|빡세/.test(q);
+  const isStay = /숙소|묵|잘 곳|자고|자면|잠|호텔|게스트|예약/.test(q);
+  const isPack = /준비|챙|가져|간식|먹을|옷|짐/.test(q);
+  const isDays = /며칠|몇 일|일정|하루|박|\d+\s*일/.test(q);
+  const isTime = /시간|거리|km|킬로|걸려|걸리/.test(q);
+
+  // "함덕에서 용두암까지"처럼 두 곳을 말하면 그 사이 구간
+  const two = CHECKPOINTS.map((c, i) => ({ i, at: Math.max(q.indexOf(c.area), q.indexOf(c.name)) }))
+    .filter((x) => x.at >= 0).sort((a, b) => a.at - b.at);
+  if (two.length >= 2) {
+    const a = two[0].i, b = two[1].i;
+    const segs = [];
+    for (let i = a; i !== b; i = (i + 1) % SEGMENTS.length) segs.push(i);
+    const km = segs.reduce((s, i) => s + SEGMENTS[i].km, 0);
+    const top = segs.reduce((m, i) => (SEGMENTS[i].maxH > SEGMENTS[m].maxH ? i : m), segs[0]);
+    return {
+      answer: `${CHECKPOINTS[a].name}에서 ${CHECKPOINTS[b].name}까지는 ${segs.length}개 구간, 약 ${km}km예요. ` +
+              `가장 높은 곳은 ${top + 1}구간의 ${SEGMENTS[top].maxH}m이고, ${levelOf(SEGMENTS[top]) === 1 ? "전체적으로 평지라 부담이 적어요." : `가장 가파른 곳은 ${steepText(SEGMENTS[top])}이에요.`}`,
+      refs: [...segs.slice(0, 4).map((i) => `seg-${i}`), "section-profile"],
+    };
+  }
+
+  if (k >= 0 && isStay) {
+    const c = CHECKPOINTS[k];
+    return {
+      answer: `${c.name} 인증센터 근처는 ${c.tags.join(", ")} 숙소가 많아요. ${c.stay} 아래 카드에서 Trip.com 을 누르면 가까운 순으로 나와요.`,
+      refs: [`cp-${k}`, k > 0 ? `seg-${k - 1}` : "seg-9", "section-stay"],
+    };
+  }
+  if (k >= 0) {
+    const arrive = (k + SEGMENTS.length - 1) % SEGMENTS.length, leave = k;
+    const s = SEGMENTS[leave];
+    return {
+      answer: `${CHECKPOINTS[k].name}에서 출발하는 ${leave + 1}구간(${startOf(leave).name} → ${endOf(leave).name})은 ${s.km}km, 약 ${s.time}, 최고 ${s.maxH}m로 '${LEVEL_NAME[levelOf(s)]}'이에요. ${s.note}`,
+      refs: [`seg-${leave}`, `seg-${arrive}`, `cp-${k}`, "section-profile"],
+    };
+  }
+  if (isHard) {
+    const [h1, h2, h3] = byHeight;
+    const flatKm = SEGMENTS.filter((s) => levelOf(s) === 1).reduce((a, s) => a + s.km, 0);
+    return {
+      answer: `가장 힘든 곳은 ${h1 + 1}구간(${startOf(h1).name} → ${endOf(h1).name})이에요. 최고 ${SEGMENTS[h1].maxH}m까지 올라가고, 가장 가파른 곳은 ${steepText(SEGMENTS[h1])}이에요. ` +
+              `그다음은 ${h2 + 1}구간(최고 ${SEGMENTS[h2].maxH}m)과 ${h3 + 1}구간(최고 ${SEGMENTS[h3].maxH}m)이고, ` +
+              `나머지 ${flatKm}km(${Math.round(flatKm / TOTAL_KM * 100)}%)는 최고 40m도 안 되는 평지라 전체적으로는 무리 없는 코스예요.`,
+      refs: ["section-profile", `seg-${h1}`, `seg-${h2}`, `seg-${h3}`],
+    };
+  }
+  if (isDays) {
+    const n = Number((q.match(/(\d+)\s*일/) || [])[1]) || 3;
+    const d = Math.min(Math.max(n, 1), 10);
+    return {
+      answer: `${d}일에 나누면 하루 평균 약 ${Math.round(TOTAL_KM / d)}km예요. 평속 20km/h 로 하루 ${(TOTAL_KM / d / 20).toFixed(1)}시간쯤 달리는 셈이고, 가장 힘든 4구간이 있는 날은 거리를 조금 줄이면 좋아요.`,
+      refs: ["section-days", "section-profile", "seg-3"],
+    };
+  }
+  if (isPack) {
+    const named = PACKING.flatMap((g, gi) => g.items.map((it, ii) => ({ it, id: `pack-${gi}-${ii}` })));
+    const hit = named.filter(({ it }) => q.includes(it.name.slice(0, 1)) && q.includes(it.name.split(/[ ·(]/)[0]));
+    const surprise = named.filter(({ it }) => it.surprise && !hit.some((h) => h.it === it));
+    return {
+      answer: `옷 말고도 ${surprise.slice(0, 4).map(({ it }) => it.name).join(", ")} 같은 것을 많이 놓쳐요. 해안도로는 그늘과 편의점이 드물어서 먹을 것과 햇빛 가리개가 특히 중요해요.`,
+      refs: [...hit.map((h) => h.id), ...surprise.slice(0, 4).map((s) => s.id), "section-packing"].slice(0, 5),
+    };
+  }
+  if (isStay) {
+    return {
+      answer: "인증센터 10곳 근처로 찾으면 편해요. 가장 힘든 4구간 전날엔 송악산, 마지막 밤은 함덕이 좋고, 첫날은 애월(다락쉼터)이 노을 보기 좋아요.",
+      refs: ["cp-3", "cp-9", "cp-1", "section-stay"],
+    };
+  }
+  if (isTime) {
+    const minutes = SEGMENTS.reduce((a, s) => a + minutesOf(s.time), 0);
+    return {
+      answer: `일주는 ${TOTAL_KM}km이고, 평속 20km/h 로 쉬지 않고 달리면 약 ${Math.floor(minutes / 60)}시간 ${minutes % 60}분이에요. 쉬는 시간을 넣으면 보통 3~4일에 나눠 달려요.`,
+      refs: ["section-days", "section-profile"],
+    };
+  }
+
+  // 그 밖: 질문 낱말이 들어간 항목 찾기
+  const words = q.split(/[\s,.?!]+/).filter((w) => w.length >= 2);
+  const found = Object.entries(REFS).filter(([, r]) => words.some((w) => (r.title + r.fact).includes(w))).map(([id]) => id);
+  return found.length
+    ? { answer: "사이트 자료에서 관련 내용을 찾았어요. 아래 목록을 눌러 보세요.", refs: found.slice(0, 5) }
+    : { answer: "사이트 자료에서 찾지 못했어요. 위의 예시 질문처럼 물어봐 주세요.", refs: [] };
+}
+
+// ── 화면 그리기 ─────────────────────────────────────────
+function renderAnswer({ answer, refs, source, model }) {
+  const box = $("search-result");
+  // AI 가 준 id 중 사이트에 실제로 있는 것만 씁니다.
+  const valid = [...new Set(refs)].filter((id) => REFS[id]).slice(0, 5);
+  const head = source === "ai"
+    ? `<span class="ai-badge">AI</span><b>AI 답변</b><span>· ${esc(model || "Gemini")}</span>`
+    : `<span class="ai-badge" style="background:#8d959c">자동</span><b>자동 답변</b><span>· AI 연결 전이라 사이트 자료로 계산했어요</span>`;
+  box.innerHTML = `
+    <div class="answer-head">${head}</div>
+    <p class="answer-text"></p>
+    ${valid.length ? `<p class="ref-title">사이트에서 찾은 관련 내용</p>
+    <div class="ref-list">${valid.map((id) => `
+      <button class="ref" data-id="${id}">
+        <span class="ref-kind ${REFS[id].cls}">${esc(REFS[id].kind)}</span>
+        <span class="ref-main"><b>${esc(REFS[id].title)}</b><span>${esc(REFS[id].sub)}</span></span>
+        <span class="ref-go">보기 ›</span>
+      </button>`).join("")}</div>` : ""}`;
+  box.querySelector(".answer-text").textContent = answer; // AI 글은 글자로만 넣습니다(코드로 실행되지 않게).
+  box.querySelectorAll(".ref").forEach((b) => b.addEventListener("click", () => REFS[b.dataset.id].go()));
+}
+
+async function ask(question) {
+  const q = question.trim();
+  const box = $("search-result");
+  box.hidden = false;
+  if (!q) {
+    box.innerHTML = '<p class="empty">궁금한 것을 적어 주세요. 예: 얼마나 힘들어?</p>';
+    return;
+  }
+  box.innerHTML = '<p class="answer-loading">답을 찾는 중</p>';
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q, facts: buildFacts() }),
+    });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    // AI 가 관련 항목을 못 고르면 사이트 자료로 고른 목록을 대신 붙입니다.
+    if (!data.refs || data.refs.filter((id) => REFS[id]).length === 0) data.refs = localAnswer(q).refs;
+    renderAnswer(data);
+  } catch {
+    // 서버가 없거나(파일로 직접 연 경우), 키가 없거나, AI 가 실패하면 자동 답변
+    renderAnswer({ ...localAnswer(q), source: "local" });
+  }
+}
+
+$("search-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  ask($("search-input").value);
+});
+
+$("ask-examples").innerHTML = EXAMPLES.map((q) => `<button type="button">${esc(q)}</button>`).join("");
+$("ask-examples").querySelectorAll("button").forEach((b) =>
+  b.addEventListener("click", () => {
+    $("search-input").value = b.textContent;
+    ask(b.textContent);
+  }));

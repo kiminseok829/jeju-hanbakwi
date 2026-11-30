@@ -1,0 +1,65 @@
+"""내 컴퓨터에서 자전거 일주 안내 페이지를 띄우는 작은 서버입니다.
+
+왜 서버가 필요한가?
+  AI(Gemini) 키를 화면 코드(app.js)에 넣으면 누구나 브라우저에서 키를 볼 수 있습니다.
+  그래서 키는 api/.env 에만 두고, 서버가 키를 들고 AI 에 물어본 뒤 답만 화면에 돌려줍니다.
+  AI 에 묻는 일은 api/ask.py 에 있고, Vercel 에 올리면 그 파일이 그대로 /api/ask 주소가 됩니다.
+
+실행:  python bike/server.py      →  http://localhost:5500
+키:    저장소의 api/.env 에 있는 GEMINI_API_KEY (비어 있으면 화면이 "자동 답변"으로 대신 답합니다)
+"""
+
+import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from api.ask import handle_ask, send_json
+
+HERE = Path(__file__).parent
+PORT = 5500
+
+
+def read_env() -> dict:
+    """저장소의 api/.env 를 읽습니다. (비밀 키는 이 프로젝트 규칙대로 api/.env 한 곳에만 둡니다)"""
+    values = {}
+    env_file = HERE.parent / "api" / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                name, value = line.split("=", 1)
+                values[name.strip()] = value.strip()
+    return values
+
+
+def get_key_and_model() -> tuple[str, str]:
+    env = read_env()
+    key = env.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY", "")
+    model = env.get("GEMINI_MODEL") or os.getenv("GEMINI_MODEL", "")
+    return key, model
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(HERE), **kwargs)
+
+    def do_GET(self):
+        # 서버 파일과 숨김 파일은 화면에 내주지 않습니다.
+        name = self.path.split("?")[0].rsplit("/", 1)[-1]
+        if name.startswith(".") or name.endswith(".py"):
+            self.send_error(404)
+            return
+        super().do_GET()
+
+    def do_POST(self):
+        if self.path != "/api/ask":
+            self.send_error(404)
+            return
+        raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        status, body = handle_ask(raw, *get_key_and_model())
+        send_json(self, status, body)
+
+
+if __name__ == "__main__":
+    has_key = bool(get_key_and_model()[0])
+    print(f"http://localhost:{PORT}  (AI 키: {'있음' if has_key else '없음 → 자동 답변으로 동작'})", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

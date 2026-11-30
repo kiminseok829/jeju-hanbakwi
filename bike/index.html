@@ -70,10 +70,14 @@
   <!-- ② 검색 -->
   <section class="search-wrap" id="search">
     <form class="search" id="search-form">
-      <input id="search-input" type="search" placeholder="'귤', '오르막', '애월'을 검색해 보세요" />
-      <button type="submit" class="search-icon" aria-label="검색">⌕</button>
+      <span class="ai-badge">AI</span>
+      <input id="search-input" type="search" maxlength="200" placeholder="무엇이든 물어보세요 — '얼마나 힘들어?'" />
+      <button type="submit" class="search-icon" aria-label="질문하기">⌕</button>
     </form>
     <a class="search-more" href="#stay">숙소 찾기</a>
+    <!-- 예시 질문: 누르면 바로 물어봅니다 -->
+    <div class="ask-examples" id="ask-examples"></div>
+    <!-- AI 답변과, 사이트 안에서 찾은 관련 목록 -->
     <div class="search-result" id="search-result" hidden></div>
   </section>
 
@@ -189,5 +193,6 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="ask.js"></script>
 </body>
 </html>
