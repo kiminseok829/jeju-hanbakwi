@@ -20,14 +20,24 @@ function makeProjection(points) {
   };
 }
 
-// 구간마다 지나는 점들(위경도): 인증센터 → 길가 쉼터들(길 순서) → 다음 인증센터.
-// 실제 자전거길 좌표가 없어 쉼터를 길잡이로 쓰는 "개략도" 입니다. 길에서 들어가는 곳은 빼서 지그재그를 줄입니다.
-function routeLatLngs(checkpoints, spots) {
-  return checkpoints.map((cp, i) => {
-    const next = checkpoints[(i + 1) % checkpoints.length];
-    const mids = spots.filter((s) => s.seg === i && s.detour === "길가").map((s) => [s.lat, s.lng]);
-    return [[cp.lat, cp.lng], ...mids, [next.lat, next.lng]];
-  });
+// 점들이 상자(box: x, y, w, h) 안에 꽉 차도록 비율을 지켜 늘리고 가운데에 놓는 변환. 구간 확대 지도에 씁니다.
+function fitBox(points, box, pad) {
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
+  const scale = Math.min((box.w - pad * 2) / Math.max(x2 - x1, 1e-9), (box.h - pad * 2) / Math.max(y2 - y1, 1e-9));
+  const ox = box.x + (box.w - (x2 - x1) * scale) / 2 - x1 * scale;
+  const oy = box.y + (box.h - (y2 - y1) * scale) / 2 - y1 * scale;
+  return ([x, y]) => [x * scale + ox, y * scale + oy];
+}
+
+// 랜드마크 이름이 서로 겹치지 않게 고릅니다. 앞에 있을수록 먼저 뽑고, 이미 뽑은 것·피할 점과 gap 보다 가까우면 건너뜁니다.
+function pickSpaced(items, gap, max, avoid = []) {
+  const chosen = [];
+  for (const it of items) {
+    const far = (p) => Math.hypot(p[0] - it.xy[0], p[1] - it.xy[1]) >= gap;
+    if (chosen.length < max && chosen.every((c) => far(c.xy)) && avoid.every(far)) chosen.push(it);
+  }
+  return chosen;
 }
 
 // 꺾은선을 길이에 맞춰 n 개의 점으로 고르게 다시 찍습니다. (고도 자료 n 칸과 짝을 맞추려고)
@@ -62,4 +72,4 @@ function slopeKinds(profile, km) {
 }
 
 // 브라우저 밖(node)에서 테스트할 수 있게 내보냅니다. 브라우저에서는 그냥 전역 함수로 씁니다.
-if (typeof module !== "undefined") module.exports = { makeProjection, routeLatLngs, resample, slopeKinds, SLOPE_GRADE };
+if (typeof module !== "undefined") module.exports = { makeProjection, fitBox, pickSpaced, resample, slopeKinds, SLOPE_GRADE };

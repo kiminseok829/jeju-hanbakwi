@@ -1,7 +1,7 @@
 // map.js 계산 확인:  node --test bike/   (저장소 맨 위 폴더에서, 따로 설치할 것 없음)
 const test = require("node:test");
 const assert = require("node:assert");
-const { makeProjection, routeLatLngs, resample, slopeKinds } = require("./map.js");
+const { makeProjection, fitBox, pickSpaced, resample, slopeKinds } = require("./map.js");
 
 test("경사: 평지·오르막·내리막을 나눈다", () => {
   // 1km 를 40칸 → 한 칸 약 25.6m. 10m 오르면 약 39% 라 오르막, 그대로면 평지
@@ -28,10 +28,16 @@ test("다시 찍기: 처음과 끝은 그대로, 점 개수는 n", () => {
   assert.deepStrictEqual(out[2], [10, 0]); // 전체 20 의 절반
 });
 
-test("길잡이: 길가 쉼터만 구간 순서대로 넣고, 마지막 구간은 처음으로 돌아온다", () => {
-  const cps = [{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }];
-  const spots = [{ seg: 0, detour: "길가", lat: 1.5, lng: 1.5 }, { seg: 0, detour: "조금 들어감", lat: 9, lng: 9 }];
-  assert.deepStrictEqual(routeLatLngs(cps, spots), [[[1, 1], [1.5, 1.5], [2, 2]], [[2, 2], [1, 1]]]);
+test("확대: 점들을 상자 안에 비율대로 넣고 가운데 맞춤", () => {
+  const f = fitBox([[0, 0], [10, 5]], { x: 0, y: 0, w: 100, h: 100 }, 10);
+  assert.deepStrictEqual(f([0, 0]), [10, 30]);   // 가로 80 에 맞추고(8배), 세로 40 은 가운데로
+  assert.deepStrictEqual(f([10, 5]), [90, 70]);
+});
+
+test("이름 고르기: 가까운 것과 피할 점 근처는 건너뛰고 최대 개수까지", () => {
+  const items = [{ n: "a", xy: [0, 0] }, { n: "b", xy: [5, 0] }, { n: "c", xy: [50, 0] }, { n: "d", xy: [100, 0] }, { n: "e", xy: [200, 0] }];
+  assert.deepStrictEqual(pickSpaced(items, 30, 2).map((x) => x.n), ["a", "c"]);
+  assert.deepStrictEqual(pickSpaced(items, 30, 9, [[100, 5]]).map((x) => x.n), ["a", "c", "e"]);
 });
 
 test("좌표: 섬 너비를 600 에 맞추고 북쪽이 위", () => {

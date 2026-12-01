@@ -374,48 +374,89 @@ function renderClimbTable() {
     }));
 }
 
-// ── ⑤ 구간 카드: 입체 미니 지도 ─────────────────────────
-// 섬 전체 위에 그 구간만 고도만큼 세워서 그립니다. 경사에 따라 오르막(빨강)·내리막(하늘)·평지(파랑).
-// 계산(좌표 바꾸기·경사 나누기)은 map.js, 여기서는 그리기만 합니다.
-const MAP_TILT = 0.58;   // 섬을 비스듬히 눕혀 보는 정도 (1 이면 위에서 내려다봄)
-const MAP_BASE = 175;    // 섬이 놓이는 높이 (위쪽은 고도를 세울 자리)
-const MAP_LIFT = 0.85;   // 고도 1m 를 몇 칸 세울지 (실제보다 과장)
+// ── ⑤ 구간 카드: 확대 지도 + 위치 표시 + 고도선 ─────────────
+// 길 모양은 route.js(실제 자전거길, OpenStreetMap), 계산(확대·경사·이름 고르기)은 map.js, 여기서는 그리기만 합니다.
+// 색: 오르막 빨강 · 내리막 하늘 · 평지 파랑 (style.css 의 --route-*)
+const MAP_BOX = { x: 0, y: 64, w: 600, h: 356 };  // 길을 그리는 칸. 카드 그림판(600×420) 맨 위는 난이도·km 표시 자리라 비움
+const ELEV_MIN_TOP = 80;  // 고도선 맨 위는 "가장 높은 곳 × 1.2" 와 80m 중 큰 값 (평지가 산처럼 보이지 않게)
 const SLOPE_COLOR = { up: "var(--route-up)", down: "var(--route-down)", flat: "var(--route-flat)" };
 
-const MAP_ROUTE = (() => {
-  const latlngs = routeLatLngs(CHECKPOINTS, SPOTS);
-  const proj = makeProjection(latlngs.flat());
-  return latlngs.map((seg) => seg.map(proj.toXY));
-})();
+// 위경도 → 섬 전체 그림 좌표(너비 600). 섬 모양은 바닷가를 도는 자전거길로 대신합니다.
+const ROUTE_PROJ = makeProjection(ROUTE.flat());
+const ROUTE_XY = ROUTE.map((seg) => seg.map(ROUTE_PROJ.toXY));
+const ISLAND_XY = ROUTE_XY.flatMap((seg) => seg.slice(0, -1));
+
+const ptsAttr = (list) => list.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+
+// 경사가 같은 곳끼리 한 줄로 이어 그립니다. (조각조각 그리면 이음새가 보여서)
+function slopeLines(pts, i, width) {
+  const kinds = slopeKinds(SEGMENTS[i].profile, SEGMENTS[i].km);
+  const kindAt = (j) => kinds[Math.min(kinds.length - 1, Math.floor(((j + 0.5) / (pts.length - 1)) * kinds.length))];
+  let out = "", run = [pts[0]], cur = kindAt(0);
+  const flush = () => { out += `<polyline points="${ptsAttr(run)}" fill="none" style="stroke:${SLOPE_COLOR[cur]}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  for (let j = 0; j < pts.length - 1; j++) {
+    const k = kindAt(j);
+    if (k !== cur) { flush(); run = [pts[j]]; cur = k; }
+    run.push(pts[j + 1]);
+  }
+  flush();
+  return out;
+}
 
 function courseMapSvg(i) {
-  const ground = ([x, y]) => [x, MAP_BASE + y * MAP_TILT];
-  const pts = (list) => list.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
-  const loop = MAP_ROUTE.flatMap((s) => s.slice(0, -1)).map(ground);
-  const seg = SEGMENTS[i];
-  const base = resample(MAP_ROUTE[i], seg.profile.length).map(ground);
-  const top = base.map(([x, y], k) => [x, y - seg.profile[k] * MAP_LIFT]);
-  const kinds = slopeKinds(seg.profile, seg.km);
+  const fit = fitBox(ROUTE_XY[i], MAP_BOX, 50);
+  const seg = ROUTE_XY[i].map(fit);
+  const start = seg[0], end = seg[seg.length - 1];
 
-  let walls = "", line = "";
-  kinds.forEach((kind, k) => {
-    const c = SLOPE_COLOR[kind];
-    walls += `<polygon points="${pts([base[k], base[k + 1], top[k + 1], top[k]])}" style="fill:${c}" opacity="0.28"/>`;
-    line += `<line x1="${top[k][0]}" y1="${top[k][1]}" x2="${top[k + 1][0]}" y2="${top[k + 1][1]}" style="stroke:${c}" stroke-width="7" stroke-linecap="round"/>`;
-  });
-  const hi = seg.profile.indexOf(Math.max(...seg.profile));
-  const [hx, hy] = top[hi];
-  const end = top[top.length - 1];
+  // 랜드마크: 그 구간의 포구·항(⚓)과 오름·산(▲). 이름은 겹치지 않게 4개까지만
+  const marks = LANDMARKS.filter((m) => m.seg === i).map((m) => ({ ...m, xy: fit(ROUTE_PROJ.toXY([m.lat, m.lng])) }))
+    .filter(({ xy: [x, y] }) => x > 20 && x < 580 && y > 20 && y < 400);
+  const named = pickSpaced([...marks].sort((a, b) => (a.kind === "peak" ? -1 : 1) - (b.kind === "peak" ? -1 : 1)), 90, 4, [start, end]);
+  const icon = (m) => m.kind === "port"
+    ? `<circle cx="${m.xy[0]}" cy="${m.xy[1]}" r="8" fill="#1f4e79" stroke="#fff" stroke-width="3"/>`
+    : `<polygon points="${m.xy[0]},${m.xy[1] - 11} ${m.xy[0] - 10},${m.xy[1] + 7} ${m.xy[0] + 10},${m.xy[1] + 7}" fill="#8a6d3b" stroke="#fff" stroke-width="3"/>`;
+  const label = (m) => {
+    const below = m.xy[1] < 90; // 위쪽 끝이면 글자를 아래에 (난이도·km 표시와 안 겹치게)
+    return `<text x="${m.xy[0]}" y="${m.xy[1] + (below ? 34 : -16)}" text-anchor="middle" font-size="22" font-weight="700" fill="#333" stroke="#fff" stroke-width="6" paint-order="stroke">${m.kind === "port" ? "⚓ " : ""}${m.name}</text>`;
+  };
+
+  // 작은 섬 그림: 전체 중 어디쯤인지
+  const loc = fitBox(ISLAND_XY, { x: 462, y: 330, w: 126, h: 78 }, 6);
   return `
-    <svg viewBox="0 0 ${MAP_W} 420" aria-hidden="true">
-      <polygon points="${pts(loop.map(([x, y]) => [x, y + 12]))}" fill="#9cc78c"/>
-      <polygon points="${pts(loop)}" fill="#d4ecc9" stroke="#b5d8a6" stroke-width="2"/>
-      <polygon points="${pts(loop)}" fill="none" style="stroke:var(--route-flat)" stroke-width="3" opacity="0.35"/>
-      <polyline points="${pts(base)}" fill="none" stroke="#444" stroke-width="3" opacity="0.3"/>
-      ${walls}${line}
-      <circle cx="${top[0][0]}" cy="${top[0][1]}" r="9" fill="#fff" stroke="#222" stroke-width="4"/>
-      <circle cx="${end[0]}" cy="${end[1]}" r="9" fill="#222" stroke="#fff" stroke-width="3"/>
-      <text x="${hx}" y="${hy - 14}" text-anchor="middle" font-size="22" font-weight="800" fill="#222" stroke="#fff" stroke-width="5" paint-order="stroke">${seg.maxH}m</text>
+    <svg class="course-map" viewBox="0 0 600 420" aria-hidden="true">
+      <rect width="600" height="420" fill="#cfe5f5"/>
+      <polygon points="${ptsAttr(ISLAND_XY.map(fit))}" fill="#f3f1ea" stroke="#d8d3c4" stroke-width="3"/>
+      <polyline points="${ptsAttr(ROUTE_XY.flat().map(fit))}" fill="none" stroke="#9fb3c8" stroke-width="4" stroke-dasharray="8 10"/>
+      <polyline points="${ptsAttr(seg)}" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      ${slopeLines(seg, i, 12)}
+      ${marks.map(icon).join("")}${named.map(label).join("")}
+      <circle cx="${start[0]}" cy="${start[1]}" r="12" fill="#1d9e75" stroke="#fff" stroke-width="5"/>
+      <circle cx="${end[0]}" cy="${end[1]}" r="12" fill="#222" stroke="#fff" stroke-width="5"/>
+      <rect x="456" y="324" width="138" height="90" rx="10" fill="#fff" opacity="0.92"/>
+      <polygon points="${ptsAttr(ISLAND_XY.map(loc))}" fill="#e6e2d6" stroke="#b4b2a9" stroke-width="1.5"/>
+      <polyline points="${ptsAttr(ROUTE_XY[i].map(loc))}" fill="none" stroke="var(--orange)" stroke-width="6" stroke-linecap="round"/>
+    </svg>`;
+}
+
+// 카드 아래 고도선: 경사 색으로 칠하고, 가장 높은 곳에 숫자
+function courseElevSvg(i) {
+  const { profile, km } = SEGMENTS[i];
+  const kinds = slopeKinds(profile, km);
+  const n = profile.length, W = 600, H = 110, base = 96, top = Math.max(ELEV_MIN_TOP, Math.max(...profile) * 1.2);
+  const x = (k) => (k / (n - 1)) * W, y = (h) => base - (h / top) * (base - 14);
+  let area = "";
+  kinds.forEach((kind, k) => {
+    area += `<polygon points="${x(k)},${base} ${x(k)},${y(profile[k])} ${x(k + 1)},${y(profile[k + 1])} ${x(k + 1)},${base}" style="fill:${SLOPE_COLOR[kind]}" opacity="0.7"/>`;
+  });
+  const hi = profile.indexOf(Math.max(...profile));
+  const hx = Math.min(560, Math.max(40, x(hi)));
+  return `
+    <svg class="course-elev" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      ${area}
+      <polyline points="${profile.map((h, k) => `${x(k)},${y(h)}`).join(" ")}" fill="none" stroke="#333" stroke-width="2.5"/>
+      <line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#b4b2a9" stroke-width="2"/>
+      <text x="${hx}" y="${y(profile[hi]) - 8}" text-anchor="middle" font-size="22" font-weight="700" fill="#333" stroke="#fff" stroke-width="5" paint-order="stroke">${profile[hi]}m</text>
+      <text x="4" y="${H - 1}" font-size="18" fill="#888">0</text><text x="${W - 4}" y="${H - 1}" text-anchor="end" font-size="18" fill="#888">${km}km</text>
     </svg>`;
 }
 
@@ -429,6 +470,7 @@ function renderCourse() {
           <span class="course-km">${seg.km}km</span>
           ${courseMapSvg(i)}
         </div>
+        ${courseElevSvg(i)}
         <h3>${segName(i)}</h3>
         <p>누적 ${cumKm(i + 1)}km · 약 ${seg.time} · 최고 ${seg.maxH}m</p>
         <p>${seg.note}</p>

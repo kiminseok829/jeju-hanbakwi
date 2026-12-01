@@ -316,8 +316,9 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 }
 .course-card.active .course-img { border-color: var(--orange); }
 .course-img svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.course-elev { display: block; width: 100%; height: 56px; margin-top: 6px; }
 .course-img .tag, .course-km { z-index: 1; }
-.map-legend { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--gray); }
+.map-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; color: var(--gray); white-space: nowrap; }
 .map-legend i { display: inline-block; width: 18px; height: 5px; border-radius: var(--pill); margin-left: 6px; }
 .map-legend i.up { background: var(--route-up); }
 .map-legend i.down { background: var(--route-down); }
