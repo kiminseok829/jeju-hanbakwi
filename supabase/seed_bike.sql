@@ -157,4 +157,17 @@ insert into public.bike_packing (id, category, icon, name, why, surprise) values
 on conflict (id) do update set category = excluded.category, icon = excluded.icon, name = excluded.name,
   why = excluded.why, surprise = excluded.surprise;
 
+-- 구간마다 대표 쉼터 한 곳 (004_bike_featured.sql 을 먼저 실행해야 합니다)
+update public.bike_spots set featured = id in (
+  'S033', -- 1구간 이호테우해수욕장 (말 등대)
+  'S004', -- 2구간 협재해수욕장
+  'S052', -- 3구간 수월봉
+  'S024', -- 4구간 산방산
+  'S007', -- 5구간 정방폭포
+  'S048', -- 6구간 표선해수욕장
+  'S001', -- 7구간 성산일출봉
+  'S022', -- 8구간 월정리해변
+  'S021'  -- 9구간 함덕해수욕장
+);
+
 commit;

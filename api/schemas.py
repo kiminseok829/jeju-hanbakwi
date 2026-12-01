@@ -84,6 +84,7 @@ class BikeSpot(BaseModel):
     image_url: str | None = None
     image_credit: str | None = None
     image_source_url: str | None = None
+    featured: bool = False           # 구간 대표 쉼터 (화면에서 크게 보여 줌)
 
 
 class SegmentDetail(Segment):

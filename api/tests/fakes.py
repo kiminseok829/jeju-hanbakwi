@@ -63,7 +63,7 @@ BIKE_SPOTS = [
     {"id": "S001", "segment_id": 1, "name": "이호테우해수욕장", "address": "제주시", "lat": 33.49, "lng": 126.45, "kind": "해변", "detour": "길가",
      "stay_min": 20, "description": "말 등대", "rider_tip": "첫 휴식", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 1},
     {"id": "S002", "segment_id": 2, "name": "산방산", "address": "서귀포시", "lat": 33.24, "lng": 126.31, "kind": "오름·산", "detour": "조금 들어감",
-     "stay_min": 20, "description": "바위산", "rider_tip": "오르막 초입", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 2},
+     "stay_min": 20, "description": "바위산", "rider_tip": "오르막 초입", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 2, "featured": True},
     {"id": "S003", "segment_id": 2, "name": "중문색달해수욕장", "address": "서귀포시", "lat": 33.24, "lng": 126.41, "kind": "해변", "detour": "조금 들어감",
      "stay_min": 20, "description": "서핑", "rider_tip": "땀 식히기", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 3},
 ]

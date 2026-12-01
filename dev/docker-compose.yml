@@ -22,7 +22,8 @@ services:
       - ../supabase/migrations/002_image_credit.sql:/docker-entrypoint-initdb.d/02_image_credit.sql:ro
       # 자전거 일주(my-jeju 주제) 테이블과 데이터 — 처음 만들 때 자동으로 들어갑니다
       - ../supabase/migrations/003_bike.sql:/docker-entrypoint-initdb.d/03_bike.sql:ro
-      - ../supabase/seed_bike.sql:/docker-entrypoint-initdb.d/04_seed_bike.sql:ro
+      - ../supabase/migrations/004_bike_featured.sql:/docker-entrypoint-initdb.d/04_bike_featured.sql:ro
+      - ../supabase/seed_bike.sql:/docker-entrypoint-initdb.d/05_seed_bike.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s

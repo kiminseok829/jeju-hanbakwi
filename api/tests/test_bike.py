@@ -63,6 +63,13 @@ def test_spots_filters(client):
     assert client.get("/bike/spots", params={"segment": 0}).status_code == 422
 
 
+def test_spots_featured_flag(client):
+    # 구간 대표 쉼터 표시가 오고, DB 에 값이 없으면 False 로 채워집니다.
+    items = client.get("/bike/spots", params={"segment": 2}).json()["items"]
+    assert [s["featured"] for s in items] == [True, False]
+    assert client.get("/bike/spots/S001").json()["featured"] is False
+
+
 def test_spot_detail_and_404(client):
     assert client.get("/bike/spots/S002").json()["kind"] == "오름·산"
     assert client.get("/bike/spots/S999").status_code == 404

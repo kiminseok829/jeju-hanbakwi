@@ -119,11 +119,13 @@
   "lat": 33.394, "lng": 126.2397, "kind": "해변", "detour": "길가", "stay_min": 30,
   "description": "에메랄드빛 얕은 바다와 ...", "rider_tip": "에메랄드빛 바다 앞에서 점심 ...",
   "image_url": "https://jeju-hanbakwi-bike.vercel.app/images/spots/S004.jpg",
-  "image_credit": "Lcarrion88 · CC BY-SA 4.0", "image_source_url": "https://commons.wikimedia.org/wiki/File:..."
+  "image_credit": "Lcarrion88 · CC BY-SA 4.0", "image_source_url": "https://commons.wikimedia.org/wiki/File:...",
+  "featured": true
 }
 ```
 
 - `kind`: 해변 · 바위·절벽 · 오름·산 · 폭포 · 포구 · 마을길 / `detour`: 길가 · 조금 들어감
+- `featured`: 구간 대표 쉼터(구간마다 한 곳). 화면은 이 곳을 크게 보여 주고 나머지는 "더보기" 로 펼칩니다.
 - `image_credit` 은 사진 아래에 반드시 보여 줍니다(위키미디어 공용 공개 라이선스).
 
 ### PackingItem (준비물)
