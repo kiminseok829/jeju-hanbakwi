@@ -27,8 +27,16 @@ function splitDays(segKms, days, start = 0) {
   };
   pick(1, days - 1, []);
 
-  return best.bounds.slice(1).map((b, d) => {
-    const segs = order.slice(best.bounds[d], b);
+  return daysFromCuts(segKms, start, best.bounds.slice(1, -1));
+}
+
+// 끊는 위치(출발점에서 몇 구간 뒤에서 쉬는지, 1 ~ n-1, 커지는 순서)로 날짜별 일정을 만듭니다.
+function daysFromCuts(segKms, start, cuts) {
+  const n = segKms.length;
+  const order = [...Array(n).keys()].map((k) => (start + k) % n);
+  const bounds = [0, ...cuts, n];
+  return bounds.slice(1).map((b, d) => {
+    const segs = order.slice(bounds[d], b);
     return {
       day: d + 1,
       from: segs[0],
@@ -39,7 +47,41 @@ function splitDays(segKms, days, start = 0) {
   });
 }
 
+// AI 가 돌려준 일정(days: [{to, spots, tip, stay}])을 검사해 화면에 쓸 일정으로 바꿉니다. 쓸 수 없으면 null.
+//   - to 는 인증센터 번호. 출발점에서 달리는 순서로 점점 멀어지는 것만 남기고, 마지막 날은 출발점으로 돌아오게 맞춥니다.
+//   - km 는 AI 값이 아니라 공식 구간 거리로 다시 셉니다.
+//   - 쉼터는 그날 지나는 구간에 실제로 있는 id 만 3개까지 남깁니다. (AI 가 지어낸 곳은 버림)
+// spots: [{id, seg}] (seg = 구간 번호)
+function normalizeAiPlan(aiDays, segKms, start, spots) {
+  const n = segKms.length;
+  if (!Array.isArray(aiDays) || !aiDays.length) return null;
+  const stepOf = (to) => ((Number(to) - start + n) % n) || n; // 출발점에서 몇 구간 뒤인지 (출발점 = n)
+  const picked = [];
+  let last = 0;
+  for (const d of aiDays) {
+    const to = Number(d && d.to);
+    if (!Number.isInteger(to) || to < 0 || to >= n) continue;
+    const step = stepOf(to);
+    if (step <= last) continue; // 뒤로 가거나 제자리면 버림
+    picked.push({ step, d });
+    last = step;
+    if (step === n) break;
+  }
+  if (!picked.length) return null;
+  if (last !== n) picked.push({ step: n, d: {} }); // 출발점으로 돌아오는 마지막 날을 채움
+
+  const days = daysFromCuts(segKms, start, picked.slice(0, -1).map((p) => p.step));
+  const segOf = new Map(spots.map((s) => [String(s.id), s.seg]));
+  return days.map((day, k) => {
+    const d = picked[k].d || {};
+    const ids = (Array.isArray(d.spots) ? d.spots : []).map(String)
+      .filter((id, j, all) => segOf.has(id) && day.segs.includes(segOf.get(id)) && all.indexOf(id) === j)
+      .slice(0, 3);
+    return { ...day, spots: ids, tip: String(d.tip || "").trim().slice(0, 120), stay: String(d.stay || "").trim().slice(0, 40) };
+  });
+}
+
 // "3박 4일" 처럼 부르는 이름
 const tripName = (days) => `${days - 1}박 ${days}일`;
 
-if (typeof module !== "undefined") module.exports = { splitDays, tripName };
+if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName };

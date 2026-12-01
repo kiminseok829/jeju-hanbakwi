@@ -3,7 +3,7 @@
 왜 서버가 필요한가?
   AI(Gemini) 키를 화면 코드(app.js)에 넣으면 누구나 브라우저에서 키를 볼 수 있습니다.
   그래서 키는 api/.env 에만 두고, 서버가 키를 들고 AI 에 물어본 뒤 답만 화면에 돌려줍니다.
-  AI 에 묻는 일은 api/ask.py 에 있고, Vercel 에 올리면 그 파일이 그대로 /api/ask 주소가 됩니다.
+  AI 에 묻는 일은 api/ask.py(검색창)·api/plan.py(일정 만들기)에 있고, Vercel 에 올리면 그대로 /api/ask·/api/plan 주소가 됩니다.
 
 실행:  python bike/server.py      →  http://localhost:5500
 키:    저장소의 api/.env 에 있는 GEMINI_API_KEY (비어 있으면 화면이 "자동 답변"으로 대신 답합니다)
@@ -14,6 +14,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from api.ask import handle_ask, send_json
+from api.plan import handle_plan
 
 HERE = Path(__file__).parent
 PORT = 5500
@@ -52,11 +53,13 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        if self.path != "/api/ask":
+        # /api/ask: 검색창 AI 답변, /api/plan: 일정 만들기 창의 AI 대화
+        handlers = {"/api/ask": handle_ask, "/api/plan": handle_plan}
+        if self.path not in handlers:
             self.send_error(404)
             return
         raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        status, body = handle_ask(raw, *get_key_and_model())
+        status, body = handlers[self.path](raw, *get_key_and_model())
         send_json(self, status, body)
 
 

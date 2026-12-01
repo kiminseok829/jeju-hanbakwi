@@ -1,7 +1,7 @@
 // plan-core.js 계산 확인:  node --test bike/
 const test = require("node:test");
 const assert = require("node:assert");
-const { splitDays, tripName } = require("./plan-core.js");
+const { splitDays, normalizeAiPlan, tripName } = require("./plan-core.js");
 
 const KM = [21, 21, 35, 30, 14, 28, 22, 29, 9, 25]; // data.js 의 공식 구간 거리 (합 234km)
 
@@ -31,4 +31,37 @@ test("하루 나누기: 다른 인증센터에서 출발해도 그곳으로 돌�
 
 test("이름: 3박 4일", () => {
   assert.strictEqual(tripName(4), "3박 4일");
+});
+
+const SPOTS = [{ id: "S033", seg: 0 }, { id: "S004", seg: 1 }, { id: "S024", seg: 3 }, { id: "T130474", seg: 5 }];
+
+test("AI 일정 검사: 바른 일정은 그대로, km 는 공식 거리로 다시 셈", () => {
+  const ai = [
+    { to: 3, spots: ["S033", "S004"], tip: "평지라 가볍게", stay: "모슬포항 근처", km: 999 },
+    { to: 6, spots: ["S024"], tip: "오전에 오르막" },
+    { to: 0, spots: [] },
+  ];
+  const plan = normalizeAiPlan(ai, KM, 0, SPOTS);
+  assert.deepStrictEqual(plan.map((d) => [d.from, d.to, d.km]), [[0, 3, 77], [3, 6, 72], [6, 0, 85]]);
+  assert.deepStrictEqual(plan[0].spots, ["S033", "S004"]);
+  assert.strictEqual(plan[0].stay, "모슬포항 근처");
+});
+
+test("AI 일정 검사: 지어낸 쉼터·다른 날 쉼터는 버리고, 뒤로 가는 날은 건너뛰고, 마지막 날은 출발점으로", () => {
+  const ai = [
+    { to: 3, spots: ["가짜카페", "S024", "S033"] }, // S024 는 4일차 구간(3번)이라 1일차에서 버림
+    { to: 2, spots: [] },                            // 뒤로 감 → 버림
+    { to: 6, spots: ["S024", "S024"] },              // 같은 곳 두 번 → 한 번만
+  ];
+  const plan = normalizeAiPlan(ai, KM, 0, SPOTS);
+  assert.deepStrictEqual(plan.map((d) => d.to), [3, 6, 0]);
+  assert.deepStrictEqual(plan[0].spots, ["S033"]);
+  assert.deepStrictEqual(plan[1].spots, ["S024"]);
+});
+
+test("AI 일정 검사: 다른 출발점, 쓸 수 없는 답이면 null", () => {
+  const plan = normalizeAiPlan([{ to: 2 }, { to: 7 }], KM, 7, SPOTS); // 성산일출봉(7) 출발 → 2 → 7
+  assert.deepStrictEqual(plan.map((d) => [d.from, d.to]), [[7, 2], [2, 7]]);
+  assert.strictEqual(normalizeAiPlan([], KM, 0, SPOTS), null);
+  assert.strictEqual(normalizeAiPlan([{ to: "어디" }], KM, 0, SPOTS), null);
 });

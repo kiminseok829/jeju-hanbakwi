@@ -35,10 +35,11 @@ SYSTEM_PROMPT = """너는 제주 자전거 일주를 잘 아는 친절한 여행
 - 반드시 JSON 한 개로만 답한다: {"answer": "...", "refs": ["id", ...]}"""
 
 
-def ask_gemini(question: str, facts: str, key: str, model: str) -> dict:
+def gemini_json(system: str, text: str, key: str, model: str, timeout: float = TRY_TIMEOUT) -> dict:
+    """Gemini 에 묻고 JSON 으로 받은 답을 dict 로 돌려줍니다. (/api/ask 와 /api/plan 이 함께 씁니다)"""
     body = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": f"FACTS:\n{facts}\n\n질문: {question}"}]}],
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": text}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
     }
     request = urllib.request.Request(
@@ -48,11 +49,18 @@ def ask_gemini(question: str, facts: str, key: str, model: str) -> dict:
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=TRY_TIMEOUT) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         data = json.loads(response.read().decode("utf-8"))
+    return json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
 
-    text = data["candidates"][0]["content"]["parts"][0]["text"]
-    result = json.loads(text)
+
+def models_to_try(model: str) -> list[str]:
+    """환경 변수로 고른 모델을 먼저, 그다음 기본 목록 순서."""
+    return ([model] if model else []) + [m for m in MODELS if m != model]
+
+
+def ask_gemini(question: str, facts: str, key: str, model: str) -> dict:
+    result = gemini_json(SYSTEM_PROMPT, f"FACTS:\n{facts}\n\n질문: {question}", key, model)
     answer = str(result.get("answer", "")).strip()
     refs = [str(r) for r in result.get("refs", []) if isinstance(r, (str, int))][:5]
     if not answer:
@@ -74,8 +82,7 @@ def handle_ask(raw: bytes, key: str, model: str) -> tuple[int, dict]:
         return 400, {"error": "empty_question"}
     if not key:
         return 503, {"error": "no_key"}
-    models = ([model] if model else []) + [m for m in MODELS if m != model]
-    for m in models:
+    for m in models_to_try(model):
         try:
             return 200, ask_gemini(question, facts, key, m)
         except urllib.error.HTTPError as e:
