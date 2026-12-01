@@ -10,6 +10,8 @@ const enc = encodeURIComponent;
 // i번째 구간의 출발·도착 인증센터
 const startOf = (i) => CHECKPOINTS[i];
 const endOf = (i) => CHECKPOINTS[(i + 1) % CHECKPOINTS.length];
+// 구간 이름: "1구간" 보다 "용두암 → 다락쉼터" 가 어디인지 바로 알 수 있어서 이 이름을 씁니다.
+const segName = (i) => `${startOf(i).name} → ${endOf(i).name}`;
 
 // 최고 고도로 난이도를 정합니다. (제주 일주는 대부분 해안 평지라, 높이가 가장 큰 차이를 만듭니다)
 function levelOf(seg) {
@@ -305,7 +307,7 @@ function renderProfileStats() {
   const minutes = SEGMENTS.reduce((s, x) => s + minutesOf(x.time), 0);
   const flatKm = SEGMENTS.filter((s) => levelOf(s) === 1).reduce((a, s) => a + s.km, 0);
   $("profile-stats").innerHTML = `
-    <div class="stat"><small>가장 높은 곳</small><b>${SEGMENTS[highest].maxH}m</b><span>${highest + 1}구간 ${startOf(highest).name} → ${endOf(highest).name}</span></div>
+    <div class="stat"><small>가장 높은 곳</small><b>${SEGMENTS[highest].maxH}m</b><span>${segName(highest)}</span></div>
     <div class="stat"><small>오르는 높이 합</small><b>약 ${totalClimb.toLocaleString()}m</b><span>일주 전체, 그래프 기준</span></div>
     <div class="stat"><small>평지 구간</small><b>${Math.round(flatKm / TOTAL_KM * 100)}%</b><span>최고 고도 40m 미만 ${flatKm}km</span></div>
     <div class="stat"><small>달리는 시간</small><b>약 ${Math.floor(minutes / 60)}시간 ${minutes % 60}분</b><span>평속 20km/h, 쉬는 시간 제외</span></div>`;
@@ -332,7 +334,7 @@ function renderProfile() {
     d += ` L ${x1} ${BASE} Z`;
     const lv = levelOf(seg);
     html += `<path class="seg" data-i="${i}" d="${d}" fill="${LEVEL_COLOR[lv]}">
-               <title>${i + 1}구간 ${startOf(i).name} → ${endOf(i).name} · ${seg.km}km · 최고 ${seg.maxH}m</title></path>`;
+               <title>${segName(i)} · ${seg.km}km · 최고 ${seg.maxH}m</title></path>`;
     // 인증센터 위치 세로선
     html += `<line x1="${x0}" x2="${x0}" y1="12" y2="${BASE}" stroke="#c9ced3" stroke-width="1"/>`;
     if (seg.maxH >= 40) {
@@ -356,7 +358,7 @@ function renderClimbTable() {
     const { climb } = climbStats(seg);
     return `
       <tr id="row-${i}" data-i="${i}">
-        <td><b>${i + 1}</b> ${startOf(i).name} → ${endOf(i).name}</td>
+        <td>${segName(i)}</td>
         <td>${seg.km}km</td>
         <td>${seg.time}</td>
         <td><b>${seg.maxH}m</b></td>
@@ -384,13 +386,13 @@ function renderCourse() {
     return `
       <div class="course-card" id="seg-${i}">
         <div class="course-img">
-          <span class="tag" style="background:${LEVEL_COLOR[lv]}">${i + 1}구간 · ${LEVEL_NAME[lv]}</span>
+          <span class="tag" style="background:${LEVEL_COLOR[lv]}">${LEVEL_NAME[lv]}</span>
           <span class="course-km">${seg.km}km</span>
           <svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true">
             <path d="${d}" fill="${LEVEL_COLOR[lv]}" opacity="0.85"/>
           </svg>
         </div>
-        <h3>${startOf(i).name} → ${endOf(i).name}</h3>
+        <h3>${segName(i)}</h3>
         <p>누적 ${cumKm(i + 1)}km · 약 ${seg.time} · 최고 ${seg.maxH}m</p>
         <p>${seg.note}</p>
         ${lv >= 2 ? `<p class="hard">⚠️ 가장 가파른 곳: ${steepText(seg)}</p>` : ""}
@@ -431,39 +433,30 @@ document.querySelectorAll(".c-arrow").forEach((btn) =>
     track.scrollLeft += (btn.classList.contains("left") ? -1 : 1) * track.clientWidth * 0.8;
   }));
 
-// ── 쉬어 가기 좋은 곳 (spots.js, 샘플 데이터) ────────────
-let spotSeg = "전체"; // "전체" 또는 구간 번호(0~9)
+// ── 쉬어 가기 좋은 곳: 구간을 고르면 대표 한 곳을 크게, "더보기" 로 나머지 ──
+// 한꺼번에 20곳을 늘어놓으면 복잡해서, 한 구간씩 보여 줍니다.
+let spotSeg = 0;       // 고른 구간 (0~9)
+let spotMore = false;  // "더보기" 를 펼쳤는지
 
 function kakaoPlaceUrl(s) {
   return `https://map.kakao.com/link/map/${enc(s.name)},${s.lat},${s.lng}`;
 }
 const spotsOfSeg = (i) => SPOTS.filter((s) => s.seg === i);
 
-function renderSpots() {
-  // 구간 버튼: 쉼터가 있는 구간만 보여 줍니다.
-  const segs = [...new Set(SPOTS.map((s) => s.seg))].sort((a, b) => a - b);
-  $("spots-filter").innerHTML = [`<button class="chip ${spotSeg === "전체" ? "on" : ""}" data-seg="전체">전체 ${SPOTS.length}</button>`,
-    ...segs.map((i) => `<button class="chip ${spotSeg === i ? "on" : ""}" data-seg="${i}">${i + 1}구간 ${spotsOfSeg(i).length}</button>`)].join("");
-  $("spots-filter").querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => {
-      spotSeg = b.dataset.seg === "전체" ? "전체" : Number(b.dataset.seg);
-      renderSpots();
-    }));
+// 구간 대표: 서버가 featured 로 표시한 곳, 없으면 길에서 처음 만나는 곳
+const featuredOf = (list) => list.find((s) => s.featured) || list[0];
 
-  const list = spotSeg === "전체" ? SPOTS : spotsOfSeg(spotSeg);
-  $("spots-count").textContent = spotSeg === "전체"
-    ? `코스를 따라 ${SPOTS.length}곳`
-    : `${spotSeg + 1}구간 ${startOf(spotSeg).name} → ${endOf(spotSeg).name} · ${list.length}곳`;
-
-  $("spot-list").innerHTML = list.length ? list.map((s) => `
-    <article class="spot-card" id="spot-${s.id}">
+function spotCard(s, big) {
+  return `
+    <article class="spot-card ${big ? "big" : ""}" id="spot-${s.id}">
       <div class="spot-photo">
         <img src="${s.photo}" alt="${s.name}" loading="lazy" />
         <span class="tag">${s.kind}</span>
-        <a class="spot-credit" href="${s.credit.url}" target="_blank" rel="noopener">사진: ${s.credit.author} · ${s.credit.license}</a>
+        ${big ? '<span class="spot-pick">이 구간 대표</span>' : ""}
+        <a class="spot-credit" href="${s.credit.url}" target="_blank" rel="noopener">사진: ${s.credit.author}${s.credit.license ? ` · ${s.credit.license}` : ""}</a>
       </div>
       <div class="spot-body">
-        <span class="spot-seg">${s.seg + 1}구간 · ${startOf(s.seg).name} → ${endOf(s.seg).name}</span>
+        <span class="spot-seg">${segName(s.seg)}</span>
         <h3>${s.name}</h3>
         <p>${s.desc}</p>
         <p class="spot-tip">💬 ${s.tip}</p>
@@ -472,13 +465,46 @@ function renderSpots() {
           <a class="btn btn-line" target="_blank" rel="noopener" href="${kakaoPlaceUrl(s)}">지도에서 보기</a>
         </div>
       </div>
-    </article>`).join("") : '<p class="empty">이 구간에는 아직 등록된 곳이 없어요.</p>';
-  redrawHighlights();
+    </article>`;
 }
 
-// 구간 카드의 "쉬어 갈 곳 N곳" 을 누르면 그 구간만 골라 보여 줍니다.
+function renderSpots() {
+  // 구간 고르기: 한 줄로 두고 넘치면 옆으로 밉니다.
+  $("spots-filter").innerHTML = SEGMENTS.map((_, i) => {
+    const n = spotsOfSeg(i).length;
+    return `<button class="seg-chip ${spotSeg === i ? "on" : ""}" data-seg="${i}" ${n ? "" : "disabled"}>${segName(i)}<small>${n}</small></button>`;
+  }).join("");
+  $("spots-filter").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => { spotSeg = Number(b.dataset.seg); spotMore = false; renderSpots(); }));
+  const on = $("spots-filter").querySelector(".on");
+  if (on) $("spots-filter").scrollLeft = on.offsetLeft - $("spots-filter").offsetLeft - 40;
+
+  const list = spotsOfSeg(spotSeg);
+  const top = featuredOf(list);
+  const rest = list.filter((s) => s !== top);
+  $("spots-count").textContent = `${segName(spotSeg)} · ${list.length}곳`;
+  $("spot-feature").innerHTML = top ? spotCard(top, true) : '<p class="empty">이 구간에는 아직 등록된 곳이 없어요.</p>';
+  $("spot-more").hidden = !rest.length;
+  $("spot-more").textContent = spotMore ? "접기 ▴" : `이 구간 명소 ${rest.length}곳 더보기 ▾`;
+  $("spot-list").hidden = !spotMore;
+  $("spot-list").innerHTML = spotMore ? rest.map((s) => spotCard(s, false)).join("") : "";
+  redrawHighlights();
+}
+$("spot-more").addEventListener("click", () => { spotMore = !spotMore; renderSpots(); });
+
+// 다른 곳(AI 답변 등)에서 어떤 쉼터를 보여 달라고 하면: 그 구간을 고르고, 대표가 아니면 펼칩니다.
+function openSpot(id) {
+  const s = SPOTS.find((x) => x.id === id);
+  if (!s) return;
+  spotSeg = s.seg;
+  spotMore = featuredOf(spotsOfSeg(s.seg)) !== s;
+  renderSpots();
+}
+
+// 구간 카드의 "쉬어 갈 곳 N곳" 을 누르면 그 구간을 골라 보여 줍니다.
 function showSpotsOf(i) {
-  spotSeg = spotsOfSeg(i).length ? i : "전체";
+  spotSeg = i;
+  spotMore = false;
   renderSpots();
   $("spots").scrollIntoView();
 }
@@ -503,7 +529,7 @@ function renderStays() {
           title="${c.photoNote || "자전거길 인증센터 사진"}">${c.photoNote ? `${c.photoNote} · ` : ""}사진: ${c.credit.author} · ${c.credit.license}</a>` : ""}
       </div>
       <div class="stay-body">
-        <span class="stay-day">${c.k === 0 ? "출발·도착 · 0 / 234km" : `${c.k}구간 도착 · 누적 ${cumKm(c.k)}km`}</span>
+        <span class="stay-day">${c.k === 0 ? "출발·도착 · 0 / 234km" : `${segName(c.k - 1)} · 누적 ${cumKm(c.k)}km`}</span>
         <div class="tags">${c.tags.map((t) => `<span>${t}</span>`).join("")}</div>
         <p>${c.stay}</p>
         <div class="stay-actions">

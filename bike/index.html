@@ -161,7 +161,7 @@
       <div class="dots" id="course-dots"></div>
     </section>
 
-    <!-- 쉬어 가기 좋은 곳 (샘플 데이터 20곳, spots.js) -->
+    <!-- 쉬어 가기 좋은 곳: 구간을 고르면 대표 한 곳 + 더보기 (서버 → 없으면 spots.js) -->
     <section class="wrap section" id="spots">
       <div class="section-head">
         <h2>달리다 쉬어 가기 좋은 곳</h2>
@@ -169,8 +169,10 @@
         <span class="source-badge" id="spots-source"></span>
         <span class="sample-badge" title="공공데이터에서 알맞은 자료를 찾지 못해 만든 샘플입니다">샘플 데이터</span>
       </div>
-      <div class="filter" id="spots-filter"></div>
-      <div class="spot-grid" id="spot-list"></div>
+      <div class="seg-picker" id="spots-filter"></div>
+      <div id="spot-feature"></div>
+      <div class="spot-more-wrap"><button class="spot-more" id="spot-more" hidden></button></div>
+      <div class="spot-grid" id="spot-list" hidden></div>
       <p class="muted source">
         이름·위치·설명은 TourAPI 모양의 샘플 관광지에서, 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.
         사진은 위키미디어 공용의 공개 라이선스 사진이며 저작자·라이선스를 사진마다 표시했습니다.

@@ -26,6 +26,7 @@ function toScreenSpot(s) {
     desc: s.description,
     tip: s.rider_tip,
     photo: s.image_url,
+    featured: s.featured, // 구간 대표 쉼터
     credit: { author: credit[0] || "", license: credit.slice(1).join(" · "), url: s.image_source_url || "#" },
   };
 }

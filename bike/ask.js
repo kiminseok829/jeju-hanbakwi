@@ -73,6 +73,9 @@ function applyHighlights() {
 // 상자 안에서만 스크롤되는 곳(준비물 목록, 구간 카드 줄)은 첫 강조 항목이 보이게 미리 맞춰 둡니다.
 // 화면 전체는 움직이지 않으니, 사용자가 그곳까지 내려가면 바로 보입니다.
 function revealInsideBoxes() {
+  // 쉼터는 한 구간씩 보여 주므로, 강조할 쉼터가 지금 안 보이면 그 구간으로 바꿔 둡니다.
+  const spot = highlighted.find((id) => id.startsWith("spot-") && SPOTS.some((s) => `spot-${s.id}` === id));
+  if (spot && !$(spot)) openSpot(spot.slice(5));
   const pack = highlighted.find((id) => id.startsWith("pack-") && $(id));
   // 화면 밖에 있는 상자는 부드러운 스크롤이 멈출 수 있어, 바로 이동(instant)합니다.
   if (pack) {
@@ -97,7 +100,7 @@ function buildRefs() {
     kind: "통계", cls: "k-section", title: "한눈에 보는 오르막",
     sub: `가장 높은 곳 ${SEGMENTS[highest].maxH}m · 오르는 높이 합 약 ${climbs.reduce((a, b) => a + b, 0)}m · 평지 ${Math.round(flatKm / TOTAL_KM * 100)}%`,
     go: () => { $("profile-section").scrollIntoView(); flash(document.querySelector(".profile-card")); },
-    fact: `일주 전체 ${TOTAL_KM}km, 인증센터 10곳. 가장 높은 곳 ${SEGMENTS[highest].maxH}m(${highest + 1}구간). 오르는 높이 합 약 ${climbs.reduce((a, b) => a + b, 0)}m. 최고 고도 40m 미만 평지 구간이 ${flatKm}km(${Math.round(flatKm / TOTAL_KM * 100)}%). 달리는 시간 합 약 ${Math.floor(minutes / 60)}시간 ${minutes % 60}분(평속 20km/h, 쉬는 시간 제외).`,
+    fact: `일주 전체 ${TOTAL_KM}km, 인증센터 10곳. 가장 높은 곳 ${SEGMENTS[highest].maxH}m(${segName(highest)} 구간). 오르는 높이 합 약 ${climbs.reduce((a, b) => a + b, 0)}m. 최고 고도 40m 미만 평지 구간이 ${flatKm}km(${Math.round(flatKm / TOTAL_KM * 100)}%). 달리는 시간 합 약 ${Math.floor(minutes / 60)}시간 ${minutes % 60}분(평속 20km/h, 쉬는 시간 제외).`,
   };
   refs["section-days"] = {
     kind: "통계", cls: "k-section", title: "며칠 동안 달려 볼까요? (일정 나누기)",
@@ -121,10 +124,10 @@ function buildRefs() {
   SEGMENTS.forEach((s, i) => {
     const lv = levelOf(s);
     refs[`seg-${i}`] = {
-      kind: `${i + 1}구간`, cls: "k-seg", title: `${startOf(i).name} → ${endOf(i).name}`,
+      kind: "구간", cls: "k-seg", title: segName(i),
       sub: `${s.km}km · 약 ${s.time} · 최고 ${s.maxH}m · ${LEVEL_NAME[lv]}`,
       go: () => { $("course").scrollIntoView(); selectSegment(i); flash($(`seg-${i}`)); },
-      fact: `${i + 1}구간 ${startOf(i).name}→${endOf(i).name}: 공식 ${s.km}km, 약 ${s.time}, 고도 ${s.minH}~${s.maxH}m, ` +
+      fact: `${segName(i)} 구간: 공식 ${s.km}km, 약 ${s.time}, 고도 ${s.minH}~${s.maxH}m, ` +
             `오르는 높이 합 약 ${climbs[i]}m, 가장 가파른 곳 ${steepText(s)}, 난이도 ${LEVEL_NAME[lv]}, 누적 ${cumKm(i + 1)}km. ${s.note}`,
     };
   });
@@ -132,7 +135,7 @@ function buildRefs() {
   CHECKPOINTS.forEach((c, k) => {
     refs[`cp-${k}`] = {
       kind: "숙소", cls: "k-stay", title: `${c.name} 근처`,
-      sub: `${k === 0 ? "출발·도착" : `${k}구간 도착 · 누적 ${cumKm(k)}km`} · ${c.tags.join(", ")}`,
+      sub: `${k === 0 ? "출발·도착" : `${segName(k - 1)} 도착 · 누적 ${cumKm(k)}km`} · ${c.tags.join(", ")}`,
       go: () => {
         stayTag = "전체";
         renderStays();
@@ -146,13 +149,13 @@ function buildRefs() {
   SPOTS.forEach((s) => {
     refs[`spot-${s.id}`] = {
       kind: "쉼터", cls: "k-spot", title: s.name,
-      sub: `${s.seg + 1}구간 · ${s.kind} · 쉬어 가기 약 ${s.stayMin}분`,
+      sub: `${segName(s.seg)} · ${s.kind} · 쉬어 가기 약 ${s.stayMin}분`,
       go: () => {
-        if (spotSeg !== "전체" && spotSeg !== s.seg) { spotSeg = "전체"; renderSpots(); }
+        openSpot(s.id);
         $(`spot-${s.id}`).scrollIntoView({ block: "center" });
         flash($(`spot-${s.id}`));
       },
-      fact: `쉬어 가기 좋은 곳 "${s.name}"(${s.seg + 1}구간 ${startOf(s.seg).name}→${endOf(s.seg).name}, ${s.kind}, ${s.detour}, 쉬어 가기 약 ${s.stayMin}분): ${s.desc} 라이더 한마디: ${s.tip}`,
+      fact: `쉬어 가기 좋은 곳 "${s.name}"(${segName(s.seg)} 구간, ${s.kind}, ${s.detour}, 쉬어 가기 약 ${s.stayMin}분): ${s.desc} 라이더 한마디: ${s.tip}`,
     };
   });
 
@@ -208,7 +211,7 @@ function localAnswer(question) {
     const top = segs.reduce((m, i) => (SEGMENTS[i].maxH > SEGMENTS[m].maxH ? i : m), segs[0]);
     return {
       answer: `${CHECKPOINTS[a].name}에서 ${CHECKPOINTS[b].name}까지는 ${segs.length}개 구간, 약 ${km}km예요. ` +
-              `가장 높은 곳은 ${top + 1}구간의 ${SEGMENTS[top].maxH}m이고, ${levelOf(SEGMENTS[top]) === 1 ? "전체적으로 평지라 부담이 적어요." : `가장 가파른 곳은 ${steepText(SEGMENTS[top])}이에요.`}`,
+              `가장 높은 곳은 ${segName(top)} 구간의 ${SEGMENTS[top].maxH}m이고, ${levelOf(SEGMENTS[top]) === 1 ? "전체적으로 평지라 부담이 적어요." : `가장 가파른 곳은 ${steepText(SEGMENTS[top])}이에요.`}`,
       refs: [...segs.slice(0, 4).map((i) => `seg-${i}`), "section-profile"],
     };
   }
@@ -224,7 +227,7 @@ function localAnswer(question) {
     const arrive = (k + SEGMENTS.length - 1) % SEGMENTS.length, leave = k;
     const s = SEGMENTS[leave];
     return {
-      answer: `${CHECKPOINTS[k].name}에서 출발하는 ${leave + 1}구간(${startOf(leave).name} → ${endOf(leave).name})은 ${s.km}km, 약 ${s.time}, 최고 ${s.maxH}m로 '${LEVEL_NAME[levelOf(s)]}'이에요. ${s.note}`,
+      answer: `${CHECKPOINTS[k].name}에서 출발하는 ${segName(leave)} 구간은 ${s.km}km, 약 ${s.time}, 최고 ${s.maxH}m로 '${LEVEL_NAME[levelOf(s)]}'이에요. ${s.note}`,
       refs: [`seg-${leave}`, `seg-${arrive}`, `cp-${k}`, "section-profile"],
     };
   }
@@ -232,8 +235,8 @@ function localAnswer(question) {
     const [h1, h2, h3] = byHeight;
     const flatKm = SEGMENTS.filter((s) => levelOf(s) === 1).reduce((a, s) => a + s.km, 0);
     return {
-      answer: `가장 힘든 곳은 ${h1 + 1}구간(${startOf(h1).name} → ${endOf(h1).name})이에요. 최고 ${SEGMENTS[h1].maxH}m까지 올라가고, 가장 가파른 곳은 ${steepText(SEGMENTS[h1])}이에요. ` +
-              `그다음은 ${h2 + 1}구간(최고 ${SEGMENTS[h2].maxH}m)과 ${h3 + 1}구간(최고 ${SEGMENTS[h3].maxH}m)이고, ` +
+      answer: `가장 힘든 곳은 ${segName(h1)} 구간이에요. 최고 ${SEGMENTS[h1].maxH}m까지 올라가고, 가장 가파른 곳은 ${steepText(SEGMENTS[h1])}이에요. ` +
+              `그다음은 ${segName(h2)} 구간(최고 ${SEGMENTS[h2].maxH}m)과 ${segName(h3)} 구간(최고 ${SEGMENTS[h3].maxH}m)이고, ` +
               `나머지 ${flatKm}km(${Math.round(flatKm / TOTAL_KM * 100)}%)는 최고 40m도 안 되는 평지라 전체적으로는 무리 없는 코스예요.`,
       refs: ["section-profile", `seg-${h1}`, `seg-${h2}`, `seg-${h3}`],
     };
@@ -242,7 +245,7 @@ function localAnswer(question) {
     const n = Number((q.match(/(\d+)\s*일/) || [])[1]) || 3;
     const d = Math.min(Math.max(n, 1), 10);
     return {
-      answer: `${d}일에 나누면 하루 평균 약 ${Math.round(TOTAL_KM / d)}km예요. 평속 20km/h 로 하루 ${(TOTAL_KM / d / 20).toFixed(1)}시간쯤 달리는 셈이고, 가장 힘든 4구간이 있는 날은 거리를 조금 줄이면 좋아요.`,
+      answer: `${d}일에 나누면 하루 평균 약 ${Math.round(TOTAL_KM / d)}km예요. 평속 20km/h 로 하루 ${(TOTAL_KM / d / 20).toFixed(1)}시간쯤 달리는 셈이고, 가장 힘든 송악산 → 법환바당 구간이 있는 날은 거리를 조금 줄이면 좋아요.`,
       refs: ["section-days", "section-profile", "seg-3"],
     };
   }
@@ -261,14 +264,14 @@ function localAnswer(question) {
     const kind = kinds.find((k) => q.includes(k));
     const pick = SPOTS.filter((s) => (kind ? s.kind.includes(kind) : s.detour === "길가")).slice(0, 4);
     return {
-      answer: `코스를 따라 쉬어 가기 좋은 곳을 골라 봤어요. ${pick.map((s) => `${s.name}(${s.seg + 1}구간)`).join(", ")}처럼 ` +
+      answer: `코스를 따라 쉬어 가기 좋은 곳을 골라 봤어요. ${pick.map((s) => `${s.name}(${segName(s.seg)})`).join(", ")}처럼 ` +
               "길가에서 바로 들를 수 있는 곳은 짧게 쉬기 좋고, 계단이 있는 곳은 자전거를 잠가 두고 다녀오세요.",
       refs: [...pick.map((s) => `spot-${s.id}`)].slice(0, 4),
     };
   }
   if (isStay) {
     return {
-      answer: "인증센터 10곳 근처로 찾으면 편해요. 가장 힘든 4구간 전날엔 송악산, 마지막 밤은 함덕이 좋고, 첫날은 애월(다락쉼터)이 노을 보기 좋아요.",
+      answer: "인증센터 10곳 근처로 찾으면 편해요. 가장 힘든 송악산 → 법환바당 구간 전날엔 송악산, 마지막 밤은 함덕이 좋고, 첫날은 애월(다락쉼터)이 노을 보기 좋아요.",
       refs: ["cp-3", "cp-9", "cp-1", "section-stay"],
     };
   }

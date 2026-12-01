@@ -35,6 +35,7 @@ const SPOTS = [
   },
   {
     "id": "S033",
+    "featured": true,
     "name": "이호테우해수욕장",
     "addr": "제주특별자치도 제주시 이호일동",
     "lat": 33.498,
@@ -73,6 +74,7 @@ const SPOTS = [
   },
   {
     "id": "S004",
+    "featured": true,
     "name": "협재해수욕장",
     "addr": "제주특별자치도 제주시 한림읍",
     "lat": 33.394,
@@ -92,6 +94,7 @@ const SPOTS = [
   },
   {
     "id": "S052",
+    "featured": true,
     "name": "수월봉",
     "addr": "제주특별자치도 제주시 한경면",
     "lat": 33.295,
@@ -120,7 +123,7 @@ const SPOTS = [
     "detour": "길가",
     "stayMin": 40,
     "desc": "겨울 방어회로 유명한 항구 식당가입니다. 송악산과 마라도 여객선 터미널이 가까워 함께 들르기 좋습니다.",
-    "tip": "송악산 인증 전 마지막 식당가. 4구간 오르막 전에 든든히 먹고 가세요.",
+    "tip": "송악산 인증 전 마지막 식당가. 송악산 → 법환바당 오르막 전에 든든히 먹고 가세요.",
     "photo": "images/spots/S062.jpg",
     "credit": {
       "author": "Grapesurgeon",
@@ -149,6 +152,7 @@ const SPOTS = [
   },
   {
     "id": "S024",
+    "featured": true,
     "name": "산방산",
     "addr": "제주특별자치도 서귀포시 안덕면",
     "lat": 33.241,
@@ -158,7 +162,7 @@ const SPOTS = [
     "detour": "조금 들어감",
     "stayMin": 20,
     "desc": "종 모양으로 우뚝 솟은 바위산입니다. 중턱의 산방굴사까지 오르면 용머리해안과 바다가 한눈에 보입니다.",
-    "tip": "4구간 오르막 초입에 보이는 바위산. 멀리서 보고 지나가도 충분해요.",
+    "tip": "송악산 → 법환바당 오르막 초입에 보이는 바위산. 멀리서 보고 지나가도 충분해요.",
     "photo": "images/spots/S024.jpg",
     "credit": {
       "author": "Korea.net / Korean Culture and Information Service",
@@ -244,6 +248,7 @@ const SPOTS = [
   },
   {
     "id": "S007",
+    "featured": true,
     "name": "정방폭포",
     "addr": "제주특별자치도 서귀포시 동홍동",
     "lat": 33.2448,
@@ -282,6 +287,7 @@ const SPOTS = [
   },
   {
     "id": "S048",
+    "featured": true,
     "name": "표선해수욕장",
     "addr": "제주특별자치도 서귀포시 표선면",
     "lat": 33.327,
@@ -320,6 +326,7 @@ const SPOTS = [
   },
   {
     "id": "S001",
+    "featured": true,
     "name": "성산일출봉",
     "addr": "제주특별자치도 서귀포시 성산읍",
     "lat": 33.4581,
@@ -358,6 +365,7 @@ const SPOTS = [
   },
   {
     "id": "S022",
+    "featured": true,
     "name": "월정리해변",
     "addr": "제주특별자치도 제주시 구좌읍",
     "lat": 33.5563,
@@ -377,6 +385,7 @@ const SPOTS = [
   },
   {
     "id": "S021",
+    "featured": true,
     "name": "함덕해수욕장",
     "addr": "제주특별자치도 제주시 조천읍",
     "lat": 33.5433,
