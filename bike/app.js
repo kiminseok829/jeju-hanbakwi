@@ -408,10 +408,12 @@ function courseMapSvg(i) {
   const seg = ROUTE_XY[i].map(fit);
   const start = seg[0], end = seg[seg.length - 1];
 
-  // 랜드마크: 그 구간의 포구·항(⚓)과 오름·산(▲). 이름은 겹치지 않게 4개까지만
+  // 랜드마크: 그 구간의 포구·항(⚓)과 오름·산(▲). 이름은 겹치지 않게 5개까지만
   const marks = LANDMARKS.filter((m) => m.seg === i).map((m) => ({ ...m, xy: fit(ROUTE_PROJ.toXY([m.lat, m.lng])) }))
     .filter(({ xy: [x, y] }) => x > 20 && x < 580 && y > 20 && y < 400);
-  const named = pickSpaced([...marks].sort((a, b) => (a.kind === "peak" ? -1 : 1) - (b.kind === "peak" ? -1 : 1)), 90, 4, [start, end]);
+  // 이름 붙일 순서: 오름 → "…항" → 포구 (겹치면 앞의 것만)
+  const rank = (m) => (m.kind === "peak" ? 0 : m.name.endsWith("항") ? 1 : 2);
+  const named = pickSpaced([...marks].sort((a, b) => rank(a) - rank(b)), 70, 5, [start, end], 36);
   const icon = (m) => m.kind === "port"
     ? `<circle cx="${m.xy[0]}" cy="${m.xy[1]}" r="8" fill="#1f4e79" stroke="#fff" stroke-width="3"/>`
     : `<polygon points="${m.xy[0]},${m.xy[1] - 11} ${m.xy[0] - 10},${m.xy[1] + 7} ${m.xy[0] + 10},${m.xy[1] + 7}" fill="#8a6d3b" stroke="#fff" stroke-width="3"/>`;

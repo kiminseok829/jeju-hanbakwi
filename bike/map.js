@@ -30,12 +30,13 @@ function fitBox(points, box, pad) {
   return ([x, y]) => [x * scale + ox, y * scale + oy];
 }
 
-// 랜드마크 이름이 서로 겹치지 않게 고릅니다. 앞에 있을수록 먼저 뽑고, 이미 뽑은 것·피할 점과 gap 보다 가까우면 건너뜁니다.
-function pickSpaced(items, gap, max, avoid = []) {
+// 랜드마크 이름이 서로 겹치지 않게 고릅니다. 앞에 있을수록 먼저 뽑고,
+// 이미 뽑은 것과 gap 보다, 피할 점(출발·도착 표시)과 avoidGap 보다 가까우면 건너뜁니다.
+function pickSpaced(items, gap, max, avoid = [], avoidGap = gap) {
   const chosen = [];
   for (const it of items) {
-    const far = (p) => Math.hypot(p[0] - it.xy[0], p[1] - it.xy[1]) >= gap;
-    if (chosen.length < max && chosen.every((c) => far(c.xy)) && avoid.every(far)) chosen.push(it);
+    const far = (p, g) => Math.hypot(p[0] - it.xy[0], p[1] - it.xy[1]) >= g;
+    if (chosen.length < max && chosen.every((c) => far(c.xy, gap)) && avoid.every((p) => far(p, avoidGap))) chosen.push(it);
   }
   return chosen;
 }

@@ -38,6 +38,7 @@ test("이름 고르기: 가까운 것과 피할 점 근처는 건너뛰고 최�
   const items = [{ n: "a", xy: [0, 0] }, { n: "b", xy: [5, 0] }, { n: "c", xy: [50, 0] }, { n: "d", xy: [100, 0] }, { n: "e", xy: [200, 0] }];
   assert.deepStrictEqual(pickSpaced(items, 30, 2).map((x) => x.n), ["a", "c"]);
   assert.deepStrictEqual(pickSpaced(items, 30, 9, [[100, 5]]).map((x) => x.n), ["a", "c", "e"]);
+  assert.deepStrictEqual(pickSpaced(items, 30, 9, [[100, 25]], 10).map((x) => x.n), ["a", "c", "d", "e"]);
 });
 
 test("좌표: 섬 너비를 600 에 맞추고 북쪽이 위", () => {
