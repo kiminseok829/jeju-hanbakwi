@@ -81,7 +81,7 @@ function normalizeAiPlan(aiDays, segKms, start, spots) {
   });
 }
 
-// "3박 4일" 처럼 부르는 이름
-const tripName = (days) => `${days - 1}박 ${days}일`;
+// "3박 4일" 처럼 부르는 이름 (하루면 "당일 일주")
+const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${days}일`);
 
 if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName };

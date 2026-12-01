@@ -29,8 +29,14 @@ test("하루 나누기: 다른 인증센터에서 출발해도 그곳으로 돌�
   assert.strictEqual(plan[0].segs[0], 7);
 });
 
-test("이름: 3박 4일", () => {
+test("이름: 3박 4일, 하루면 당일 일주", () => {
   assert.strictEqual(tripName(4), "3박 4일");
+  assert.strictEqual(tripName(1), "당일 일주");
+});
+
+test("하루 나누기: 당일 일주는 한 번에 234km", () => {
+  const plan = splitDays(KM, 1, 0);
+  assert.deepStrictEqual(plan.map((d) => [d.from, d.to, d.km]), [[0, 0, 234]]);
 });
 
 const SPOTS = [{ id: "S033", seg: 0 }, { id: "S004", seg: 1 }, { id: "S024", seg: 3 }, { id: "T130474", seg: 5 }];
