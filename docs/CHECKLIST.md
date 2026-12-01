@@ -188,8 +188,25 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 
 - `pytest` 16건 통과(기존 5 + 자전거 11). `/docs` 화면에 "자전거 일주" 주소 7개
 - 확인하다 찾은 것: 서버를 `--reload` 로 켠 채 새 파일을 더하자 다시 읽기가 멈춰 `/bike` 가 404 → 서버를 껐다 켜서 해결 (Windows 에서 가끔 생김)
-- ⏳ 진짜 Supabase 에는 아직 적용하지 않음(로컬 Docker DB 만). 적용할 때는 SQL Editor 에 `003_bike.sql` → `seed_bike.sql` 순서로 실행
-- ⏳ 자전거 페이지(`bike/`)는 아직 서버가 아닌 자기 파일(`data.js`·`spots.js`)로 동작
+- ✅ 진짜 Supabase 에도 적용함 (아래 "외부 연결" 표)
+- ✅ 자전거 페이지의 쉼터 20곳은 서버에서 읽음 (아래 "외부 연결" 표)
+
+## 외부 연결: 자전거 페이지 → Vercel 서버 → Supabase (2026-12-01)
+
+| 항목 | 확인 |
+|---|---|
+| Supabase(서울, `ap-northeast-2`)에 `001`·`002`·`003_bike` 표와 `seed_step2`·`seed_bike` 데이터 | ✅ SQL Editor 에서 실행 전 표 0개 → 실행 후 쉼터 20 · 인증센터 10 · 구간 10 · 준비물 20 · 관광지 12 |
+| 서버 Vercel 프로젝트 `jeju-hanbakwi-api` (Root `api`, 배포 브랜치 `my-jeju`) → https://jeju-hanbakwi-api-psi.vercel.app | ✅ `/health` ok, `/docs` 200 |
+| 배포 서버의 `/bike/summary` | ✅ 234km · 최고 165m · 오르는 높이 963m · 평지 59% · 801분 (로컬과 같음) |
+| 배포 서버의 `/bike/spots`·`/bike/packing?surprise=true`·`/bike/segments/99` | ✅ 20곳(첫 곳 용두암) · 8개 · 404 |
+| 서버의 허용 주소(CORS) | ✅ 자전거 페이지 주소에는 `Access-Control-Allow-Origin` 이 오고, 다른 주소에는 오지 않음 |
+| 자전거 페이지(배포 주소)가 서버에서 쉼터를 불러옴 (`bike/remote.js`) | ✅ "서버(DB)에서 불러옴 · 20곳", 카드 20장, 깨진 사진 0장 |
+| 서버가 꺼졌을 때 내장 자료로 보여 주기 | ⏳ 코드에는 있으나(8초 뒤 `spots.js` 사용) 서버를 실제로 끄고 확인하지는 않음 |
+
+- 비밀 키 `SUPABASE_SERVICE_ROLE_KEY` 는 사용자가 Vercel 에 Secret 으로 직접 넣음. `SUPABASE_URL`·`ALLOWED_ORIGINS` 는 Config 로 넣음
+- 서버 주소가 프로젝트 이름과 달리 `-psi` 가 붙어 나옴(이름이 이미 쓰이고 있어 Vercel 이 덧붙임) → `bike/remote.js` 에 그 주소를 적음
+- ⏳ 웹(`web/`, Next.js)은 이번에 서버와 연결하지 않음 (step-2 상태 그대로 임시 데이터로 동작)
+- ⏳ 인증센터·구간·준비물은 서버에 있지만 자전거 페이지는 아직 쉼터만 서버에서 읽음
 
 ## 자전거 일주 안내 페이지 `bike/` (2026-11-30)
 
