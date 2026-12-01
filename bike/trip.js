@@ -1,4 +1,4 @@
-// 제주환상자전거길 루트 창 — A4 가로 한 장(왼쪽 지도, 오른쪽 날짜별 상자)을 그리고, 같은 한 장을 이미지·PDF 로 저장합니다.
+// 제주환상자전거길 루트 창 — A4 가로 한 장(제목 → 날짜별 상자 한 줄 → 지도)을 그리고, 같은 한 장을 이미지·PDF 로 저장합니다.
 // 루트는 주소(?start=0&cuts=2,4,7&date=…)에서 읽고(plan-core.js 의 parseTrip), 한마디는 일정 만들기 창이 남긴 것을 씁니다.
 
 const $ = (id) => document.getElementById(id);
@@ -80,48 +80,61 @@ function islandSvg() {
 }
 
 // ── A4 가로 한 장 (화면·이미지·PDF 가 모두 이것을 씀) ─────────
-// 297 × 210mm 비율을 1754 × 1240 칸(150dpi)으로 그립니다. 왼쪽은 지도, 오른쪽은 날짜별 상자.
-const SHEET = { w: 1754, h: 1240, pad: 36, gap: 32, side: 470 };
+// 297 × 210mm 비율을 1754 × 1240 칸(150dpi)으로 그립니다.
+// 위에서부터: 작은 제목 → 날짜별 상자 한 줄(가로) → 지도. 저장용이라 AI 한마디는 넣지 않습니다.
+const SHEET = { w: 1754, h: 1240, pad: 36 };
+
+const BOX_GAP = 16;
+const boxWidth = (rowW) => Math.min(420, (rowW - BOX_GAP * (days.length - 1)) / days.length); // 날이 적으면 너무 넓어지지 않게
+// 구간 이름: 한 줄에 들어가면 크게, 아니면 조금 작게 두 줄로
+function routeLines(d, textW) {
+  const route = `${NAMES[d.from]} → ${NAMES[d.to]}`;
+  const size = textWidth(route, 24) <= textW ? 24 : 21;
+  return { size, lines: textWidth(route, size) <= textW ? [route] : wrapText(route, textW, size, 2) };
+}
+
+function dayBoxes(x, y, rowW, boxH) {
+  const boxW = boxWidth(rowW);
+  return days.map((d, k) => {
+    const bx = x + k * (boxW + BOX_GAP);
+    const { size, lines } = routeLines(d, boxW - 46);
+    const maxH = maxHOf(d);
+    // 거리·고도 줄: 상자가 좁으면 글자를 줄이고, 그래도 넘치면 난이도 낱말은 뺌 (색 막대·지도에서 보임)
+    const full = `${d.km}km · 최고 ${maxH}m · ${levelOfH(maxH)}`, short = `${d.km}km · 최고 ${maxH}m`;
+    const meta = textWidth(full, 18) <= boxW - 46 ? { text: full, size: 18 }
+      : textWidth(full, 15) <= boxW - 46 ? { text: full, size: 15 } : { text: short, size: 15 };
+    return `
+      <rect x="${bx.toFixed(1)}" y="${y}" width="${boxW.toFixed(1)}" height="${boxH}" rx="18" fill="#fff" stroke="#c9dbe9" stroke-width="2"/>
+      <rect x="${bx.toFixed(1)}" y="${y}" width="10" height="${boxH}" rx="5" fill="${colorOf(k)}"/>
+      <text x="${(bx + 28).toFixed(1)}" y="${y + 34}" font-size="18" font-weight="700" fill="${colorOf(k)}" font-family="${FONT}">${esc(dayLabel(k))}</text>
+      ${lines.map((t, j) => `<text x="${(bx + 28).toFixed(1)}" y="${y + 68 + j * 28}" font-size="${size}" font-weight="800" fill="#1d2a36" font-family="${FONT}">${esc(t)}</text>`).join("")}
+      <text x="${(bx + 28).toFixed(1)}" y="${y + boxH - 22}" font-size="${meta.size}" fill="#6b7680" font-family="${FONT}">${meta.text}</text>`;
+  }).join("");
+}
 
 function sheetSvg() {
-  const { w, h, pad, gap, side } = SHEET;
-  const mapX = pad, mapY = pad, mapW = w - pad * 2 - gap - side, mapH = h - pad * 2;
+  const { w, h, pad } = SHEET;
+  const panelW = w - pad * 2, panelH = h - pad * 2, inX = pad + 40, inW = panelW - 80;
+  // 제목 아래 날짜 상자 줄: 구간 이름이 모두 한 줄이면 낮게, 두 줄인 게 있으면 높게
+  const twoLine = days.some((d) => routeLines(d, boxWidth(inW) - 46).lines.length > 1);
+  const boxY = pad + 126, boxH = twoLine ? 156 : 128;
+  const mapTop = boxY + boxH + 24, mapBottom = pad + panelH - 44;
 
-  // 왼쪽: 바다 바탕 위에 섬을 꽉 차게, 왼쪽 위에 작은 제목
-  const s = Math.min((mapW - 80) / MAP_W, (mapH - 220) / MAP_H);
+  // 지도: 상자 줄 아래 남은 칸에 섬을 꽉 차게
+  const s = Math.min(inW / MAP_W, (mapBottom - mapTop) / MAP_H);
   const iw = MAP_W * s, ih = MAP_H * s;
-  const ix = mapX + (mapW - iw) / 2, iy = mapY + 150 + (mapH - 150 - ih) / 2;
-  const left = `
-    <rect x="${mapX}" y="${mapY}" width="${mapW}" height="${mapH}" rx="28" fill="#d7eaf7"/>
-    <g transform="translate(${ix.toFixed(1)} ${iy.toFixed(1)}) scale(${s.toFixed(4)})">${islandSvg()}</g>
-    <circle cx="${mapX + 62}" cy="${mapY + 64}" r="24" fill="#f47a20"/>
-    <text x="${mapX + 62}" y="${mapY + 73}" text-anchor="middle" font-size="24" font-family="${FONT}">🚲</text>
-    <text x="${mapX + 100}" y="${mapY + 64}" font-size="34" font-weight="900" fill="#1d2a36" font-family="${FONT}">${BRAND}</text>
-    <text x="${mapX + 100}" y="${mapY + 98}" font-size="21" font-weight="500" fill="#4a5a68" font-family="${FONT}">${esc(subLine())}</text>
-    <text x="${mapX + mapW - 24}" y="${mapY + mapH - 22}" text-anchor="end" font-size="16" fill="#6f7f8d" font-family="${FONT}">지도 © OpenStreetMap 기여자 · 거리는 공식 코스 안내 기준</text>`;
-
-  // 오른쪽: 날짜별 상자. 날이 많으면 상자를 낮추고, 한마디 줄 수를 줄입니다.
-  const sx = w - pad - side, boxGap = 16, n = days.length;
-  const boxH = Math.min(250, (mapH - boxGap * (n - 1)) / n);
-  const innerW = side - 52;
-  const tipLines = Math.max(0, Math.floor((boxH - 128) / 27));
-  const right = days.map((d, k) => {
-    const y = mapY + k * (boxH + boxGap);
-    const route = `${NAMES[d.from]} → ${NAMES[d.to]}`;
-    const routeSize = textWidth(route, 27) <= innerW ? 27 : textWidth(route, 23) <= innerW ? 23 : 20;
-    const maxH = maxHOf(d);
-    const lines = tips[k] && tipLines ? wrapText(`💬 ${tips[k]}`, innerW, 19, tipLines) : [];
-    return `
-      <rect x="${sx}" y="${y.toFixed(1)}" width="${side}" height="${boxH.toFixed(1)}" rx="20" fill="#fff" stroke="#e1e5ea" stroke-width="2"/>
-      <rect x="${sx}" y="${y.toFixed(1)}" width="12" height="${boxH.toFixed(1)}" rx="6" fill="${colorOf(k)}"/>
-      <text x="${sx + 32}" y="${(y + 38).toFixed(1)}" font-size="19" font-weight="700" fill="${colorOf(k)}" font-family="${FONT}">${esc(dayLabel(k))}</text>
-      <text x="${sx + 32}" y="${(y + 76).toFixed(1)}" font-size="${routeSize}" font-weight="800" fill="#1d2a36" font-family="${FONT}">${esc(route)}</text>
-      <text x="${sx + 32}" y="${(y + 108).toFixed(1)}" font-size="19" fill="#6b7680" font-family="${FONT}">${d.km}km · 최고 ${maxH}m · ${levelOfH(maxH)}</text>
-      ${lines.map((t, j) => `<text x="${sx + 32}" y="${(y + 142 + j * 27).toFixed(1)}" font-size="19" fill="#2f3a44" font-family="${FONT}">${esc(t)}</text>`).join("")}`;
-  }).join("");
+  const ix = pad + (panelW - iw) / 2, iy = mapTop + (mapBottom - mapTop - ih) / 2;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(TITLE)} 루트">
-    <rect width="${w}" height="${h}" fill="#ffffff"/>${left}${right}
+    <rect width="${w}" height="${h}" fill="#ffffff"/>
+    <rect x="${pad}" y="${pad}" width="${panelW}" height="${panelH}" rx="28" fill="#d7eaf7"/>
+    <circle cx="${inX + 22}" cy="${pad + 60}" r="24" fill="#f47a20"/>
+    <text x="${inX + 22}" y="${pad + 69}" text-anchor="middle" font-size="24" font-family="${FONT}">🚲</text>
+    <text x="${inX + 60}" y="${pad + 60}" font-size="34" font-weight="900" fill="#1d2a36" font-family="${FONT}">${BRAND}</text>
+    <text x="${inX + 60}" y="${pad + 94}" font-size="21" font-weight="500" fill="#4a5a68" font-family="${FONT}">${esc(subLine())}</text>
+    ${dayBoxes(inX, boxY, inW, boxH)}
+    <g transform="translate(${ix.toFixed(1)} ${iy.toFixed(1)}) scale(${s.toFixed(4)})">${islandSvg()}</g>
+    <text x="${pad + panelW - 24}" y="${pad + panelH - 20}" text-anchor="end" font-size="16" fill="#6f7f8d" font-family="${FONT}">지도 © OpenStreetMap 기여자 · 거리는 공식 코스 안내 기준</text>
   </svg>`;
 }
 
@@ -131,7 +144,7 @@ function render() {
   $("trip-title").textContent = TITLE;
   $("trip-back").href = `plan.html?days=${days.length}`;
   $("trip-sheet").innerHTML = sheetSvg();
-  // 휴대전화처럼 좁은 화면에서는 한 장이 작아 글이 안 보이므로, 아래에 날짜별 상자를 한 번 더 크게 보여 줍니다.
+  // 휴대전화처럼 좁은 화면에서는 한 장이 작아 글이 안 보이므로, 아래에 날짜별 상자를 한 번 더 크게(한마디 포함) 보여 줍니다.
   $("trip-days").innerHTML = days.map((d, n) => {
     const maxH = maxHOf(d);
     return `
