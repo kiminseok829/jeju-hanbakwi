@@ -211,6 +211,20 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .day-chips button.on { background: var(--orange-deep); color: #fff; }
 .banner-result { margin: 12px 0 0; font-weight: 500; }
 .banner-art { font-size: clamp(60px, 10vw, 120px); line-height: 1; }
+.banner-side { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+/* 일정을 고르면 오른쪽 빈 곳에 나타나는 버튼 */
+.ai-plan-btn {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px 14px 14px;
+  background: #fff; color: var(--ink); border-radius: 18px; text-decoration: none;
+  box-shadow: 0 6px 18px rgba(200, 90, 0, 0.18); animation: ai-plan-in 0.25s ease-out;
+}
+.ai-plan-btn[hidden] { display: none; }
+.ai-plan-btn:hover { box-shadow: 0 8px 22px rgba(200, 90, 0, 0.3); transform: translateY(-1px); }
+.ai-plan-btn b { display: block; font-size: 17px; }
+.ai-plan-btn small { color: var(--gray); font-size: 13px; }
+.ai-plan-badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--orange); color: #fff; font-weight: 900; }
+.ai-plan-arrow { font-size: 22px; color: var(--orange-deep); font-weight: 700; }
+@keyframes ai-plan-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ── 섹션 제목 줄 ── */
 .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
@@ -477,6 +491,8 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   .weather-icon { font-size: 34px; }
   .search-more { padding: 12px 20px; flex-basis: 100%; }
   .banner-art { display: none; }
+  .banner { flex-direction: column; align-items: stretch; }
+  .banner-side { align-items: stretch; }
   .stay-grid { grid-template-columns: 1fr; }
   .spot-grid { grid-template-columns: 1fr; }
   .course-card { width: 78vw; }
@@ -489,4 +505,33 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   .section-head { flex-wrap: wrap; row-gap: 2px; }
   .section-head h2 { flex-basis: 100%; font-size: 22px; }
   .center-title { font-size: 22px; }
+}
+
+/* ── AI 일주 일정 만들기 창 (plan.html) ── */
+.plan-main { padding-top: 96px; padding-bottom: 64px; }
+.plan-back { color: var(--gray); font-size: 14px; }
+.plan-back:hover { color: var(--orange); }
+.plan-title { margin: 4px 0 6px; font-size: clamp(26px, 3.4vw, 38px); font-weight: 900; line-height: 1.25; }
+.plan-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; margin-top: 28px; align-items: start; }
+.plan-form { display: flex; flex-direction: column; gap: 14px; }
+.plan-group { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px 6px; margin: 0; }
+.plan-group legend { font-weight: 700; padding: 0 6px; }
+.plan-group legend small { color: var(--gray); font-weight: 400; margin-left: 6px; }
+.plan-select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; min-width: 220px; background: #fff; }
+.plan-summary { position: sticky; top: 84px; border-radius: 20px; padding: 22px; background: linear-gradient(160deg, #fff4ea, #ffe2c7); }
+.plan-summary h2 { margin: 0 0 8px; font-size: 20px; }
+.plan-summary h3 { margin: 18px 0 8px; font-size: 16px; }
+.plan-picked { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.plan-picked span { background: #fff; border-radius: var(--pill); padding: 4px 10px; font-size: 13px; }
+.plan-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.plan-days li { background: #fff; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.plan-day-name { font-size: 12px; font-weight: 700; color: var(--orange-deep); }
+.plan-day-meta { font-size: 13px; color: var(--gray); display: flex; align-items: center; gap: 6px; }
+.plan-day-meta i { font-style: normal; color: #fff; font-size: 11px; font-weight: 700; border-radius: var(--pill); padding: 1px 8px; }
+.plan-day-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; margin-top: 4px; }
+.plan-go { width: 100%; margin-top: 16px; padding: 14px; font-size: 16px; background: var(--orange-deep); color: #fff; }
+.plan-note { margin: 10px 0 0; font-size: 13px; color: var(--orange-deep); min-height: 1em; }
+@media (max-width: 900px) {
+  .plan-layout { grid-template-columns: 1fr; }
+  .plan-summary { position: static; }
 }

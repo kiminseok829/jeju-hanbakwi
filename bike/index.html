@@ -93,7 +93,15 @@
           <div class="day-chips" id="day-chips"></div>
           <p class="banner-result" id="day-result"></p>
         </div>
-        <div class="banner-art" aria-hidden="true">🚴‍♀️🍊</div>
+        <div class="banner-side">
+          <div class="banner-art" aria-hidden="true">🚴‍♀️🍊</div>
+          <!-- 일정을 하나 고르면 나타나는 버튼: 세부사항을 정하는 새 창(plan.html)으로 넘어갑니다 -->
+          <a class="ai-plan-btn" id="ai-plan-btn" href="plan.html" hidden>
+            <span class="ai-plan-badge">AI</span>
+            <span><b>AI로 일정 짜기</b><small id="ai-plan-days"></small></span>
+            <span class="ai-plan-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
     </section>
 

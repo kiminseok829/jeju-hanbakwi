@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 일주 일정 만들기 — 제주 자전거 한 바퀴</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="plan-page">
+  <!--
+    첫 화면의 "나만의 일주 일정 만들기" 에서 일정을 고르고 "AI로 일정 짜기" 를 누르면 오는 창입니다.
+    주소의 ?days=4 로 고른 일정을 받습니다. 여기서 세부사항을 정하면 AI 가 일정을 짜 줍니다.
+  -->
+  <header class="topbar solid">
+    <a class="logo" href="index.html"><span class="logo-mark">🚲</span> 제주 자전거 한 바퀴</a>
+    <nav class="menu">
+      <a href="index.html#packing">준비물</a>
+      <a href="index.html#profile-section">코스·경사</a>
+      <a href="index.html#spots">쉼터</a>
+      <a href="index.html#stay">숙소</a>
+    </nav>
+  </header>
+
+  <main class="wrap plan-main">
+    <a class="plan-back" href="index.html">← 첫 화면으로</a>
+    <p class="banner-small">AI 일주 일정 만들기</p>
+    <h1 class="plan-title"><span id="plan-trip"></span> 일정, 어떻게 달려 볼까요?</h1>
+    <p class="muted">고른 내용으로 하루에 어디까지 갈지 먼저 나누고, AI 가 쉬어 갈 곳과 한마디를 붙여 줘요.</p>
+
+    <div class="plan-layout">
+      <!-- 왼쪽: 세부사항 고르기 -->
+      <form class="plan-form" id="plan-form" onsubmit="return false">
+        <fieldset class="plan-group">
+          <legend>일정</legend>
+          <div class="filter" id="opt-days"></div>
+        </fieldset>
+
+        <fieldset class="plan-group">
+          <legend>출발 인증센터 <small>여기서 출발해 한 바퀴 돌아 다시 여기로</small></legend>
+          <select id="opt-start" class="plan-select"></select>
+        </fieldset>
+
+        <fieldset class="plan-group">
+          <legend>출발 날짜 <small>고르면 날짜별로 보여 줘요</small></legend>
+          <input type="date" id="opt-date" class="plan-select" />
+        </fieldset>
+
+        <fieldset class="plan-group">
+          <legend>달리는 스타일</legend>
+          <div class="filter" id="opt-pace"></div>
+        </fieldset>
+
+        <fieldset class="plan-group">
+          <legend>좋아하는 것 <small>여러 개 골라도 돼요</small></legend>
+          <div class="filter" id="opt-likes"></div>
+        </fieldset>
+
+        <fieldset class="plan-group">
+          <legend>묵고 싶은 곳</legend>
+          <div class="filter" id="opt-stay"></div>
+        </fieldset>
+      </form>
+
+      <!-- 오른쪽: 고른 내용 요약 + 하루 나누기 미리보기 -->
+      <aside class="plan-summary">
+        <h2>고른 내용</h2>
+        <p class="plan-picked" id="plan-picked"></p>
+        <h3>하루 나누기 미리보기</h3>
+        <ol class="plan-days" id="plan-days"></ol>
+        <button class="btn plan-go" id="plan-go" type="button">✨ 이 조건으로 AI 일정 받기</button>
+        <p class="plan-note" id="plan-note" role="status"></p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p><b>제주 자전거 한 바퀴</b> · 학습용 화면 구성 예시</p>
+    <p class="muted">거리는 공식 코스 안내 기준이고 하루 나누기는 인증센터에서만 끊어요. 출발 전 실제 길과 날씨를 확인하세요.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="plan-core.js"></script>
+  <script src="plan.js"></script>
+</body>
+</html>

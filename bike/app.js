@@ -220,11 +220,16 @@ $("open-search").addEventListener("click", () => {
 
 // ── ③ 배너: 며칠에 나눠 달릴지 ──────────────────────────
 let days = 3;
+let dayPicked = false; // 사용자가 일정을 직접 눌렀는지 (누르기 전에는 "AI로 일정 짜기" 를 숨김)
 function renderDays() {
   $("day-chips").innerHTML = [2, 3, 4, 5]
     .map((d) => `<button class="${d === days ? "on" : ""}" data-d="${d}">${d - 1}박 ${d}일</button>`).join("");
   $("day-chips").querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => { days = Number(b.dataset.d); renderDays(); }));
+    b.addEventListener("click", () => { days = Number(b.dataset.d); dayPicked = true; renderDays(); }));
+  // 고른 일정을 주소에 실어 새 창으로 넘깁니다. 예: plan.html?days=4
+  $("ai-plan-btn").hidden = !dayPicked;
+  $("ai-plan-btn").href = `plan.html?days=${days}`;
+  $("ai-plan-days").textContent = `${days - 1}박 ${days}일 · 세부사항 고르기`;
   const perDay = Math.round(TOTAL_KM / days);
   const feel = perDay >= 100 ? "자전거에 익숙한 사람에게 맞아요." : perDay >= 70 ? "하루 5~6시간, 보통 속도예요." : "사진 찍고 쉬어 가며 여유 있게.";
   $("day-result").textContent = `하루 평균 약 ${perDay}km — ${feel}`;

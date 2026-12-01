@@ -3,3 +3,4 @@ server.py
 __pycache__/
 map.test.js
 tools/
+plan-core.test.js
