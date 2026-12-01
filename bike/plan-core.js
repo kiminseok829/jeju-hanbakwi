@@ -5,7 +5,8 @@
 //   그래서 하루 나누기는 여기서 하고, AI 는 나중에 쉼터 고르기·설명만 맡깁니다.
 
 // 출발 인증센터(start)부터 한 바퀴를 days 일로 나눕니다. 하루는 인증센터에서만 끝납니다.
-// segKms: 구간 i(인증센터 i → i+1)의 km 10개. 하루 거리들이 평균에서 가장 덜 벗어나는(제곱합이 가장 작은) 끊는 곳을 고릅니다.
+// segKms: 구간 i(인증센터 i → i+1)의 km 10개.
+// 고르는 기준: ① 가장 긴 날이 가장 짧게(타는 사람이 가장 힘든 날을 먼저 봄) ② 그다음 하루 거리가 평균에서 덜 벗어나게.
 // 돌려주는 값: [{ day, from, to, segs: [구간 번호…], km }]  (from·to 는 인증센터 번호)
 function splitDays(segKms, days, start = 0) {
   const n = segKms.length;
@@ -19,8 +20,9 @@ function splitDays(segKms, days, start = 0) {
     if (left === 0) {
       const bounds = [0, ...cuts, n];
       const kms = bounds.slice(1).map((b, d) => order.slice(bounds[d], b).reduce((a, i) => a + segKms[i], 0));
+      const longest = Math.max(...kms);
       const score = kms.reduce((a, k) => a + (k - mean) ** 2, 0);
-      if (!best || score < best.score) best = { score, bounds };
+      if (!best || longest < best.longest || (longest === best.longest && score < best.score)) best = { longest, score, bounds };
       return;
     }
     for (let c = from; c <= n - left; c++) pick(c + 1, left - 1, [...cuts, c]);
@@ -28,6 +30,20 @@ function splitDays(segKms, days, start = 0) {
   pick(1, days - 1, []);
 
   return daysFromCuts(segKms, start, best.bounds.slice(1, -1));
+}
+
+// 하루 maxKm 이하로만 달리려면 최소 며칠이 필요한지. 한 구간이 이미 maxKm 보다 길면 Infinity (하루는 인증센터에서만 끝나므로 불가능)
+// 앞에서부터 하루에 넣을 수 있을 만큼 구간을 넣는 방법이 가장 적은 날 수를 줍니다.
+function minDaysFor(segKms, start, maxKm) {
+  const n = segKms.length;
+  if (Math.max(...segKms) > maxKm) return Infinity;
+  let days = 1, today = 0;
+  for (let k = 0; k < n; k++) {
+    const km = segKms[(start + k) % n];
+    if (today + km > maxKm) { days += 1; today = 0; }
+    today += km;
+  }
+  return days;
 }
 
 // 끊는 위치(출발점에서 몇 구간 뒤에서 쉬는지, 1 ~ n-1, 커지는 순서)로 날짜별 일정을 만듭니다.
@@ -79,6 +95,13 @@ function normalizeAiPlan(aiDays, segKms, start, spots) {
       .slice(0, 3);
     return { ...day, spots: ids, tip: String(d.tip || "").trim().slice(0, 120), stay: String(d.stay || "").trim().slice(0, 40) };
   });
+}
+
+// 화면이 계산한 나누기(target)에 AI 한마디를 옮겨 붙입니다. 출발·도착이 같은 날의 한마디만 쓰고,
+// 없으면 keepOld 일 때 target 에 원래 있던 한마디를 둡니다.
+function mergeTips(target, aiPlan, keepOld = false) {
+  const tipOf = new Map((aiPlan || []).filter((d) => d.tip).map((d) => [`${d.from}-${d.to}`, d.tip]));
+  return target.map((d) => ({ ...d, tip: tipOf.get(`${d.from}-${d.to}`) || (keepOld ? d.tip || "" : "") }));
 }
 
 // ── 전체 루트 창(trip.html)으로 넘기기 ─────────────────
@@ -150,4 +173,4 @@ function wrapText(text, maxWidth, size, maxLines) {
 // "3박 4일" 처럼 부르는 이름 (하루면 "당일 일주")
 const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${days}일`);
 
-if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth };
+if (typeof module !== "undefined") module.exports = { splitDays, minDaysFor, daysFromCuts, normalizeAiPlan, mergeTips, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth };

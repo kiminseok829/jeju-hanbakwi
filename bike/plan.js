@@ -140,13 +140,34 @@ function buildFacts() {
     "쉼터 (구간 번호: id 이름[분류, 길가/조금 들어감]): " + SEGMENTS.map((_, i) =>
       `${i}: ` + SPOTS.filter((s) => s.seg === i).map((s) => `${s.id} ${s.name}[${s.kind},${s.detour}]`).join(", ")).join("; "),
     "지금 일정: " + state.plan.map((d) => `${d.day}일차 to=${d.to} (${cpName(d.from)}→${cpName(d.to)}, ${d.km}km)`).join(" / "),
+    ...distanceTables(),
   ].join("\n");
 }
 
-async function askAi(message, { quiet = false } = {}) {
+// AI 가 거리를 직접 더하지 않게, 화면이 미리 계산한 표를 줍니다. (AI 는 덧셈·나누기를 자주 틀림)
+function distanceTables() {
+  const n = CHECKPOINTS.length;
+  const longest = SEGMENTS.reduce((b, s, i) => (s.km > SEGMENTS[b].km ? i : b), 0);
+  const splits = [];
+  for (let d = MIN_DAYS; d <= MAX_DAYS; d++) {
+    const p = splitDays(SEG_KM, d, state.start);
+    splits.push(`${d}일 to=[${p.map((x) => x.to).join(",")}] ${p.map((x) => x.km).join("·")}km (가장 긴 날 ${Math.max(...p.map((x) => x.km))}km)`);
+  }
+  const limits = [30, 35, 40, 45, 50, 55, 60, 70, 80, 100, 120, 150].map((km) => {
+    const need = minDaysFor(SEG_KM, state.start, km);
+    return `${km}km 이하: ${need === Infinity ? "불가능" : need > MAX_DAYS ? `${need}일 필요(이 화면은 최대 ${MAX_DAYS}일이라 불가능)` : `${need}일`}`;
+  });
+  return [
+    `가장 긴 한 구간: ${cpName(longest)}→${cpName((longest + 1) % n)} ${SEGMENTS[longest].km}km. 하루는 인증센터에서만 끝나서 어떤 날도 이 구간보다 짧게 만들 수 없다.`,
+    `날 수별 가장 고른 나누기 (거리를 다시 나눌 때는 이 to 를 그대로 쓴다): ${splits.join(" / ")}`,
+    `하루 최대 거리 조건 → 필요한 날 수: ${limits.join(", ")}`,
+  ];
+}
+
+async function askAi(message, { quiet = false, fillingTips = false } = {}) {
   if (state.busy) return;
   if (!quiet) addBubble("me", message);
-  const waiting = addBubble("ai", "일정을 짜는 중이에요…", "waiting");
+  const waiting = addBubble("ai", fillingTips ? "날마다 한마디를 붙이는 중이에요…" : "일정을 짜는 중이에요…", "waiting");
   setBusy(true);
   try {
     const res = await fetch("/api/plan", {
@@ -157,27 +178,53 @@ async function askAi(message, { quiet = false } = {}) {
     });
     if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
     const data = await res.json();
-    const plan = normalizeAiPlan(data.days, SEG_KM, state.start, SPOT_SEGS);
-    if (!plan) throw new Error("일정 형식이 맞지 않음");
-    if (plan.length > MAX_DAYS) throw new Error("너무 긴 일정");
 
-    // 무엇이 바뀌었는지 표시 (도착지나 쉼터가 달라진 날)
+    // 하루 나누기는 화면이 정합니다. AI 는 말의 종류(action)와 한마디만:
+    //   keep → 지금 나누기 그대로, rebalance → days_count 일로 가장 고르게(splitDays), custom → AI 가 정한 도착지(검사 후)
+    const aiPlan = normalizeAiPlan(data.days, SEG_KM, state.start, SPOT_SEGS);
+    let plan = aiPlan;
+    if (data.action === "rebalance" && data.days_count >= MIN_DAYS && data.days_count <= MAX_DAYS) {
+      plan = mergeTips(splitDays(SEG_KM, data.days_count, state.start), aiPlan);
+    } else if (data.action === "keep") {
+      plan = mergeTips(state.plan, aiPlan, true);
+    }
+
+    // AI 와는 연결됐지만 답을 쓸 수 없는 경우: 연결 오류와 다르게 알려 줍니다.
+    if (!plan || plan.length > MAX_DAYS) {
+      waiting.remove();
+      addBubble("ai", plan
+        ? `AI 가 ${plan.length}일짜리 일정을 내놨는데, 여기서는 ${tripName(MAX_DAYS)}까지만 만들 수 있어요. 일정은 그대로 뒀어요.${data.reply ? `\n(AI 설명: ${data.reply})` : ""}`
+        : "AI 답을 일정으로 바꾸지 못했어요. 다른 말로 다시 말해 주세요. 일정은 그대로 뒀어요.", "error");
+      state.history.push({ role: "user", text: message }, { role: "ai", text: "(일정을 바꾸지 못함)" });
+      return;
+    }
+
+    // 무엇이 바뀌었는지 표시 (도착지나 한마디가 달라진 날)
     const sig = (d) => d && `${d.from}-${d.to}-${d.tip}`;
+    const route = (p) => p.map((d) => d.to).join(",");
     const changed = plan.map((d, k) => k).filter((k) => sig(plan[k]) !== sig(state.plan[k]));
+    const sameRoute = route(plan) === route(state.plan);
     state.plan = plan;
     state.days = plan.length;
     state.fromAi = true;
     waiting.remove();
-    addBubble("ai", data.reply || "일정을 짰어요. 오른쪽에서 확인해 보세요.");
-    // km 는 AI 말 대신 공식 거리로 센 값을 따로 붙입니다. (AI 는 덧셈을 가끔 틀림)
-    addBubble("ai", plan.map((d) => `${d.day}일차 ${d.km}km`).join(" · "), "summary");
-    state.history.push({ role: "user", text: message }, { role: "ai", text: data.reply || "" });
+    if (!fillingTips) { // 한마디만 채우는 뒤따름 요청은 말풍선 없이 카드만 바꿈
+      addBubble("ai", data.reply || "일정을 짰어요. 오른쪽에서 확인해 보세요.");
+      // km 는 AI 말 대신 공식 거리로 센 값을 따로 붙입니다. 도착지가 그대로면 그렇다고 분명히 적습니다. (AI 가 "바꿨다" 고만 말할 때가 있음)
+      addBubble("ai", plan.map((d) => `${d.day}일차 ${d.km}km`).join(" · ") + (sameRoute && !quiet ? "  (하루 나누기는 그대로예요)" : ""), "summary");
+      state.history.push({ role: "user", text: message }, { role: "ai", text: data.reply || "" });
+    }
     render(changed);
+    // 다시 나눈 날에 한마디가 비었으면(AI 가 다른 나누기를 생각하고 썼을 때) 한 번만 한마디를 다시 받아 옵니다.
+    if (plan.some((d) => !d.tip) && !fillingTips) {
+      setTimeout(() => askAi("하루 나누기는 그대로 두고, 날마다 한마디만 붙여 줘.", { quiet: true, fillingTips: true }), 0);
+    }
   } catch (e) {
+    // 여기는 서버·인터넷 문제만: 서버가 꺼졌거나, 시간이 넘었거나, AI 가 바쁨(502·503)
     console.warn("AI 일정 실패:", e.message);
     waiting.remove();
     addBubble("ai", state.fromAi
-      ? "지금은 AI 와 연결이 안 돼요. 일정은 바꾸지 않았어요. 잠시 뒤 다시 말해 주세요."
+      ? "지금은 AI 와 연결이 안 돼요(서버가 바쁘거나 응답이 늦어요). 일정은 바꾸지 않았어요. 잠시 뒤 다시 말해 주세요."
       : "지금은 AI 가 바빠 답을 못 받았어요. 오른쪽 일정은 거리로만 나눈 거예요. 잠시 뒤 아래 '처음부터 다시 짜 줘' 를 눌러 주세요.", "error");
   } finally {
     setBusy(false);

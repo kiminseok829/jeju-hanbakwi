@@ -1,7 +1,7 @@
 // plan-core.js 계산 확인:  node --test bike/
 const test = require("node:test");
 const assert = require("node:assert");
-const { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth } = require("./plan-core.js");
+const { splitDays, minDaysFor, daysFromCuts, normalizeAiPlan, mergeTips, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth } = require("./plan-core.js");
 
 const KM = [21, 21, 35, 30, 14, 28, 22, 29, 9, 25]; // data.js 의 공식 구간 거리 (합 234km)
 
@@ -106,4 +106,23 @@ test("줄바꿈: 폭 안에서 단어 단위로 나누고, 줄이 넘치면 말�
   assert.strictEqual(cut.length, 2);
   assert.ok(cut[1].endsWith("…"));
   assert.deepStrictEqual(wrapText("", 100, 20, 2), []);
+});
+
+test("하루 나누기: 가장 긴 날을 가장 짧게 — 6박 7일은 가장 긴 날 42km", () => {
+  const plan = splitDays(KM, 7, 0);
+  assert.strictEqual(Math.max(...plan.map((d) => d.km)), 42);
+});
+
+test("하루 최대 거리: 35km 이하는 9일, 35km 미만(34km 이하)은 불가능", () => {
+  assert.strictEqual(minDaysFor(KM, 0, 35), 9);
+  assert.strictEqual(minDaysFor(KM, 0, 34), Infinity); // 해거름마을공원 → 송악산 한 구간이 35km
+  assert.strictEqual(minDaysFor(KM, 0, 234), 1);
+});
+
+test("한마디 옮기기: 출발·도착이 같은 날만, 없으면 비우거나(기본) 원래 것을 둠", () => {
+  const target = splitDays(KM, 3, 0).map((d, k) => ({ ...d, tip: `원래${k}` }));
+  const ai = [{ from: 0, to: 3, tip: "새 한마디" }, { from: 3, to: 7, tip: "다른 나누기" }];
+  assert.deepStrictEqual(mergeTips(target, ai).map((d) => d.tip), ["새 한마디", "", ""]);
+  assert.deepStrictEqual(mergeTips(target, ai, true).map((d) => d.tip), ["새 한마디", "원래1", "원래2"]);
+  assert.deepStrictEqual(mergeTips(target, null).map((d) => d.tip), ["", "", ""]);
 });

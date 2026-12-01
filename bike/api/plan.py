@@ -1,9 +1,10 @@
 """AI 일정 주소 /api/plan — 대화로 받은 요청에 맞춰 Gemini 가 일주 일정을 짜거나 고칩니다.
 
 ask.py 와 같은 방식입니다. Vercel 에서는 이 파일이 /api/plan 이 되고, 내 컴퓨터에서는 server.py 가 handle_plan() 을 부릅니다.
-AI 가 돌려준 일정은 화면(plan-core.js 의 normalizeAiPlan)이 한 번 더 검사합니다.
-  - 하루는 인증센터에서만 끝나고, km 는 AI 가 아니라 화면이 공식 거리로 다시 셉니다.
-  - 쉼터는 그날 지나는 구간에 실제로 있는 것만 남깁니다. (AI 가 지어낸 곳은 버림)
+AI 는 말의 종류(action)와 한마디를 정하고, 거리 나누기는 화면(plan-core.js)이 계산합니다.
+  - keep: 나누기 그대로, rebalance: 화면이 days_count 일로 가장 고르게 다시 나눔, custom: AI 가 정한 도착지(검사 후)
+  - AI 는 덧셈·나누기를 자주 틀려서(2026-12-01 실제로 "다시 나눴다" 며 그대로 두거나 표의 숫자를 안 따름) 이렇게 나눴습니다.
+  - km 는 언제나 공식 거리로 다시 셉니다.
 """
 
 import json
@@ -24,15 +25,21 @@ MAX_HISTORY = 8        # 앞 대화는 최근 8개만
 SYSTEM_PROMPT = """너는 제주 자전거 일주(234km, 인증센터 10곳) 일정을 짜 주는 친절한 도우미다.
 FACTS 에 인증센터·구간·쉼터 자료와 지금 일정이 있다. 사용자의 말에 맞춰 일정을 새로 짜거나 고친다.
 
-규칙
-- 일정은 출발 인증센터에서 시작해 달리는 순서대로 한 바퀴 돌아 출발 인증센터로 돌아온다.
-- 하루는 반드시 인증센터에서 끝난다. days[i].to 는 그날 도착하는 인증센터 번호이고, 달리는 순서대로 점점 멀어져야 하며 마지막 날 to 는 출발 인증센터 번호다.
-- 날 수는 사용자가 바꾸라고 하지 않으면 FACTS 의 날 수를 지킨다. 사용자가 늘리거나 줄이라고 하면 그만큼 바꾼다(1~7일. 하루면 당일 일주로 days 에 하나만).
-- FACTS 의 "지금 일정" 은 하루 거리를 고르게 나눠 둔 것이다. 사용자가 거리·날 수·묵을 곳을 바꾸라고 하지 않으면 각 날의 to 를 그대로 두고 spots·tip·stay 만 채우거나 고친다.
-- 사용자가 바꾸라고 하면 "출발점에서 누적 km" 로 계산해서, 원하는 쪽(어느 날을 짧게, 어디서 묵기 등)을 먼저 따른다. 그 대신 늘어난 거리는 한 날에 몰지 말고 나머지 날들에 고르게 나눈다(두 인증센터 누적 km 의 차가 그날 거리).
-- tip 은 그날을 위한 짧은 한 문장 조언(오르막·바람·점심·쉬어 갈 곳 등). 장소 이름을 말할 때는 그날 지나는 구간의 FACTS 쉼터만 쓰고, 없는 곳은 지어내지 않는다.
-- reply 는 무엇을 왜 바꿨는지 한국어 1~3문장. 사용자가 일정과 상관없는 것을 물으면 짧게 답하고 일정은 그대로 둔다.
-- 반드시 JSON 한 개로만 답한다: {"reply": "...", "days": [{"to": 3, "tip": "..."}]}"""
+먼저 사용자의 말이 어떤 종류인지 action 으로 고른다. 거리 계산은 화면이 하므로 너는 직접 더하거나 나누지 않는다.
+- "keep": 하루 나누기는 그대로 두고 한마디만 쓰거나 고칠 때. (처음 일정 짜기, "한마디 다시 써 줘", 일정과 상관없는 질문 등)
+- "rebalance": 날 수를 바꾸거나("4박 5일로", "하루 더"), 고르게 다시 나눠 달라거나("○일차가 길어", "다시 분배해 줘"), "하루 ○km 이하" 처럼 최대 거리를 말할 때.
+  days_count 에 날 수(1~7)만 정확히 넣는다. 화면이 그 날 수에서 가장 긴 날이 가장 짧게 나눈다. 날 수는 FACTS 의 "날 수별 가장 고른 나누기" 를 보고 고른다.
+  최대 거리 조건은 FACTS 의 "하루 최대 거리 조건 → 필요한 날 수" 를 본다. 1~7일 안에서 되면 그 날 수, 안 되면(불가능·8일 이상) 7일로 하고 reply 에 솔직하게 이유를 말한다:
+  하루는 인증센터에서만 끝나고 가장 긴 한 구간이 몇 km 라서, 또는 며칠이 필요해서 안 된다. 그리고 7일로 나눌 때 가장 긴 날이 몇 km 인지(FACTS 표의 숫자) 알려 준다.
+  고른 날 수의 나누기가 "지금 일정" 과 같으면 "이미 가장 고르게 나뉘어 있다" 고 말하고, 더 줄이려면 날 수를 늘려야 한다고 제안한다.
+- "custom": 특정 날만 줄이거나, 특정 인증센터에서 묵고 싶다는 등 자리를 직접 정해야 할 때만. days 의 to 를 "출발점에서 누적 km" 로 정한다.
+  하루는 반드시 인증센터에서 끝나고, to 는 달리는 순서대로 점점 멀어지며 마지막 날 to 는 출발 인증센터 번호다. 날 수는 1~7일.
+
+days: 날마다 {"to": 도착 인증센터 번호, "tip": 한마디}. keep·rebalance 에서는 FACTS 의 지금 일정 또는 표의 to 를 그대로 옮겨 적고 tip 을 쓴다. (화면이 to 를 다시 맞추므로 tip 이 중요)
+tip 은 그날을 위한 짧은 한 문장 조언(오르막·바람·점심·쉬어 갈 곳 등). 장소 이름은 그날 지나는 구간의 FACTS 쉼터만 쓰고, 없는 곳은 지어내지 않는다.
+reply 는 무엇을 왜 바꿨는지(또는 왜 못 바꾸는지) 한국어 1~3문장. km 숫자는 FACTS 표에 있는 숫자만 쓰고, 바꾸지 않았는데 바꿨다고 말하지 않는다.
+일정 이름은 "1박 2일", "6박 7일" 처럼 FACTS 와 같은 방식으로 쓴다("7박 7일" 같은 틀린 이름 금지).
+반드시 JSON 한 개로만 답한다: {"reply": "...", "action": "keep|rebalance|custom", "days_count": 7, "days": [{"to": 3, "tip": "..."}]}"""
 
 
 def handle_plan(raw: bytes, key: str, model: str) -> tuple[int, dict]:
@@ -61,9 +68,15 @@ def handle_plan(raw: bytes, key: str, model: str) -> tuple[int, dict]:
         try:
             result = gemini_json(SYSTEM_PROMPT, text, key, m, timeout=PLAN_TIMEOUT)
             days = result.get("days")
-            if not isinstance(days, list) or not days:
+            action = result.get("action") if result.get("action") in ("keep", "rebalance", "custom") else "custom"
+            count = result.get("days_count")
+            count = count if isinstance(count, int) and 1 <= count <= 7 else None
+            if action == "rebalance" and count is None:
+                action = "custom"  # 날 수가 없으면 다시 나눌 수 없으니 AI 가 정한 자리로
+            if action != "rebalance" and (not isinstance(days, list) or not days):
                 raise ValueError("no days")
-            return 200, {"reply": str(result.get("reply", "")).strip()[:400], "days": days[:7], "model": m}
+            return 200, {"reply": str(result.get("reply", "")).strip()[:500], "action": action, "days_count": count,
+                         "days": days[:10] if isinstance(days, list) else [], "model": m}
         except urllib.error.HTTPError as e:
             print(f"[AI 일정] {m} 오류 {e.code}", flush=True)  # 응답 본문에 키가 섞일 수 있어 코드만 남깁니다.
             if e.code in (400, 401, 403):
