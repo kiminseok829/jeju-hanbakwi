@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, minDaysFree, normalizeAiStops, mergeTips,
-  legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, textWidth, tripName } = require("./plan-core.js");
+  legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, fitText, textWidth, tripName } = require("./plan-core.js");
 
 // ── 만든 작은 한 바퀴: 인증센터 3곳, 구간 10·20·30km (경도 방향으로 곧게) ──
 const LAT = 33.4;
@@ -130,6 +130,8 @@ test("줄바꿈: 폭 안에서 단어 단위로 나누고, 줄이 넘치면 말�
   const cut = wrapText("하나 둘 셋 넷 다섯 여섯 일곱", 60, 20, 2);
   assert.strictEqual(cut.length, 2);
   assert.ok(cut[1].endsWith("…"));
+  assert.strictEqual(fitText("→ 이호테우해수욕장", 100, 20), "→ 이호…"); // →·… 도 한 칸 너비 // 띄어쓰기 없는 긴 이름도 글자 단위로
+  assert.strictEqual(fitText("짧음", 100, 20), "짧음");
 });
 
 test("이름: 3박 4일, 하루면 당일 일주", () => {

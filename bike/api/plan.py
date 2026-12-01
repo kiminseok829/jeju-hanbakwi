@@ -29,12 +29,14 @@ FACTS 에 "멈출 수 있는 곳"(인증센터·쉼터·포구 등, 출발점에
 먼저 사용자의 말이 어떤 종류인지 action 으로 고른다. 거리 계산은 화면이 하므로 너는 직접 더하거나 나누지 않는다.
 - "keep": 하루 나누기는 그대로 두고 한마디만 쓰거나 고칠 때. (처음 일정 짜기, "한마디 다시 써 줘", 일정과 상관없는 질문 등)
 - "rebalance": 날 수를 바꾸거나("4박 5일로", "하루 더"), 고르게 다시 나눠 달라거나("○일차가 길어", "다시 분배해 줘"), "하루 ○km 이하" 처럼 최대 거리를 말할 때.
-  days_count 에 날 수(1~7)만 정확히 넣는다. 화면이 그 날 수에서 가장 긴 날이 가장 짧게 나눈다. 날 수는 FACTS 의 "날 수별 가장 고른 나누기" 를 보고 고른다.
-  최대 거리 조건은 FACTS 의 "하루 최대 거리 조건 → 필요한 날 수" 를 본다. 1~7일 안에서 되면 그 날 수로 하고, 날 수가 바뀌면 그렇게 말한다.
-  안 되면(불가능·8일 이상) 7일로 하고 reply 에 솔직하게 이유(며칠이 필요한지, 또는 멈출 곳 사이 가장 먼 간격)를 말하고, 7일일 때 가장 긴 날이 몇 km 인지(표의 숫자) 알려 준다.
+  days_count 에 날 수(1 이상의 정수)만 정확히 넣는다. 날 수에는 제한이 없다(열흘·보름도 됨). 화면이 그 날 수에서 가장 긴 날이 가장 짧게 나눈다. 날 수는 FACTS 의 "날 수별 가장 고른 나누기" 를 보고 고른다.
+  최대 거리 조건은 FACTS 의 "하루 최대 거리 조건 → 필요한 날 수" 를 본다. 표에 나온 날 수로 하고, 날 수가 바뀌면 그렇게 말한다(날이 늘어나도 괜찮다).
+  "불가능" 이면(멈출 곳 사이가 더 멂) 일정은 그대로 두고(keep) reply 에 솔직하게 이유와 "멈출 곳 사이 가장 먼 간격" 을 말한다.
   고른 날 수의 나누기가 "지금 일정" 과 같으면 "이미 가장 고르게 나뉘어 있다" 고 말하고, 더 줄이려면 날 수를 늘려야 한다고 제안한다.
+  사용자가 날 수("보름", "열흘", "15일")와 하루 거리를 함께 말하면 날 수를 먼저 따라 rebalance 하고, 거리는 표의 "가장 긴 날" 숫자로 얼마나 맞는지 솔직히 말한다.
+  (예: 보름=15일, 열흘=10일, 일주일=7일. "15일" 은 14박 15일)
 - "custom": 특정 날만 줄이거나 늘리기, "○○에서 묵고 싶어" 처럼 멈출 곳을 직접 정해야 할 때만. days 의 to 에 "멈출 수 있는 곳" 의 id 를 쓴다.
-  각 곳의 km 를 보고 고르고, to 는 달리는 순서대로 점점 멀어지며 마지막 날 to 는 "한 바퀴 끝" 의 id 다. 날 수는 1~7일. 나머지 날은 표를 참고해 너무 몰리지 않게 한다.
+  각 곳의 km 를 보고 고르고, to 는 달리는 순서대로 점점 멀어지며 마지막 날 to 는 "한 바퀴 끝" 의 id 다. 날 수 제한은 없다. 나머지 날은 표를 참고해 너무 몰리지 않게 한다.
 
 days: 날마다 {"to": 멈출 곳 id, "tip": 한마디}. keep·rebalance 에서는 FACTS 의 지금 일정 또는 표의 to 를 그대로 옮겨 적고 tip 을 쓴다. (화면이 to 를 다시 맞추므로 tip 이 중요)
 tip 은 그날을 위한 짧은 한 문장 조언(오르막·바람·점심·쉬어 갈 곳·묵을 곳 등). 장소 이름은 FACTS 에 있는 곳만 쓰고, 없는 곳은 지어내지 않는다.
@@ -71,13 +73,13 @@ def handle_plan(raw: bytes, key: str, model: str) -> tuple[int, dict]:
             days = result.get("days")
             action = result.get("action") if result.get("action") in ("keep", "rebalance", "custom") else "custom"
             count = result.get("days_count")
-            count = count if isinstance(count, int) and 1 <= count <= 7 else None
+            count = count if isinstance(count, int) and 1 <= count <= 200 else None  # 실제 상한(멈출 곳 수)은 화면이 맞춤
             if action == "rebalance" and count is None:
                 action = "custom"  # 날 수가 없으면 다시 나눌 수 없으니 AI 가 정한 자리로
             if action != "rebalance" and (not isinstance(days, list) or not days):
                 raise ValueError("no days")
             return 200, {"reply": str(result.get("reply", "")).strip()[:500], "action": action, "days_count": count,
-                         "days": days[:10] if isinstance(days, list) else [], "model": m}
+                         "days": days[:200] if isinstance(days, list) else [], "model": m}
         except urllib.error.HTTPError as e:
             print(f"[AI 일정] {m} 오류 {e.code}", flush=True)  # 응답 본문에 키가 섞일 수 있어 코드만 남깁니다.
             if e.code in (400, 401, 403):

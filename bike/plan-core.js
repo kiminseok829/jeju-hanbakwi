@@ -272,12 +272,20 @@ function wrapText(text, maxWidth, size, maxLines) {
   return kept;
 }
 
+// 한 줄에 맞게 글자 단위로 줄이고 넘치면 말줄임 (띄어쓰기가 없는 긴 이름도 줄어들게)
+function fitText(text, maxWidth, size) {
+  let t = String(text);
+  if (textWidth(t, size) <= maxWidth) return t;
+  while (t.length > 1 && textWidth(`${t}…`, size) > maxWidth) t = t.slice(0, -1);
+  return `${t}…`;
+}
+
 // "3박 4일" 처럼 부르는 이름 (하루면 "당일 일주")
 const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${days}일`);
 
 if (typeof module !== "undefined") {
   module.exports = {
     buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, minDaysFree, normalizeAiStops, mergeTips,
-    legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, textWidth, tripName,
+    legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, fitText, textWidth, tripName,
   };
 }

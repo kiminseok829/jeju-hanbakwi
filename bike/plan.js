@@ -9,17 +9,19 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const DAY_OPTIONS = [2, 3, 4, 5];   // 버튼으로 고르는 일정. 그 밖(당일, 5박 6일 이상)은 "기타" 에서 AI 에게 말로
-const MIN_DAYS = 1, MAX_DAYS = 7;   // "기타" 로 만들 수 있는 범위 (당일 ~ 6박 7일)
+// "기타" 는 날 수에 제한이 없습니다. 하루는 멈출 곳(약 90곳)에서 끝나므로, 날 수는 멈출 곳 수까지만 됩니다(maxDays()).
+const MIN_DAYS = 1;
+const URL_MAX_DAYS = 120; // 주소로 받을 수 있는 날 수 (멈출 곳 목록을 만든 뒤 maxDays() 로 다시 맞춤)
 const SEG_KM = SEGMENTS.map((s) => s.km);
 const PLACES = placesFrom(SPOTS, LANDMARKS); // 멈출 곳 후보: 쉼터 + 포구·항
 const SUGGESTIONS = ["둘째 날 좀 짧게 해줘", "하루 더 늘려줘", "오르막 있는 날은 일찍 끝내고 싶어", "처음부터 다시 짜 줘"];
-const OTHER_SUGGESTIONS = ["하루 만에 다 돌고 싶어", "6박 7일로 천천히 돌래", "처음부터 다시 짜 줘"];
+const OTHER_SUGGESTIONS = ["하루 만에 다 돌고 싶어", "열흘 동안 천천히 돌래", "보름 동안 하루 15km 씩만", "처음부터 다시 짜 줘"];
 const AI_TIMEOUT = 45000; // 모델 두 개를 차례로 써 볼 수 있어 넉넉히
 
 // 상태: 일정은 주소(?days=4)에서 받고, 바뀌면 주소도 바꿔 새로고침해도 남게 합니다.
 const params = new URLSearchParams(location.search);
 const state = {
-  days: (() => { const d = Number(params.get("days")); return Number.isInteger(d) && d >= MIN_DAYS && d <= MAX_DAYS ? d : 3; })(),
+  days: (() => { const d = Number(params.get("days")); return Number.isInteger(d) && d >= MIN_DAYS && d <= URL_MAX_DAYS ? d : 3; })(),
   start: 0,
   date: "",
   plan: [],        // [{day, from, to, fromKm, toKm, km, tip}]  (from·to 는 멈출 곳)
@@ -37,7 +39,10 @@ let LOOP = null, STOPS = [];
 function buildStops() {
   LOOP = buildLoop(ROUTE, SEG_KM, state.start);
   STOPS = makeStops(LOOP, SEG_KM, state.start, CHECKPOINTS, PLACES);
+  state.days = Math.min(state.days, maxDays());
 }
+// 하루에 적어도 멈출 곳 한 곳씩은 지나야 하므로, 가장 긴 일정 = 멈출 곳 수
+const maxDays = () => STOPS.length - 1;
 
 // ── 기본 조건 ─────────────────────────────────────────
 function renderOptions() {
@@ -66,7 +71,7 @@ function conditionsChanged() {
 // "기타": 당일 일주나 5박 6일 이상처럼 버튼에 없는 일정은 AI 에게 말로 정하게 합니다.
 function pickOther() {
   renderSuggestions(OTHER_SUGGESTIONS);
-  addBubble("ai", "원하는 일정을 말해 주세요. 예: \"하루 만에 다 돌고 싶어\", \"6박 7일로 천천히 돌래\" (당일 ~ 6박 7일까지 돼요)");
+  addBubble("ai", "원하는 일정을 말해 주세요. 예: \"하루 만에 다 돌고 싶어\", \"열흘 동안 천천히\", \"보름 동안 하루 15km 씩만\" (며칠이든 돼요)");
   $("chat-input").placeholder = "예: 하루 만에 다 돌고 싶어";
   $("chat-input").focus();
 }
@@ -148,13 +153,19 @@ function buildFacts() {
 // AI 가 거리를 직접 더하지 않게, 화면이 미리 계산한 표를 줍니다. (AI 는 덧셈·나누기를 자주 틀림)
 function distanceTables() {
   const splits = [];
-  for (let d = MIN_DAYS; d <= MAX_DAYS; d++) {
+  // 날 수 표: 1~10일과 지금 날 수 근처 (날이 많으면 표가 너무 길어져서)
+  const dayList = [...new Set([...Array(10).keys()].map((k) => k + 1).concat([state.days - 1, state.days, state.days + 1, 14, 15, 20, 30]))]
+    .filter((d) => d >= MIN_DAYS && d <= maxDays()).sort((a, b) => a - b);
+  for (const d of dayList) {
     const p = splitFree(STOPS, d);
-    splits.push(`${d}일 to=[${p.map((x) => x.to.id).join(",")}] ${p.map((x) => x.km).join("·")}km (가장 긴 날 ${Math.max(...p.map((x) => x.km))}km)`);
+    // 날이 많으면 도착 id 는 빼고 거리만 (AI 는 rebalance 로 날 수만 말하면 되므로)
+    const name = `${d}일(${tripName(d)})`;
+    splits.push(d <= 10 ? `${name} to=[${p.map((x) => x.to.id).join(",")}] ${p.map((x) => x.km).join("·")}km (가장 긴 날 ${Math.max(...p.map((x) => x.km))}km)`
+      : `${name} 가장 긴 날 ${Math.max(...p.map((x) => x.km))}km`);
   }
-  const limits = [20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100, 120, 150].map((km) => {
+  const limits = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100, 120, 150].map((km) => {
     const need = minDaysFree(STOPS, km);
-    return `${km}km 이하: ${need === Infinity ? "불가능" : need > MAX_DAYS ? `${need}일 필요(이 화면은 최대 ${MAX_DAYS}일이라 불가능)` : `${need}일`}`;
+    return `${km}km 이하: ${need === Infinity ? "불가능(멈출 곳 사이가 더 멂)" : `${need}일`}`;
   });
   const gaps = STOPS.slice(1).map((st, k) => ({ from: STOPS[k], to: st, km: st.km - STOPS[k].km }));
   const widest = gaps.reduce((a, g) => (g.km > a.km ? g : a), gaps[0]);
@@ -184,18 +195,17 @@ async function askAi(message, { quiet = false, fillingTips = false } = {}) {
     //   keep → 지금 나누기 그대로, rebalance → days_count 일로 가장 고르게(splitFree), custom → AI 가 정한 멈출 곳(검사 후)
     const aiPlan = normalizeAiStops(data.days, STOPS);
     let plan = aiPlan;
-    if (data.action === "rebalance" && data.days_count >= MIN_DAYS && data.days_count <= MAX_DAYS) {
+    if (data.action === "rebalance" && data.days_count >= MIN_DAYS) {
+      data.days_count = Math.min(data.days_count, maxDays());
       plan = mergeTips(splitFree(STOPS, data.days_count), aiPlan);
     } else if (data.action === "keep") {
       plan = mergeTips(state.plan, aiPlan, true);
     }
 
     // AI 와는 연결됐지만 답을 쓸 수 없는 경우: 연결 오류와 다르게 알려 줍니다.
-    if (!plan || plan.length > MAX_DAYS) {
+    if (!plan) {
       waiting.remove();
-      addBubble("ai", plan
-        ? `AI 가 ${plan.length}일짜리 일정을 내놨는데, 여기서는 ${tripName(MAX_DAYS)}까지만 만들 수 있어요. 일정은 그대로 뒀어요.${data.reply ? `\n(AI 설명: ${data.reply})` : ""}`
-        : "AI 답을 일정으로 바꾸지 못했어요. 다른 말로 다시 말해 주세요. 일정은 그대로 뒀어요.", "error");
+      addBubble("ai", "AI 답을 일정으로 바꾸지 못했어요. 다른 말로 다시 말해 주세요. 일정은 그대로 뒀어요.", "error");
       state.history.push({ role: "user", text: message }, { role: "ai", text: "(일정을 바꾸지 못함)" });
       return;
     }
