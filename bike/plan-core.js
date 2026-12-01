@@ -1,142 +1,244 @@
-// 일정 만들기 계산 (화면을 만지지 않는 순수 함수만) — plan.js 가 씁니다.
+// 일정 만들기 계산 (화면을 만지지 않는 순수 함수만) — plan.js·trip.js 가 씁니다.
+//
+// 한 바퀴를 "출발점에서 몇 km" 인 한 줄로 보고, 하루는 그 줄 위의 이름 있는 곳(인증센터·쉼터·포구·오름)에서 끝납니다.
+// (2026-12-01 까지는 인증센터에서만 끝나게 했지만, 쉬고 싶은 곳에서 멈출 수 있게 바꿈)
 //
 // 왜 AI 가 아니라 계산으로?
-//   "어느 인증센터에서 하루를 끊을지" 는 거리만 알면 정확히 정할 수 있고, AI 는 가끔 틀리게 더합니다.
-//   그래서 하루 나누기는 여기서 하고, AI 는 나중에 쉼터 고르기·설명만 맡깁니다.
+//   "어디서 하루를 끊을지" 는 거리만 알면 정확히 정할 수 있고, AI 는 덧셈·나누기를 자주 틀립니다.
+//   그래서 나누기는 여기서 하고, AI 는 말의 종류와 한마디만 맡깁니다.
 
-// 출발 인증센터(start)부터 한 바퀴를 days 일로 나눕니다. 하루는 인증센터에서만 끝납니다.
-// segKms: 구간 i(인증센터 i → i+1)의 km 10개.
-// 고르는 기준: ① 가장 긴 날이 가장 짧게(타는 사람이 가장 힘든 날을 먼저 봄) ② 그다음 하루 거리가 평균에서 덜 벗어나게.
-// 돌려주는 값: [{ day, from, to, segs: [구간 번호…], km }]  (from·to 는 인증센터 번호)
-function splitDays(segKms, days, start = 0) {
+const COS_LAT = Math.cos((33.4 * Math.PI) / 180);
+const toXYkm = (lat, lng) => [lng * 111.2 * COS_LAT, lat * 111.2];
+const round1 = (v) => Math.round(v * 10) / 10;
+
+// ── 한 바퀴 선 ─────────────────────────────────────────
+// route: 구간 i(인증센터 i → i+1)의 [[위도, 경도], …], segKms: 구간별 공식 km.
+// 출발 인증센터(start)부터 달리는 순서로 점을 잇고, 점마다 "출발점에서 몇 km" 를 붙입니다.
+// 지도 위 길이는 공식 거리와 조금 달라서, 구간마다 공식 km 에 맞게 늘이거나 줄입니다.
+function buildLoop(route, segKms, start) {
   const n = segKms.length;
-  const order = [...Array(n).keys()].map((k) => (start + k) % n); // 달리는 순서의 구간 번호
-  const total = segKms.reduce((a, b) => a + b, 0);
-  const mean = total / days;
-  let best = null;
-
-  // 끊는 위치 = 몇 번째 구간 뒤에서 쉬는지(1 ~ n-1). days-1 개를 고르는 모든 경우를 봅니다. (최대 9개 중 4개 = 126가지)
-  const pick = (from, left, cuts) => {
-    if (left === 0) {
-      const bounds = [0, ...cuts, n];
-      const kms = bounds.slice(1).map((b, d) => order.slice(bounds[d], b).reduce((a, i) => a + segKms[i], 0));
-      const longest = Math.max(...kms);
-      const score = kms.reduce((a, k) => a + (k - mean) ** 2, 0);
-      if (!best || longest < best.longest || (longest === best.longest && score < best.score)) best = { longest, score, bounds };
-      return;
+  const points = [];
+  let base = 0;
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % n;
+    const poly = route[i];
+    const cum = [0];
+    for (let j = 1; j < poly.length; j++) {
+      const [ax, ay] = toXYkm(...poly[j - 1]), [bx, by] = toXYkm(...poly[j]);
+      cum.push(cum[j - 1] + Math.hypot(bx - ax, by - ay));
     }
-    for (let c = from; c <= n - left; c++) pick(c + 1, left - 1, [...cuts, c]);
-  };
-  pick(1, days - 1, []);
-
-  return daysFromCuts(segKms, start, best.bounds.slice(1, -1));
+    const scale = segKms[i] / (cum[cum.length - 1] || 1);
+    poly.forEach(([lat, lng], j) => {
+      if (k > 0 && j === 0) return; // 구간이 만나는 점은 한 번만
+      points.push({ lat, lng, km: base + cum[j] * scale, seg: i });
+    });
+    base += segKms[i];
+  }
+  return { points, total: base };
 }
 
-// 하루 maxKm 이하로만 달리려면 최소 며칠이 필요한지. 한 구간이 이미 maxKm 보다 길면 Infinity (하루는 인증센터에서만 끝나므로 불가능)
-// 앞에서부터 하루에 넣을 수 있을 만큼 구간을 넣는 방법이 가장 적은 날 수를 줍니다.
-function minDaysFor(segKms, start, maxKm) {
+// 어떤 곳(위도, 경도)이 한 바퀴 선의 몇 km 지점인지, 길에서 얼마나 떨어졌는지(off, km)
+function locate(loop, lat, lng) {
+  const p = toXYkm(lat, lng);
+  let best = { km: 0, off: Infinity };
+  for (let j = 1; j < loop.points.length; j++) {
+    const a = loop.points[j - 1], b = loop.points[j];
+    const A = toXYkm(a.lat, a.lng), B = toXYkm(b.lat, b.lng);
+    const vx = B[0] - A[0], vy = B[1] - A[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - A[0]) * vx + (p[1] - A[1]) * vy) / (vx * vx + vy * vy || 1)));
+    const off = Math.hypot(A[0] + t * vx - p[0], A[1] + t * vy - p[1]);
+    if (off < best.off) best = { km: a.km + t * (b.km - a.km), off };
+  }
+  return best;
+}
+
+// km 지점의 [위도, 경도]
+function pointAt(loop, km) {
+  const pts = loop.points;
+  if (km <= 0) return [pts[0].lat, pts[0].lng];
+  for (let j = 1; j < pts.length; j++) {
+    if (pts[j].km >= km) {
+      const a = pts[j - 1], b = pts[j], t = (km - a.km) / (b.km - a.km || 1);
+      return [a.lat + t * (b.lat - a.lat), a.lng + t * (b.lng - a.lng)];
+    }
+  }
+  const last = pts[pts.length - 1];
+  return [last.lat, last.lng];
+}
+
+// fromKm ~ toKm 사이의 길 [[위도, 경도], …] (지도·GPX 용)
+function sliceLoop(loop, fromKm, toKm) {
+  const inside = loop.points.filter((p) => p.km > fromKm && p.km < toKm).map((p) => [p.lat, p.lng]);
+  return [pointAt(loop, fromKm), ...inside, pointAt(loop, toKm)];
+}
+
+// ── 멈출 수 있는 곳 ────────────────────────────────────
+// checkpoints: [{name, lat, lng}], places: [{id, name, lat, lng, kind}] (쉼터·포구·오름 등)
+// 길에서 maxOff km 안의 곳만, 출발·도착(인증센터) 바로 옆은 빼고, 이름이 같으면 길에 더 가까운 하나만.
+// 돌려주는 값: km 순서의 [{id, name, kind, km}]. 처음은 출발(0km), 마지막은 한 바퀴 끝(출발 인증센터).
+function makeStops(loop, segKms, start, checkpoints, places, maxOff = 2) {
   const n = segKms.length;
-  if (Math.max(...segKms) > maxKm) return Infinity;
-  let days = 1, today = 0;
+  const stops = [];
+  let km = 0;
   for (let k = 0; k < n; k++) {
-    const km = segKms[(start + k) % n];
-    if (today + km > maxKm) { days += 1; today = 0; }
-    today += km;
+    const i = (start + k) % n;
+    stops.push({ id: `C${i}`, name: checkpoints[i].name, kind: "cp", km });
+    km += segKms[i];
+  }
+  const byName = new Map();
+  for (const pl of places) {
+    const at = locate(loop, pl.lat, pl.lng);
+    if (at.off > maxOff || at.km < 0.3 || at.km > loop.total - 0.3) continue;
+    const prev = byName.get(pl.name);
+    if (!prev || at.off < prev.off) byName.set(pl.name, { id: String(pl.id), name: pl.name, kind: pl.kind, km: at.km, off: at.off });
+  }
+  const cpNames = new Set(checkpoints.map((c) => c.name));
+  for (const s of byName.values()) if (!cpNames.has(s.name)) stops.push({ id: s.id, name: s.name, kind: s.kind, km: s.km });
+  stops.sort((a, b) => a.km - b.km);
+  stops.push({ id: `C${start}`, name: checkpoints[start].name, kind: "cp", km: loop.total, end: true });
+  return stops;
+}
+
+// 멈출 곳 후보: 쉼터 전부 + 포구·항 (오름 꼭대기는 하루를 마치기에 어색해서 뺌). id 는 쉼터 id, 랜드마크는 L+순번(원래 목록 기준)
+function placesFrom(spots, landmarks) {
+  return [
+    ...spots.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, kind: s.kind })),
+    ...landmarks.map((m, k) => ({ id: `L${k}`, name: m.name, lat: m.lat, lng: m.lng, kind: m.kind })).filter((m) => m.kind === "port"),
+  ];
+}
+
+// ── 날짜별 일정 ────────────────────────────────────────
+// ends: 날마다 끝나는 곳의 stops 번호 (커지는 순서, 마지막은 한 바퀴 끝)
+// 돌려주는 값: [{ day, from, to, fromKm, toKm, km, tip }]  (from·to 는 stop)
+function daysFromEnds(stops, ends) {
+  let prev = 0;
+  return ends.map((e, d) => {
+    const day = { day: d + 1, from: stops[prev], to: stops[e], fromKm: stops[prev].km, toKm: stops[e].km, km: round1(stops[e].km - stops[prev].km), tip: "" };
+    prev = e;
+    return day;
+  });
+}
+
+// days 일로 가장 고르게: ① 가장 긴 날이 가장 짧게 ② 그다음 하루 거리가 평균에서 덜 벗어나게. (곳이 100개쯤이라 모두 따져 봄)
+function splitFree(stops, days) {
+  const last = stops.length - 1, total = stops[last].km, mean = total / days;
+  const better = (a, b) => !b || a.max < b.max - 1e-9 || (Math.abs(a.max - b.max) < 1e-9 && a.ss < b.ss);
+  let row = stops.map((s, j) => (j === 0 ? null : { max: s.km, ss: (s.km - mean) ** 2, path: [j] }));
+  for (let d = 2; d <= days; d++) {
+    const next = stops.map(() => null);
+    for (let j = d; j <= last; j++) {
+      for (let i = d - 1; i < j; i++) {
+        if (!row[i]) continue;
+        const len = stops[j].km - stops[i].km;
+        const cand = { max: Math.max(row[i].max, len), ss: row[i].ss + (len - mean) ** 2, path: [...row[i].path, j] };
+        if (better(cand, next[j])) next[j] = cand;
+      }
+    }
+    row = next;
+  }
+  return daysFromEnds(stops, row[last].path);
+}
+
+// 하루 maxKm 이하로 달리려면 최소 며칠인지. 다음 멈출 곳까지가 maxKm 보다 멀면 Infinity.
+function minDaysFree(stops, maxKm) {
+  const last = stops.length - 1;
+  let pos = 0, days = 0;
+  while (pos < last) {
+    let j = pos;
+    while (j + 1 <= last && stops[j + 1].km - stops[pos].km <= maxKm + 1e-9) j++;
+    if (j === pos) return Infinity;
+    pos = j;
+    days++;
   }
   return days;
 }
 
-// 끊는 위치(출발점에서 몇 구간 뒤에서 쉬는지, 1 ~ n-1, 커지는 순서)로 날짜별 일정을 만듭니다.
-function daysFromCuts(segKms, start, cuts) {
-  const n = segKms.length;
-  const order = [...Array(n).keys()].map((k) => (start + k) % n);
-  const bounds = [0, ...cuts, n];
-  return bounds.slice(1).map((b, d) => {
-    const segs = order.slice(bounds[d], b);
-    return {
-      day: d + 1,
-      from: segs[0],
-      to: (segs[segs.length - 1] + 1) % n,
-      segs,
-      km: Math.round(segs.reduce((a, i) => a + segKms[i], 0) * 10) / 10,
-    };
-  });
-}
-
-// AI 가 돌려준 일정(days: [{to, spots, tip, stay}])을 검사해 화면에 쓸 일정으로 바꿉니다. 쓸 수 없으면 null.
-//   - to 는 인증센터 번호. 출발점에서 달리는 순서로 점점 멀어지는 것만 남기고, 마지막 날은 출발점으로 돌아오게 맞춥니다.
-//   - km 는 AI 값이 아니라 공식 구간 거리로 다시 셉니다.
-//   - 쉼터는 그날 지나는 구간에 실제로 있는 id 만 3개까지 남깁니다. (AI 가 지어낸 곳은 버림)
-// spots: [{id, seg}] (seg = 구간 번호)
-function normalizeAiPlan(aiDays, segKms, start, spots) {
-  const n = segKms.length;
+// AI 가 돌려준 일정([{to: 멈출 곳 id, tip}])을 검사해 날짜별 일정으로. 쓸 수 없으면 null.
+//   - 목록에 없는 곳(지어낸 곳)은 버리고, 뒤로 가거나 제자리면 건너뛰고, 마지막 날은 출발점으로 돌아오게 맞춤
+//   - km 는 AI 값이 아니라 목록의 km 로 다시 셈
+function normalizeAiStops(aiDays, stops) {
   if (!Array.isArray(aiDays) || !aiDays.length) return null;
-  const stepOf = (to) => ((Number(to) - start + n) % n) || n; // 출발점에서 몇 구간 뒤인지 (출발점 = n)
-  const picked = [];
-  let last = 0;
+  const last = stops.length - 1;
+  const ends = [], tips = [];
+  let pos = 0;
   for (const d of aiDays) {
-    const to = Number(d && d.to);
-    if (!Number.isInteger(to) || to < 0 || to >= n) continue;
-    const step = stepOf(to);
-    if (step <= last) continue; // 뒤로 가거나 제자리면 버림
-    picked.push({ step, d });
-    last = step;
-    if (step === n) break;
+    const id = String(d && d.to);
+    let j = stops.findIndex((s, k) => k > pos && s.id === id);
+    if (j < 0) continue;
+    if (stops[j].id === stops[last].id) j = last; // 출발 인증센터로 돌아오는 날
+    ends.push(j);
+    tips.push(String((d && d.tip) || "").trim().slice(0, 120));
+    pos = j;
+    if (j === last) break;
   }
-  if (!picked.length) return null;
-  if (last !== n) picked.push({ step: n, d: {} }); // 출발점으로 돌아오는 마지막 날을 채움
-
-  const days = daysFromCuts(segKms, start, picked.slice(0, -1).map((p) => p.step));
-  const segOf = new Map(spots.map((s) => [String(s.id), s.seg]));
-  return days.map((day, k) => {
-    const d = picked[k].d || {};
-    const ids = (Array.isArray(d.spots) ? d.spots : []).map(String)
-      .filter((id, j, all) => segOf.has(id) && day.segs.includes(segOf.get(id)) && all.indexOf(id) === j)
-      .slice(0, 3);
-    return { ...day, spots: ids, tip: String(d.tip || "").trim().slice(0, 120), stay: String(d.stay || "").trim().slice(0, 40) };
-  });
+  if (!ends.length) return null;
+  if (pos !== last) { ends.push(last); tips.push(""); }
+  return daysFromEnds(stops, ends).map((day, k) => ({ ...day, tip: tips[k] }));
 }
 
 // 화면이 계산한 나누기(target)에 AI 한마디를 옮겨 붙입니다. 출발·도착이 같은 날의 한마디만 쓰고,
 // 없으면 keepOld 일 때 target 에 원래 있던 한마디를 둡니다.
+const dayKey = (d) => `${round1(d.fromKm)}-${round1(d.toKm)}`;
 function mergeTips(target, aiPlan, keepOld = false) {
-  const tipOf = new Map((aiPlan || []).filter((d) => d.tip).map((d) => [`${d.from}-${d.to}`, d.tip]));
-  return target.map((d) => ({ ...d, tip: tipOf.get(`${d.from}-${d.to}`) || (keepOld ? d.tip || "" : "") }));
+  const tipOf = new Map((aiPlan || []).filter((d) => d.tip).map((d) => [dayKey(d), d.tip]));
+  return target.map((d) => ({ ...d, tip: tipOf.get(dayKey(d)) || (keepOld ? d.tip || "" : "") }));
+}
+
+// ── 고도·구간 (구간마다 고도 40칸, 공식 km) ─────────────
+// fromKm ~ toKm 이 지나는 구간과 그 길이: [{seg, km}]
+function legsBetween(segKms, start, fromKm, toKm) {
+  const n = segKms.length, legs = [];
+  let base = 0;
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % n, a = Math.max(base, fromKm), b = Math.min(base + segKms[i], toKm);
+    if (b - a > 1e-6) legs.push({ seg: i, km: round1(b - a) });
+    base += segKms[i];
+  }
+  return legs;
+}
+
+// fromKm ~ toKm 사이 가장 높은 곳(m). segments: [{km, profile: [고도…]}]
+function maxHeightBetween(segments, start, fromKm, toKm) {
+  const n = segments.length;
+  let base = 0, max = 0;
+  for (let k = 0; k < n; k++) {
+    const s = segments[(start + k) % n], m = s.profile.length;
+    s.profile.forEach((h, j) => {
+      const at = base + (j / (m - 1)) * s.km;
+      if (at >= fromKm - 1e-6 && at <= toKm + 1e-6) max = Math.max(max, h);
+    });
+    base += s.km;
+  }
+  return max;
 }
 
 // ── 전체 루트 창(trip.html)으로 넘기기 ─────────────────
-// 날짜별 일정 → 끊는 위치 [2, 4, 7] (출발점에서 몇 구간 뒤에서 쉬는지)
-const cutsOf = (plan) => plan.slice(0, -1).map((_, k) => plan.slice(0, k + 1).reduce((a, d) => a + d.segs.length, 0));
-
-// 주소 만들기: trip.html?start=0&cuts=2,4,7&date=2026-12-05
-function tripUrl(start, cuts, date) {
-  const q = new URLSearchParams({ start: String(start), cuts: cuts.join(",") });
+// 주소: trip.html?start=0&stops=S033,C3,T2779527&date=2026-12-05 (날마다 끝나는 곳, 마지막 날 도착은 빼고)
+function tripUrl(start, plan, date) {
+  const q = new URLSearchParams({ start: String(start), stops: plan.slice(0, -1).map((d) => d.to.id).join(",") });
   if (date) q.set("date", date);
   return `trip.html?${q}`;
 }
 
-// 주소 읽기: 틀린 값은 버리고 쓸 수 있는 것만. 끊는 위치가 없으면 당일 일주(빈 배열).
+// 주소 읽기: 출발과 멈출 곳 id 들. 목록에 맞는지는 stops 를 만든 뒤 normalizeAiStops 로 검사합니다.
 function parseTrip(search, n) {
   const q = new URLSearchParams(search);
   const start = Number(q.get("start"));
-  const cuts = (q.get("cuts") || "").split(",").filter(Boolean).map(Number);
   const okStart = Number.isInteger(start) && start >= 0 && start < n;
-  const okCuts = cuts.every((c, k) => Number.isInteger(c) && c >= 1 && c < n && (k === 0 || c > cuts[k - 1]));
+  const ids = (q.get("stops") || "").split(",").map((s) => s.trim()).filter((s) => /^[A-Za-z0-9]{1,20}$/.test(s));
   const date = /^\d{4}-\d{2}-\d{2}$/.test(q.get("date") || "") ? q.get("date") : "";
-  return { start: okStart ? start : 0, cuts: okCuts ? cuts : [], date, ok: okStart && okCuts && q.has("cuts") };
+  return { start: okStart ? start : 0, ids, date, ok: okStart && q.has("stops") };
 }
 
 // ── GPX 만들기 (자전거 내비·앱에 넣는 경로 파일) ──────────
-// days: daysFromCuts 결과, route: 구간별 [[위도, 경도], …], names: 인증센터 이름들
 const xmlEsc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
-function makeGpx(days, route, names, title) {
+function makeGpx(days, loop, title) {
   const pt = (tag, [lat, lng], inner = "") => `<${tag} lat="${lat.toFixed(5)}" lon="${lng.toFixed(5)}">${inner}</${tag}>`;
   const trks = days.map((d) => {
-    const pts = d.segs.flatMap((i, k) => (k === 0 ? route[i] : route[i].slice(1))); // 구간 사이 겹치는 점은 한 번만
-    const lines = pts.map((p) => `    ${pt("trkpt", p)}`);
-    return [`  <trk><name>${xmlEsc(`${d.day}일차 ${names[d.from]} → ${names[d.to]} (${d.km}km)`)}</name><trkseg>`, ...lines, "  </trkseg></trk>"].join("\n");
+    const lines = sliceLoop(loop, d.fromKm, d.toKm).map((p) => `    ${pt("trkpt", p)}`);
+    return [`  <trk><name>${xmlEsc(`${d.day}일차 ${d.from.name} → ${d.to.name} (${d.km}km)`)}</name><trkseg>`, ...lines, "  </trkseg></trk>"].join("\n");
   });
-  const wpts = days.map((d) => `  ${pt("wpt", route[d.segs[0]][0], `<name>${xmlEsc(`${d.day}일차 출발 · ${names[d.from]}`)}</name>`)}`);
+  const wpts = days.map((d) => `  ${pt("wpt", pointAt(loop, d.fromKm), `<name>${xmlEsc(`${d.day}일차 출발 · ${d.from.name}`)}</name>`)}`);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="제주 자전거 한 바퀴" xmlns="http://www.topografix.com/GPX/1/1">',
@@ -164,13 +266,18 @@ function wrapText(text, maxWidth, size, maxLines) {
   if (line) lines.push(line);
   if (lines.length <= maxLines) return lines;
   const kept = lines.slice(0, maxLines);
-  let last = kept[maxLines - 1];
-  while (last.length > 1 && textWidth(`${last}…`, size) > maxWidth) last = last.slice(0, -1);
-  kept[maxLines - 1] = `${last}…`; // 넘치는 줄은 말줄임
+  let lastLine = kept[maxLines - 1];
+  while (lastLine.length > 1 && textWidth(`${lastLine}…`, size) > maxWidth) lastLine = lastLine.slice(0, -1);
+  kept[maxLines - 1] = `${lastLine}…`; // 넘치는 줄은 말줄임
   return kept;
 }
 
 // "3박 4일" 처럼 부르는 이름 (하루면 "당일 일주")
 const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${days}일`);
 
-if (typeof module !== "undefined") module.exports = { splitDays, minDaysFor, daysFromCuts, normalizeAiPlan, mergeTips, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth };
+if (typeof module !== "undefined") {
+  module.exports = {
+    buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, minDaysFree, normalizeAiStops, mergeTips,
+    legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, textWidth, tripName,
+  };
+}

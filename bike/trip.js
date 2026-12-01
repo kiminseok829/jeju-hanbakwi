@@ -1,5 +1,6 @@
 // 제주환상자전거길 루트 창 — A4 가로 한 장(제목 → 날짜별 상자 한 줄 → 지도)을 그리고, 같은 한 장을 이미지·PDF 로 저장합니다.
-// 루트는 주소(?start=0&cuts=2,4,7&date=…)에서 읽고(plan-core.js 의 parseTrip), 한마디는 일정 만들기 창이 남긴 것을 씁니다.
+// 루트는 주소(?start=0&stops=S033,C3,…&date=…)에서 읽고(plan-core.js 의 parseTrip), 한마디는 일정 만들기 창이 남긴 것을 씁니다.
+// 하루는 인증센터만이 아니라 길 위의 이름 있는 곳(쉼터·포구 등)에서도 끝납니다.
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -8,8 +9,11 @@ const N = CHECKPOINTS.length;
 const NAMES = CHECKPOINTS.map((c) => c.name);
 const KM = SEGMENTS.map((s) => s.km);
 const trip = parseTrip(location.search, N);
-// 주소가 틀렸거나 없으면 2박 3일 예시 루트를 보여 줍니다.
-const days = trip.ok ? daysFromCuts(KM, trip.start, trip.cuts) : splitDays(KM, 3, trip.start);
+const LOOP = buildLoop(ROUTE, KM, trip.start);
+const STOPS = makeStops(LOOP, KM, trip.start, CHECKPOINTS, placesFrom(SPOTS, LANDMARKS));
+// 주소의 멈출 곳으로 날짜를 만들고, 주소가 틀렸거나 없으면 2박 3일 예시 루트를 보여 줍니다. (멈출 곳이 없으면 당일 일주)
+const fromUrl = trip.ok ? (trip.ids.length ? normalizeAiStops(trip.ids.map((to) => ({ to })), STOPS) : daysFromEnds(STOPS, [STOPS.length - 1])) : null;
+const days = fromUrl || splitFree(STOPS, 3);
 const BRAND = "제주환상자전거길";                       // 제목: 제주 자전거길을 알릴 때 쓰는 이름
 const TITLE = `${BRAND} · ${tripName(days.length)}`;
 const TOTAL_KM = Math.round(days.reduce((a, d) => a + d.km, 0));
@@ -23,13 +27,13 @@ const colorOf = (n) => DAY_COLORS[n % DAY_COLORS.length];
 const tips = (() => {
   try {
     const saved = JSON.parse(sessionStorage.getItem("bike-trip-tips") || "null");
-    if (saved && saved.start === trip.start && String(saved.cuts) === String(trip.cuts)) return saved.tips || [];
+    if (saved && saved.start === trip.start && String(saved.ids) === String(trip.ids)) return saved.tips || [];
   } catch { /* 저장이 막힌 브라우저 */ }
   return [];
 })();
 
 const levelOfH = (h) => (h >= 80 ? "오르막" : h >= 40 ? "언덕" : "평지");
-const maxHOf = (d) => Math.max(...d.segs.map((i) => SEGMENTS[i].maxH));
+const maxHOf = (d) => maxHeightBetween(SEGMENTS, trip.start, d.fromKm, d.toKm);
 function dateOf(n) {
   if (!trip.date) return null;
   const d = new Date(`${trip.date}T00:00:00`);
@@ -47,7 +51,7 @@ const ISLAND = XY.flatMap((s) => s.slice(0, -1));
 const MAP_H = PROJ.height; // 너비 MAP_W(600)는 map.js 에 있음
 const CENTER = [ISLAND.reduce((a, p) => a + p[0], 0) / ISLAND.length, ISLAND.reduce((a, p) => a + p[1], 0) / ISLAND.length];
 const ptsAttr = (list) => list.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-const dayPoints = (d) => d.segs.flatMap((i, k) => (k === 0 ? XY[i] : XY[i].slice(1)));
+const dayPoints = (d) => sliceLoop(LOOP, d.fromKm, d.toKm).map(PROJ.toXY);
 const FONT = "'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
 const halo = 'stroke="#fff" stroke-width="4" paint-order="stroke"';
 
@@ -65,12 +69,12 @@ function islandSvg() {
     labels += `<rect x="${(lx - 44).toFixed(1)}" y="${(ly - 12).toFixed(1)}" width="88" height="24" rx="12" fill="${colorOf(n)}"/>` +
       `<text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="${FONT}">${n + 1}일차 ${d.km}km</text>`;
   });
-  // 묵는 곳(날이 끝나는 인증센터)과 출발·도착
+  // 묵는 곳(날이 끝나는 곳)과 출발·도착
   days.slice(0, -1).forEach((d, n) => {
-    const [x, y] = XY[d.to][0];
+    const [x, y] = PROJ.toXY(pointAt(LOOP, d.toKm));
     stops += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#fff" stroke="${colorOf(n)}" stroke-width="4"/>` +
       `<text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#222" font-family="${FONT}">${n + 1}</text>` +
-      `<text x="${clampX(x).toFixed(1)}" y="${(y - 15).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#333" ${halo} font-family="${FONT}">${esc(NAMES[d.to])}</text>`;
+      `<text x="${clampX(x).toFixed(1)}" y="${(y - 15).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#333" ${halo} font-family="${FONT}">${esc(d.to.name)}</text>`;
   });
   const [sx, sy] = XY[trip.start][0];
   stops += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="11" fill="#222" stroke="#fff" stroke-width="3"/>` +
@@ -88,7 +92,7 @@ const BOX_GAP = 16;
 const boxWidth = (rowW) => Math.min(420, (rowW - BOX_GAP * (days.length - 1)) / days.length); // 날이 적으면 너무 넓어지지 않게
 // 구간 이름: 한 줄에 들어가면 크게, 아니면 조금 작게 두 줄로
 function routeLines(d, textW) {
-  const route = `${NAMES[d.from]} → ${NAMES[d.to]}`;
+  const route = `${d.from.name} → ${d.to.name}`;
   const size = textWidth(route, 24) <= textW ? 24 : 21;
   return { size, lines: textWidth(route, size) <= textW ? [route] : wrapText(route, textW, size, 2) };
 }
@@ -150,12 +154,12 @@ function render() {
     return `
       <li style="--c:${colorOf(n)}">
         <span class="trip-day-name">${dayLabel(n)}</span>
-        <b>${esc(NAMES[d.from])} → ${esc(NAMES[d.to])}</b>
+        <b>${esc(d.from.name)} → ${esc(d.to.name)}</b>
         <span class="trip-day-meta">${d.km}km · 최고 ${maxH}m · ${levelOfH(maxH)}</span>
         ${tips[n] ? `<span class="trip-day-tip">💬 ${esc(tips[n])}</span>` : ""}
       </li>`;
   }).join("");
-  if (!trip.ok) note("일정 정보가 없어 2박 3일 예시 루트를 보여 줘요. '일정 고치기' 에서 내 일정을 만들어 주세요.");
+  if (!fromUrl) note("일정 정보가 없거나 맞지 않아 2박 3일 예시 루트를 보여 줘요. '일정 고치기' 에서 내 일정을 만들어 주세요.");
 }
 
 // ── 저장: 이미지·PDF 는 화면에 보이는 한 장 그대로 ─────────
@@ -201,7 +205,7 @@ function savePdf() {
 }
 
 function saveGpx() {
-  const gpx = makeGpx(days, ROUTE, NAMES, TITLE);
+  const gpx = makeGpx(days, LOOP, TITLE);
   download(new Blob([gpx], { type: "application/gpx+xml" }), `${fileBase}.gpx`);
   note("🧭 GPX 파일을 만들었어요. 자전거 내비나 운동 앱에서 '경로 가져오기' 로 열어 보세요.");
 }

@@ -14,7 +14,7 @@
 <body class="trip-page">
   <!--
     일정 만들기 창에서 "이 일정으로 도전!" 을 누르면 오는 창입니다.
-    주소(?start=0&cuts=2,4,7&date=…)로 루트를 받아 A4 가로 한 장(제목 → 날짜별 상자 한 줄 → 지도)으로 그리고,
+    주소(?start=0&stops=S033,C3,…&date=…)로 루트를 받아 A4 가로 한 장(제목 → 날짜별 상자 한 줄 → 지도)으로 그리고,
     오른쪽 위 "저장" 에서 그 한 장을 이미지(PNG)·PDF 로, 경로는 GPX 로 내려받습니다.
   -->
   <header class="topbar solid">
@@ -51,6 +51,7 @@
   </footer>
 
   <script src="data.js"></script>
+  <script src="spots.js"></script>
   <script src="route.js"></script>
   <script src="map.js"></script>
   <script src="plan-core.js"></script>
