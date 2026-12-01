@@ -2,7 +2,7 @@
 //
 // 흐름: 창이 열리면 거리로 먼저 나눠 보여 주고(splitFree) → AI 에게 일정을 받아(/api/plan) 미리보기를 바꿈
 //       → 사용자가 대화로 "둘째 날 짧게" 처럼 말하면 AI 가 고친 일정으로 다시 바꿈.
-// 하루는 인증센터만이 아니라 길 위의 이름 있는 곳(쉼터·포구 등, STOPS)에서 끝날 수 있습니다.
+// 원칙: 하루는 인증센터에서 끝냄(splitDefault). 사용자가 세밀하게 조절해 달라고 하면 그때만 쉼터·포구(STOPS)에서도 끝냄.
 // AI 답은 그대로 쓰지 않고 plan-core.js 의 normalizeAiStops 로 검사합니다. (km 는 화면이 다시 셈)
 
 const $ = (id) => document.getElementById(id);
@@ -82,9 +82,11 @@ function renderSuggestions(list) {
 }
 
 function resetToRule() {
-  state.plan = splitFree(STOPS, state.days);
+  state.plan = splitDefault(STOPS, state.days);
   state.fromAi = false;
 }
+// 지금 일정이 인증센터에서만 끝나는지 (아니면 쉼터·포구에서도 끝나는 "세밀한" 일정)
+const isFine = (plan) => plan.slice(0, -1).some((d) => d.to.kind !== "cp");
 
 // ── 오른쪽: 요약 + 하루 나누기 미리보기 ─────────────────
 function dayLabel(n) {
@@ -101,6 +103,7 @@ function render(changed = []) {
     `${cpName(state.start)} 출발`,
     state.date ? `${state.date} 출발` : "날짜 미정",
     state.fromAi ? "✨ AI 가 짠 일정" : "거리로만 나눈 일정",
+    isFine(state.plan) ? "세밀하게(쉼터·포구에서도 멈춤)" : "인증센터에서 하루 마침",
   ].map((t) => `<span>${t}</span>`).join("");
 
   $("plan-days").innerHTML = state.plan.map((d, n) => {
@@ -142,7 +145,7 @@ function buildFacts() {
   const kindName = { cp: "인증센터", port: "포구·항" };
   return [
     `날 수: ${state.days} (${tripName(state.days)}), 출발 인증센터: ${cpName(state.start)}${state.date ? `, 출발 날짜: ${state.date}` : ""}`,
-    "멈출 수 있는 곳 (id 이름[종류] 출발점에서 km, 달리는 순서. 인증센터 도장은 지나가며 찍으므로 하루를 어디서 마쳐도 됨): " +
+    "멈출 수 있는 곳 (id 이름[종류] 출발점에서 km, 달리는 순서. 기본은 [인증센터] 에서 하루를 마침): " +
       STOPS.map((st) => `${st.id} ${st.name}[${kindName[st.kind] || st.kind}] ${st.km.toFixed(1)}km${st.end ? "(한 바퀴 끝)" : ""}`).join(", "),
     "구간 (출발→도착, km, 최고 고도): " + SEGMENTS.map((sg, i) => `${cpName(i)}→${cpName((i + 1) % n)} ${sg.km}km 최고${sg.maxH}m`).join("; "),
     "지금 일정: " + state.plan.map((d) => `${d.day}일차 to=${d.to.id} (${d.from.name}→${d.to.name}, ${d.km}km)`).join(" / "),
@@ -153,7 +156,14 @@ function buildFacts() {
 // AI 가 거리를 직접 더하지 않게, 화면이 미리 계산한 표를 줍니다. (AI 는 덧셈·나누기를 자주 틀림)
 function distanceTables() {
   const splits = [];
-  // 날 수 표: 1~10일과 지금 날 수 근처 (날이 많으면 표가 너무 길어져서)
+  // 기본 나누기(인증센터에서 끝남): 인증센터가 10곳이라 10일까지
+  const cpMax = onlyCheckpoints(STOPS).length - 1;
+  const base = [];
+  for (let d = MIN_DAYS; d <= cpMax; d++) {
+    const p = splitDefault(STOPS, d);
+    base.push(`${d}일(${tripName(d)}) to=[${p.map((x) => x.to.id).join(",")}] ${p.map((x) => x.km).join("·")}km (가장 긴 날 ${Math.max(...p.map((x) => x.km))}km)`);
+  }
+  // 세밀한 나누기(쉼터·포구 포함) 표: 1~10일과 지금 날 수 근처 (날이 많으면 표가 너무 길어져서)
   const dayList = [...new Set([...Array(10).keys()].map((k) => k + 1).concat([state.days - 1, state.days, state.days + 1, 14, 15, 20, 30]))]
     .filter((d) => d >= MIN_DAYS && d <= maxDays()).sort((a, b) => a - b);
   for (const d of dayList) {
@@ -163,15 +173,15 @@ function distanceTables() {
     splits.push(d <= 10 ? `${name} to=[${p.map((x) => x.to.id).join(",")}] ${p.map((x) => x.km).join("·")}km (가장 긴 날 ${Math.max(...p.map((x) => x.km))}km)`
       : `${name} 가장 긴 날 ${Math.max(...p.map((x) => x.km))}km`);
   }
-  const limits = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100, 120, 150].map((km) => {
-    const need = minDaysFree(STOPS, km);
-    return `${km}km 이하: ${need === Infinity ? "불가능(멈출 곳 사이가 더 멂)" : `${need}일`}`;
-  });
+  const days = (stops, km) => { const need = minDaysFree(stops, km); return need === Infinity ? "불가능" : `${need}일`; };
+  const limits = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100, 120, 150]
+    .map((km) => `${km}km 이하: 인증센터만 ${days(onlyCheckpoints(STOPS), km)} / 세밀하게 ${days(STOPS, km)}`);
   const gaps = STOPS.slice(1).map((st, k) => ({ from: STOPS[k], to: st, km: st.km - STOPS[k].km }));
   const widest = gaps.reduce((a, g) => (g.km > a.km ? g : a), gaps[0]);
   return [
     `멈출 곳 사이 가장 먼 간격: ${widest.from.name}→${widest.to.name} ${widest.km.toFixed(1)}km`,
-    `날 수별 가장 고른 나누기 (가장 긴 날이 가장 짧게): ${splits.join(" / ")}`,
+    `기본 나누기 — 인증센터에서 끝남 (날 수별, 가장 긴 날이 가장 짧게): ${base.join(" / ")}`,
+    `세밀한 나누기 — 쉼터·포구에서도 끝남 (날 수별): ${splits.join(" / ")}`,
     `하루 최대 거리 조건 → 필요한 날 수: ${limits.join(", ")}`,
   ];
 }
@@ -195,11 +205,52 @@ async function askAi(message, { quiet = false, fillingTips = false } = {}) {
     //   keep → 지금 나누기 그대로, rebalance → days_count 일로 가장 고르게(splitFree), custom → AI 가 정한 멈출 곳(검사 후)
     const aiPlan = normalizeAiStops(data.days, STOPS);
     let plan = aiPlan;
+    let autoFine = false; // 인증센터만으로 안 되는 날 수라 화면이 세밀하게 바꿨는지
+    let capNote = "";     // 하루 최대 거리를 화면이 맞췄을 때 알리는 말
+    const aiChoice = `${data.action}-${data.days_count}`; // AI 가 처음 고른 것 (화면이 바꿨는지 보려고)
+
+    // 세밀한 조절인지, 하루 최대 거리를 말했는지는 화면이 사용자의 말에서 직접 봅니다. (AI 가 자주 놓침)
+    const fine = data.fine === true || (!quiet && wantsFine(message));
+    const cap = quiet ? null : parseMaxKm(message);
+    // 날 수: 사용자가 직접 말했을 때만 AI 가 고른 날 수를 쓰고, 아니면 지금 날 수를 지킴 (AI 가 멋대로 늘리는 일이 있어서)
+    const askedDays = !quiet && mentionsDays(message) && data.action === "rebalance" && data.days_count >= MIN_DAYS ? data.days_count : state.plan.length;
+    if (cap) {
+      // 하루 cap km 이하: 그 날 수로 되면 그대로, 안 되면 되는 가장 적은 날 수(세밀하게)
+      const need = minDaysFree(STOPS, cap);
+      const longest = (n) => Math.max(...splitDefault(STOPS, Math.min(n, maxDays()), true).map((d) => d.km));
+      if (need !== Infinity) {
+        const days = longest(askedDays) <= cap ? askedDays : need;
+        capNote = `하루 ${Math.round(cap)}km 이하가 되도록 ${tripName(days)}로, 쉼터·포구에서도 멈추게 나눴어요.`;
+        data.action = "rebalance";
+        data.days_count = days;
+      }
+    }
+    // 날 수를 말하지 않은 "다시 분배해 줘", "더 세밀하게" 는 같은 날 수로 다시 나눔 (AI 가 날을 늘리거나 그대로 두려 해도)
+    if (!cap && !(!quiet && mentionsDays(message))) {
+      if (data.action === "rebalance") data.days_count = state.plan.length;
+      if (fine && data.action === "keep" && !isFine(state.plan)) {
+        data.action = "rebalance";
+        data.days_count = state.plan.length;
+      }
+    }
     if (data.action === "rebalance" && data.days_count >= MIN_DAYS) {
       data.days_count = Math.min(data.days_count, maxDays());
-      plan = mergeTips(splitFree(STOPS, data.days_count), aiPlan);
+      const split = splitDefault(STOPS, data.days_count, fine);
+      autoFine = split.usedFine && !fine;
+      plan = mergeTips(split, aiPlan);
     } else if (data.action === "keep") {
       plan = mergeTips(state.plan, aiPlan, true);
+    } else if (data.action === "custom" && aiPlan && !quiet) {
+      // "둘째 날은 위미항에서" 처럼 사용자가 말한 곳은 그날 그대로 두고, 나머지 날은 화면이 고르게 다시 나눔.
+      // 날 수는 사용자가 말하지 않았으면 그대로 (AI 가 날을 줄이거나 한 날에 몰아 두는 일이 있어서)
+      const anchors = aiPlan.slice(0, -1).filter((d) => message.includes(d.to.name)).map((d) => ({ day: d.day, idx: STOPS.indexOf(d.to) }));
+      if (anchors.length) {
+        plan = mergeTips(anchoredSplit(STOPS, mentionsDays(message) ? aiPlan.length : state.plan.length, anchors), aiPlan);
+        if (plan.length !== aiPlan.length) {
+          data.action = "custom-anchored"; // AI 가 말한 날 수와 달라졌으니 화면이 대신 말함
+          capNote = `${tripName(plan.length)} 그대로, ${anchors.map((an) => `${an.day}일차는 ${STOPS[an.idx].name}`).join(", ")}에서 묵고 나머지 날은 고르게 나눴어요.`;
+        }
+      }
     }
 
     // AI 와는 연결됐지만 답을 쓸 수 없는 경우: 연결 오류와 다르게 알려 줍니다.
@@ -220,10 +271,17 @@ async function askAi(message, { quiet = false, fillingTips = false } = {}) {
     state.fromAi = true;
     waiting.remove();
     if (!fillingTips) { // 한마디만 채우는 뒤따름 요청은 말풍선 없이 카드만 바꿈
-      addBubble("ai", data.reply || "일정을 짰어요. 오른쪽에서 확인해 보세요.");
+      // 화면이 AI 의 선택(종류·날 수)을 바꿨으면 AI 말이 결과와 어긋나므로, 화면이 대신 말합니다.
+      const overridden = `${data.action}-${data.days_count}` !== aiChoice;
+      const reply = !overridden ? data.reply || "일정을 짰어요. 오른쪽에서 확인해 보세요."
+        : capNote || `${tripName(plan.length)}로 ${isFine(plan) ? "쉼터·포구에서도 멈추게" : "인증센터에서 하루를 마치게"} 가장 고르게 다시 나눴어요.`;
+      if (overridden) capNote = "";
+      addBubble("ai", reply);
       // km 는 AI 말 대신 공식 거리로 센 값을 따로 붙입니다. 도착지가 그대로면 그렇다고 분명히 적습니다. (AI 가 "바꿨다" 고만 말할 때가 있음)
       addBubble("ai", plan.map((d) => `${d.day}일차 ${d.km}km`).join(" · ") + (sameRoute && !quiet ? "  (하루 나누기는 그대로예요)" : ""), "summary");
-      state.history.push({ role: "user", text: message }, { role: "ai", text: data.reply || "" });
+      if (capNote) addBubble("ai", capNote, "summary");
+      if (autoFine) addBubble("ai", `인증센터는 ${onlyCheckpoints(STOPS).length - 1}곳이라 ${plan.length}일은 인증센터에서만 끊을 수 없어서, 쉼터·포구에서도 멈추도록 나눴어요.`, "summary");
+      state.history.push({ role: "user", text: message }, { role: "ai", text: reply });
     }
     render(changed);
     // 다시 나눈 날에 한마디가 비었으면(AI 가 다른 나누기를 생각하고 썼을 때) 한 번만 한마디를 다시 받아 옵니다.
@@ -272,7 +330,7 @@ $("plan-go").addEventListener("click", () => {
   location.href = tripUrl(state.start, state.plan, state.date);
 });
 
-addBubble("ai", `안녕하세요! ${tripName(state.days)} 일정을 짜 볼게요. 하루는 인증센터가 아니어도 쉬고 싶은 곳(쉼터·포구 등)에서 마칠 수 있어요. "둘째 날 짧게", "하루 30km 이하로" 처럼 말해서 고쳐 보세요.`);
+addBubble("ai", `안녕하세요! ${tripName(state.days)} 일정을 짜 볼게요. 하루는 인증센터에서 마치는 게 기본이고, "하루 30km 이하로 세밀하게", "둘째 날은 위미항에서 묵고 싶어" 처럼 말하면 쉼터·포구에서도 멈추게 조절해 드려요.`);
 buildStops();
 resetToRule();
 render();

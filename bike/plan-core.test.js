@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, minDaysFree, normalizeAiStops, mergeTips,
+const { buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, anchoredSplit, onlyCheckpoints, splitDefault, wantsFine, mentionsDays, parseMaxKm, minDaysFree, normalizeAiStops, mergeTips,
   legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, fitText, textWidth, tripName } = require("./plan-core.js");
 
 // ── 만든 작은 한 바퀴: 인증센터 3곳, 구간 10·20·30km (경도 방향으로 곧게) ──
@@ -142,4 +142,61 @@ test("이름: 3박 4일, 하루면 당일 일주", () => {
 test("당일 일주: 끝나는 곳이 한 바퀴 끝 하나", () => {
   const { stops } = small();
   assert.deepStrictEqual(daysFromEnds(stops, [stops.length - 1]).map((d) => [d.from.id, d.to.id, d.km]), [["C0", "C0", 60]]);
+});
+
+test("기본 나누기: 인증센터에서 끝냄, 세밀하게(fine)일 때나 인증센터로 안 되는 날 수일 때만 다른 곳", () => {
+  const { stops } = small();
+  const plan = splitDefault(stops, 2);
+  assert.ok(plan.every((d) => d.to.kind === "cp") && !plan.usedFine);
+  const fine = splitDefault(stops, 3, true);
+  assert.ok(fine.usedFine && fine.some((d) => d.to.kind !== "cp"));
+  const many = splitDefault(stops, 4); // 인증센터 3곳으로는 3일까지라 자동으로 세밀하게
+  assert.ok(many.usedFine);
+  assert.strictEqual(onlyCheckpoints(stops).length, 4); // 출발·C1·C2·끝
+});
+
+test("실제 자료: 기본(인증센터) 6박 7일은 가장 긴 날 42km, 세밀하게는 35km 이하", () => {
+  const { stops } = loadReal();
+  const base = splitDefault(stops, 7);
+  assert.ok(base.every((d) => d.to.kind === "cp"));
+  assert.strictEqual(Math.max(...base.map((d) => d.km)), 42);
+  assert.ok(Math.max(...splitDefault(stops, 7, true).map((d) => d.km)) <= 35);
+});
+
+test("세밀한 조절 요청 알아보기와 하루 최대 거리 읽기", () => {
+  assert.ok(wantsFine("하루 50km 이하로 세밀하게 나눠줘"));
+  assert.ok(wantsFine("둘째 날은 위미항에서 묵고 싶어"));
+  assert.ok(wantsFine("35키로 이상으로 못 뛸거 같아"));
+  assert.ok(!wantsFine("4박 5일로 바꿔줘"));
+  assert.ok(!wantsFine("다시 고르게 나눠줘"));
+  assert.strictEqual(parseMaxKm("하루 50km 이하로 세밀하게"), 50);
+  assert.strictEqual(parseMaxKm("35키로보다 적게 달리고 싶어"), 34.95);
+  assert.strictEqual(parseMaxKm("35키로 이상으로 못 뛸거 같아"), 34.95);
+  assert.strictEqual(parseMaxKm("40 킬로미터 넘지 않게"), 40);
+  assert.strictEqual(parseMaxKm("보름 동안 하루 15km 씩만"), 15);
+  assert.strictEqual(parseMaxKm("234km 일주를 4박 5일로"), null);
+  assert.strictEqual(parseMaxKm("4박 5일로 바꿔줘"), null);
+  assert.ok(mentionsDays("4박 5일로 바꿔줘") && mentionsDays("보름 동안") && mentionsDays("하루 더 늘려줘") && mentionsDays("하루 만에 다 돌고 싶어"));
+  assert.ok(!mentionsDays("더 세밀하게 해줘") && !mentionsDays("35키로보다 적게") && !mentionsDays("둘째 날은 위미항에서") && !mentionsDays("6, 7일차가 길어"));
+  assert.ok(!mentionsDays("6일 7일이 35키로보다 적게 달릴 수 있도록") && mentionsDays("15일로 해줘") && mentionsDays("10일 동안"));
+});
+
+test("정해 둔 곳 지키며 나누기: 그 날은 그곳에서 끝나고, 날 수는 그대로", () => {
+  const { stops } = small(); // C0 0 · P1 5 · C1 10 · C2 30 · P2 42 · C0 60
+  const p2 = stops.findIndex((s) => s.id === "P2");
+  const plan = anchoredSplit(stops, 3, [{ day: 2, idx: p2 }]);
+  assert.strictEqual(plan.length, 3);
+  assert.strictEqual(plan[1].to.id, "P2");
+  assert.deepStrictEqual(plan.map((d) => d.km), [30, 12, 18]);
+  assert.deepStrictEqual(anchoredSplit(stops, 3, []).map((d) => d.to.id), splitFree(stops, 3).map((d) => d.to.id));
+  assert.strictEqual(anchoredSplit(stops, 2, [{ day: 5, idx: p2 }]).length, 2); // 날짜가 맞지 않는 곳은 건너뜀
+});
+
+test("실제 자료: 5일 일정에서 둘째 날 위미항 → 5일 그대로, 2일차 도착 위미항", () => {
+  const { stops } = loadReal();
+  const wimi = stops.findIndex((s) => s.name === "위미항");
+  const plan = anchoredSplit(stops, 5, [{ day: 2, idx: wimi }]);
+  assert.strictEqual(plan.length, 5);
+  assert.strictEqual(plan[1].to.name, "위미항");
+  assert.strictEqual(Math.round(plan.reduce((a, d) => a + d.km, 0)), 234);
 });

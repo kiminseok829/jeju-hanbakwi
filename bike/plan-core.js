@@ -119,15 +119,18 @@ function daysFromEnds(stops, ends) {
   });
 }
 
-// days 일로 가장 고르게: ① 가장 긴 날이 가장 짧게 ② 그다음 하루 거리가 평균에서 덜 벗어나게. (곳이 100개쯤이라 모두 따져 봄)
-function splitFree(stops, days) {
-  const last = stops.length - 1, total = stops[last].km, mean = total / days;
-  const better = (a, b) => !b || a.max < b.max - 1e-9 || (Math.abs(a.max - b.max) < 1e-9 && a.ss < b.ss);
-  let row = stops.map((s, j) => (j === 0 ? null : { max: s.km, ss: (s.km - mean) ** 2, path: [j] }));
-  for (let d = 2; d <= days; d++) {
+// stops[a] 에서 stops[b] 까지를 k 일로 가장 고르게 나눈 "끝나는 곳 번호들"(마지막은 b).
+// ① 가장 긴 날이 가장 짧게 ② 그다음 하루 거리가 평균에서 덜 벗어나게. (곳이 100개쯤이라 모두 따져 봄)
+function splitRange(stops, a, b, k) {
+  if (k <= 1 || b - a < 2) return [b];
+  k = Math.min(k, b - a);
+  const base = stops[a].km, mean = (stops[b].km - base) / k;
+  const better = (x, y) => !y || x.max < y.max - 1e-9 || (Math.abs(x.max - y.max) < 1e-9 && x.ss < y.ss);
+  let row = stops.map((s, j) => (j <= a || j > b ? null : { max: s.km - base, ss: (s.km - base - mean) ** 2, path: [j] }));
+  for (let d = 2; d <= k; d++) {
     const next = stops.map(() => null);
-    for (let j = d; j <= last; j++) {
-      for (let i = d - 1; i < j; i++) {
+    for (let j = a + d; j <= b; j++) {
+      for (let i = a + d - 1; i < j; i++) {
         if (!row[i]) continue;
         const len = stops[j].km - stops[i].km;
         const cand = { max: Math.max(row[i].max, len), ss: row[i].ss + (len - mean) ** 2, path: [...row[i].path, j] };
@@ -136,7 +139,60 @@ function splitFree(stops, days) {
     }
     row = next;
   }
-  return daysFromEnds(stops, row[last].path);
+  return row[b].path;
+}
+
+// days 일로 가장 고르게 (한 바퀴 전체)
+function splitFree(stops, days) {
+  return daysFromEnds(stops, splitRange(stops, 0, stops.length - 1, days));
+}
+
+// 정해 둔 곳(anchors: [{day: 그날이 끝나는 날짜(1부터), idx: 멈출 곳 번호}])은 지키고, 그 사이를 고르게 나눔.
+// 예) "둘째 날은 위미항에서" → 1~2일은 출발~위미항을 2일로, 3일부터는 위미항~끝을 남은 날로
+function anchoredSplit(stops, days, anchors) {
+  const last = stops.length - 1, ends = [];
+  let prevIdx = 0, prevDay = 0;
+  for (const an of [...anchors].sort((x, y) => x.day - y.day)) {
+    if (an.day <= prevDay || an.day >= days || an.idx <= prevIdx || an.idx >= last) continue; // 순서가 안 맞는 것은 건너뜀
+    ends.push(...splitRange(stops, prevIdx, an.idx, an.day - prevDay));
+    prevIdx = an.idx;
+    prevDay = an.day;
+  }
+  ends.push(...splitRange(stops, prevIdx, last, days - prevDay));
+  return daysFromEnds(stops, ends);
+}
+
+// 기본 나누기: 하루는 인증센터에서 끝내는 것이 원칙. 인증센터만으로 안 되는 날 수(10일 넘게)면 모든 멈출 곳으로.
+// fine(세밀하게)이면 처음부터 쉼터·포구까지 모두 씀. 돌려주는 값에 usedFine 을 붙여 어떤 방식이었는지 알 수 있게 합니다.
+const onlyCheckpoints = (stops) => stops.filter((s) => s.kind === "cp");
+function splitDefault(stops, days, fine = false) {
+  const cps = onlyCheckpoints(stops);
+  const useFine = fine || days > cps.length - 1;
+  const plan = splitFree(useFine ? stops : cps, days);
+  plan.usedFine = useFine;
+  return plan;
+}
+
+// 사용자의 말이 "세밀한 조절" 요청인지 (AI 가 이 판단을 자주 놓쳐서 화면이 직접 봅니다)
+// 세밀하게·미세하게·잘게, km 숫자, 쉼터·포구·항·해변에서 묵기, "인증센터 아니어도/말고"
+function wantsFine(text) {
+  return /세밀|미세|잘게|촘촘|쉼터|포구|항에서|해변에서|인증\s*센터\s*(아니|말고|안\s*거)|\d+\s*(km|㎞|키로|킬로)/i.test(String(text));
+}
+
+// 사용자가 날 수를 직접 말했는지 ("3박", "5일 동안/짜리/로/일정", "보름", "열흘", "일주일", "한 달", "하루 더", "당일")
+// "6일 7일이 길어" 처럼 몇째 날을 가리키는 말은 날 수가 아님
+function mentionsDays(text) {
+  return /\d+\s*박|\d+\s*일\s*(동안|짜리|간|로|으로|일정|코스|만에|에\s*걸쳐)|보름|열흘|일주일|한\s*달|하루\s*(더|줄|빼)|당일|하루\s*만에/.test(String(text));
+}
+
+// "하루 50km 이하", "35키로보다 적게", "40킬로 넘지 않게", "15km 씩" → 하루 최대 거리(km). 없으면 null
+// "미만·보다 적게·보다 짧게" 는 그 숫자보다 조금 작게 봅니다.
+function parseMaxKm(text) {
+  const m = String(text).match(/(\d+(?:\.\d+)?)\s*(?:km|㎞|키로|킬로(?:미터)?)\s*([^\d]{0,14})/i);
+  if (!m) return null;
+  const km = Number(m[1]), after = m[2];
+  if (!/(이하|이내|안쪽|안으로|미만|보다\s*적|보다\s*짧|넘지|넘기지|이상\S*\s*못|못|씩|정도)/.test(after)) return null;
+  return /(미만|보다\s*적|보다\s*짧|이상\S*\s*못)/.test(after) ? km - 0.05 : km;
 }
 
 // 하루 maxKm 이하로 달리려면 최소 며칠인지. 다음 멈출 곳까지가 maxKm 보다 멀면 Infinity.
@@ -285,7 +341,7 @@ const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${day
 
 if (typeof module !== "undefined") {
   module.exports = {
-    buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, minDaysFree, normalizeAiStops, mergeTips,
+    buildLoop, locate, pointAt, sliceLoop, makeStops, placesFrom, daysFromEnds, splitFree, anchoredSplit, onlyCheckpoints, splitDefault, wantsFine, mentionsDays, parseMaxKm, minDaysFree, normalizeAiStops, mergeTips,
     legsBetween, maxHeightBetween, tripUrl, parseTrip, makeGpx, wrapText, fitText, textWidth, tripName,
   };
 }
