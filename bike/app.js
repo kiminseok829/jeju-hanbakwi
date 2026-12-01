@@ -374,23 +374,60 @@ function renderClimbTable() {
     }));
 }
 
-// ── ⑤ 구간 카드 ───────────────────────────────────────
+// ── ⑤ 구간 카드: 입체 미니 지도 ─────────────────────────
+// 섬 전체 위에 그 구간만 고도만큼 세워서 그립니다. 경사에 따라 오르막(빨강)·내리막(하늘)·평지(파랑).
+// 계산(좌표 바꾸기·경사 나누기)은 map.js, 여기서는 그리기만 합니다.
+const MAP_TILT = 0.58;   // 섬을 비스듬히 눕혀 보는 정도 (1 이면 위에서 내려다봄)
+const MAP_BASE = 175;    // 섬이 놓이는 높이 (위쪽은 고도를 세울 자리)
+const MAP_LIFT = 0.85;   // 고도 1m 를 몇 칸 세울지 (실제보다 과장)
+const SLOPE_COLOR = { up: "var(--route-up)", down: "var(--route-down)", flat: "var(--route-flat)" };
+
+const MAP_ROUTE = (() => {
+  const latlngs = routeLatLngs(CHECKPOINTS, SPOTS);
+  const proj = makeProjection(latlngs.flat());
+  return latlngs.map((seg) => seg.map(proj.toXY));
+})();
+
+function courseMapSvg(i) {
+  const ground = ([x, y]) => [x, MAP_BASE + y * MAP_TILT];
+  const pts = (list) => list.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+  const loop = MAP_ROUTE.flatMap((s) => s.slice(0, -1)).map(ground);
+  const seg = SEGMENTS[i];
+  const base = resample(MAP_ROUTE[i], seg.profile.length).map(ground);
+  const top = base.map(([x, y], k) => [x, y - seg.profile[k] * MAP_LIFT]);
+  const kinds = slopeKinds(seg.profile, seg.km);
+
+  let walls = "", line = "";
+  kinds.forEach((kind, k) => {
+    const c = SLOPE_COLOR[kind];
+    walls += `<polygon points="${pts([base[k], base[k + 1], top[k + 1], top[k]])}" style="fill:${c}" opacity="0.28"/>`;
+    line += `<line x1="${top[k][0]}" y1="${top[k][1]}" x2="${top[k + 1][0]}" y2="${top[k + 1][1]}" style="stroke:${c}" stroke-width="7" stroke-linecap="round"/>`;
+  });
+  const hi = seg.profile.indexOf(Math.max(...seg.profile));
+  const [hx, hy] = top[hi];
+  const end = top[top.length - 1];
+  return `
+    <svg viewBox="0 0 ${MAP_W} 420" aria-hidden="true">
+      <polygon points="${pts(loop.map(([x, y]) => [x, y + 12]))}" fill="#9cc78c"/>
+      <polygon points="${pts(loop)}" fill="#d4ecc9" stroke="#b5d8a6" stroke-width="2"/>
+      <polygon points="${pts(loop)}" fill="none" style="stroke:var(--route-flat)" stroke-width="3" opacity="0.35"/>
+      <polyline points="${pts(base)}" fill="none" stroke="#444" stroke-width="3" opacity="0.3"/>
+      ${walls}${line}
+      <circle cx="${top[0][0]}" cy="${top[0][1]}" r="9" fill="#fff" stroke="#222" stroke-width="4"/>
+      <circle cx="${end[0]}" cy="${end[1]}" r="9" fill="#222" stroke="#fff" stroke-width="3"/>
+      <text x="${hx}" y="${hy - 14}" text-anchor="middle" font-size="22" font-weight="800" fill="#222" stroke="#fff" stroke-width="5" paint-order="stroke">${seg.maxH}m</text>
+    </svg>`;
+}
+
 function renderCourse() {
   $("course-track").innerHTML = SEGMENTS.map((seg, i) => {
     const lv = levelOf(seg);
-    const yy = (m) => 150 - (m / 180) * 135;
-    const n = seg.profile.length;
-    let d = "M 0 150";
-    seg.profile.forEach((h, k) => { d += ` L ${300 * (k / (n - 1))} ${yy(h)}`; });
-    d += " L 300 150 Z";
     return `
       <div class="course-card" id="seg-${i}">
         <div class="course-img">
           <span class="tag" style="background:${LEVEL_COLOR[lv]}">${LEVEL_NAME[lv]}</span>
           <span class="course-km">${seg.km}km</span>
-          <svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true">
-            <path d="${d}" fill="${LEVEL_COLOR[lv]}" opacity="0.85"/>
-          </svg>
+          ${courseMapSvg(i)}
         </div>
         <h3>${segName(i)}</h3>
         <p>누적 ${cumKm(i + 1)}km · 약 ${seg.time} · 최고 ${seg.maxH}m</p>
