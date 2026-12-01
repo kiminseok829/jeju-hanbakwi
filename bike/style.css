@@ -212,6 +212,9 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px; }
 .section-head h2 { margin: 0; font-size: 26px; font-weight: 900; }
 .head-note { color: var(--gray); font-size: 14px; }
+/* 쉼터 자료를 어디서 가져왔는지 (서버면 파란색) */
+.source-badge { color: var(--gray); font-size: 13px; }
+.source-badge.ok { color: var(--blue); font-weight: 600; }
 .more { margin-left: auto; background: none; border: 0; color: var(--gray); font-size: 14px; white-space: nowrap; }
 .more.on { color: var(--orange); font-weight: 700; }
 .center-title { text-align: center; font-size: 26px; font-weight: 900; margin: 0 0 28px; }
