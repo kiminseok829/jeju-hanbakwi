@@ -394,11 +394,14 @@ function renderCourse() {
         <p>누적 ${cumKm(i + 1)}km · 약 ${seg.time} · 최고 ${seg.maxH}m</p>
         <p>${seg.note}</p>
         ${lv >= 2 ? `<p class="hard">⚠️ 가장 가파른 곳: ${steepText(seg)}</p>` : ""}
+        ${spotsOfSeg(i).length ? `<button class="spot-link" data-i="${i}">📸 쉬어 갈 곳 ${spotsOfSeg(i).length}곳 보기 ›</button><br>` : ""}
         <button class="btn btn-kakao" data-i="${i}">카카오맵 자전거 길찾기</button>
       </div>`;
   }).join("");
   $("course-track").querySelectorAll(".btn-kakao").forEach((b) =>
     b.addEventListener("click", () => openKakaoBike(Number(b.dataset.i))));
+  $("course-track").querySelectorAll(".spot-link").forEach((b) =>
+    b.addEventListener("click", () => showSpotsOf(Number(b.dataset.i))));
   $("course-dots").innerHTML = SEGMENTS.map(() => "<i></i>").join("");
   updateDots();
 }
@@ -427,6 +430,58 @@ document.querySelectorAll(".c-arrow").forEach((btn) =>
     const track = $(btn.dataset.target);
     track.scrollLeft += (btn.classList.contains("left") ? -1 : 1) * track.clientWidth * 0.8;
   }));
+
+// ── 쉬어 가기 좋은 곳 (spots.js, 샘플 데이터) ────────────
+let spotSeg = "전체"; // "전체" 또는 구간 번호(0~9)
+
+function kakaoPlaceUrl(s) {
+  return `https://map.kakao.com/link/map/${enc(s.name)},${s.lat},${s.lng}`;
+}
+const spotsOfSeg = (i) => SPOTS.filter((s) => s.seg === i);
+
+function renderSpots() {
+  // 구간 버튼: 쉼터가 있는 구간만 보여 줍니다.
+  const segs = [...new Set(SPOTS.map((s) => s.seg))].sort((a, b) => a - b);
+  $("spots-filter").innerHTML = [`<button class="chip ${spotSeg === "전체" ? "on" : ""}" data-seg="전체">전체 ${SPOTS.length}</button>`,
+    ...segs.map((i) => `<button class="chip ${spotSeg === i ? "on" : ""}" data-seg="${i}">${i + 1}구간 ${spotsOfSeg(i).length}</button>`)].join("");
+  $("spots-filter").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => {
+      spotSeg = b.dataset.seg === "전체" ? "전체" : Number(b.dataset.seg);
+      renderSpots();
+    }));
+
+  const list = spotSeg === "전체" ? SPOTS : spotsOfSeg(spotSeg);
+  $("spots-count").textContent = spotSeg === "전체"
+    ? `코스를 따라 ${SPOTS.length}곳`
+    : `${spotSeg + 1}구간 ${startOf(spotSeg).name} → ${endOf(spotSeg).name} · ${list.length}곳`;
+
+  $("spot-list").innerHTML = list.length ? list.map((s) => `
+    <article class="spot-card" id="spot-${s.id}">
+      <div class="spot-photo">
+        <img src="${s.photo}" alt="${s.name}" loading="lazy" />
+        <span class="tag">${s.kind}</span>
+        <a class="spot-credit" href="${s.credit.url}" target="_blank" rel="noopener">사진: ${s.credit.author} · ${s.credit.license}</a>
+      </div>
+      <div class="spot-body">
+        <span class="spot-seg">${s.seg + 1}구간 · ${startOf(s.seg).name} → ${endOf(s.seg).name}</span>
+        <h3>${s.name}</h3>
+        <p>${s.desc}</p>
+        <p class="spot-tip">💬 ${s.tip}</p>
+        <div class="spot-meta"><span>⏱ 쉬어 가기 약 ${s.stayMin}분</span><span>📍 ${s.detour}</span></div>
+        <div class="spot-actions">
+          <a class="btn btn-line" target="_blank" rel="noopener" href="${kakaoPlaceUrl(s)}">지도에서 보기</a>
+        </div>
+      </div>
+    </article>`).join("") : '<p class="empty">이 구간에는 아직 등록된 곳이 없어요.</p>';
+  redrawHighlights();
+}
+
+// 구간 카드의 "쉬어 갈 곳 N곳" 을 누르면 그 구간만 골라 보여 줍니다.
+function showSpotsOf(i) {
+  spotSeg = spotsOfSeg(i).length ? i : "전체";
+  renderSpots();
+  $("spots").scrollIntoView();
+}
 
 // ── ⑥ 인증센터 근처 숙소 ───────────────────────────────
 let stayTag = "전체";
@@ -466,4 +521,5 @@ renderProfileStats();
 renderProfile();
 renderClimbTable();
 renderCourse();
+renderSpots();
 renderStays();

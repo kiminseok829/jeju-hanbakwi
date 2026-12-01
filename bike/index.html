@@ -22,6 +22,7 @@
     <nav class="menu">
       <a href="#packing">준비물</a>
       <a href="#profile-section">코스·경사</a>
+      <a href="#spots">쉼터</a>
       <a href="#stay">숙소</a>
     </nav>
     <div class="top-icons">
@@ -36,6 +37,7 @@
       <a href="#packing">🎒 준비물</a>
       <a href="#profile-section">⛰️ 경사</a>
       <a href="#course">🗺️ 길찾기</a>
+      <a href="#spots">📸 쉼터</a>
       <a href="#stay">🏨 숙소</a>
       <a href="#top">⬆ 맨 위로</a>
     </div>
@@ -159,6 +161,21 @@
       <div class="dots" id="course-dots"></div>
     </section>
 
+    <!-- 쉬어 가기 좋은 곳 (샘플 데이터 20곳, spots.js) -->
+    <section class="wrap section" id="spots">
+      <div class="section-head">
+        <h2>달리다 쉬어 가기 좋은 곳</h2>
+        <span class="head-note" id="spots-count"></span>
+        <span class="sample-badge" title="공공데이터에서 알맞은 자료를 찾지 못해 만든 샘플입니다">샘플 데이터</span>
+      </div>
+      <div class="filter" id="spots-filter"></div>
+      <div class="spot-grid" id="spot-list"></div>
+      <p class="muted source">
+        이름·위치·설명은 TourAPI 모양의 샘플 관광지에서, 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.
+        사진은 위키미디어 공용의 공개 라이선스 사진이며 저작자·라이선스를 사진마다 표시했습니다.
+      </p>
+    </section>
+
     <!-- ⑥ 회색 바탕: 숙소 -->
     <section class="gray" id="stay">
       <div class="wrap">
@@ -192,6 +209,7 @@
   </footer>
 
   <script src="data.js"></script>
+  <script src="spots.js"></script>
   <script src="app.js"></script>
   <script src="ask.js"></script>
 </body>

@@ -161,6 +161,7 @@ button { font: inherit; cursor: pointer; }
 .k-seg { background: var(--hard); }
 .k-stay { background: var(--sea); }
 .k-pack { background: var(--orange); }
+.k-spot { background: var(--easy); }
 
 /* AI 답변이 가리키는 곳: 다음 질문 전까지 파란 테두리와 "여기에요!" 표시를 남깁니다 */
 .hl-target {
@@ -321,6 +322,42 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .btn-trip { background: #287dfa; color: #fff; }
 .btn-line { border: 1px solid var(--line); background: #fff; }
 
+/* 고르기 버튼 줄 (쉬어 가기 좋은 곳의 구간 고르기) */
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip {
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: var(--pill); padding: 6px 14px; font-size: 14px; font-weight: 500;
+}
+.chip:hover { border-color: var(--orange); }
+.chip.on { background: var(--orange-deep); border-color: var(--orange-deep); color: #fff; }
+
+/* ── 쉬어 가기 좋은 곳 (사진 카드) ── */
+.sample-badge {
+  margin-left: auto; font-size: 12px; font-weight: 700; white-space: nowrap;
+  color: var(--gray); border: 1px dashed #c9ced3; border-radius: var(--pill); padding: 2px 10px;
+}
+.spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.spot-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+.spot-photo { position: relative; aspect-ratio: 4 / 3; background: var(--bg-gray); }
+.spot-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.spot-photo .tag { left: 14px; }
+.spot-credit {
+  position: absolute; right: 0; bottom: 0; max-width: 100%;
+  background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 11px; padding: 2px 8px;
+  border-top-left-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.spot-credit:hover { text-decoration: underline; }
+.spot-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.spot-seg { font-size: 13px; font-weight: 700; color: var(--orange-deep); }
+.spot-body h3 { margin: 0; font-size: 18px; }
+.spot-body p { margin: 0; font-size: 14px; color: var(--gray); }
+.spot-tip { background: var(--orange-soft); border-radius: 10px; padding: 8px 10px; color: var(--ink) !important; flex: 1; }
+.spot-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.spot-meta span { background: var(--bg-gray); border-radius: var(--pill); padding: 2px 8px; color: var(--gray); }
+.spot-actions { display: flex; gap: 6px; }
+.spot-actions .btn { flex: 1; text-align: center; margin-top: 4px; }
+.course-card .spot-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--orange-deep); font-weight: 700; background: none; border: 0; }
+
 /* ── ⑥ 회색 바탕 숙소 ── */
 .gray { background: var(--bg-gray); margin-top: 72px; padding: 64px 0; }
 .stay-layout { display: grid; grid-template-columns: 320px 1fr; gap: 32px; align-items: start; }
@@ -373,6 +410,7 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   .top-icons { margin-left: auto; }
   .stay-layout { grid-template-columns: 1fr; }
   .stay-grid { grid-template-columns: repeat(2, 1fr); }
+  .spot-grid { grid-template-columns: repeat(2, 1fr); }
   .banner { padding: 28px; }
   .c-arrow { display: none; }
 }
@@ -385,6 +423,7 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   .search-more { padding: 12px 20px; flex-basis: 100%; }
   .banner-art { display: none; }
   .stay-grid { grid-template-columns: 1fr; }
+  .spot-grid { grid-template-columns: 1fr; }
   .course-card { width: 78vw; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
   .check-row { flex-wrap: wrap; row-gap: 2px; }

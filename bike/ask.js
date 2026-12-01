@@ -10,6 +10,7 @@
 
 const EXAMPLES = [
   "얼마나 힘들어?",
+  "쉬어 가기 좋은 해변 추천해줘",
   "가장 힘든 구간은 어디야?",
   "귤 말고 뭘 챙겨야 해?",
   "3일이면 하루에 몇 km 달려?",
@@ -40,6 +41,8 @@ function targetsOf(id) {
   let m;
   if ((m = id.match(/^seg-(\d+)$/))) return [[$(`seg-${m[1]}`), "abs"], [$(`row-${m[1]}`), "cell"]];
   if ((m = id.match(/^cp-(\d+)$/))) return [[$(`stay-${m[1]}`), "abs"]];
+  if (id.startsWith("spot-")) return [[$(id), "abs"]];
+  if (id === "section-spots") return [[q("#spots h2"), "inline"]];
   if (id.startsWith("pack-")) return [[$(id)?.querySelector(".check-row"), "inline"]];
   // 섹션 전체는 상자 대신 섹션 제목에 표시합니다. (상자 모서리에 붙이면 그 안의 카드 하나를 가리키는 것처럼 보여서)
   if (id === "section-profile") return [[q("#profile-section h2"), "inline"]];
@@ -140,6 +143,19 @@ function buildRefs() {
     };
   });
 
+  SPOTS.forEach((s) => {
+    refs[`spot-${s.id}`] = {
+      kind: "쉼터", cls: "k-spot", title: s.name,
+      sub: `${s.seg + 1}구간 · ${s.kind} · 쉬어 가기 약 ${s.stayMin}분`,
+      go: () => {
+        if (spotSeg !== "전체" && spotSeg !== s.seg) { spotSeg = "전체"; renderSpots(); }
+        $(`spot-${s.id}`).scrollIntoView({ block: "center" });
+        flash($(`spot-${s.id}`));
+      },
+      fact: `쉬어 가기 좋은 곳 "${s.name}"(${s.seg + 1}구간 ${startOf(s.seg).name}→${endOf(s.seg).name}, ${s.kind}, ${s.detour}, 쉬어 가기 약 ${s.stayMin}분): ${s.desc} 라이더 한마디: ${s.tip}`,
+    };
+  });
+
   PACKING.forEach((g, gi) => g.items.forEach((it, ii) => {
     refs[`pack-${gi}-${ii}`] = {
       kind: "준비물", cls: "k-pack", title: it.name,
@@ -237,6 +253,17 @@ function localAnswer(question) {
     return {
       answer: `옷 말고도 ${surprise.slice(0, 4).map(({ it }) => it.name).join(", ")} 같은 것을 많이 놓쳐요. 해안도로는 그늘과 편의점이 드물어서 먹을 것과 햇빛 가리개가 특히 중요해요.`,
       refs: [...hit.map((h) => h.id), ...surprise.slice(0, 4).map((s) => s.id), "section-packing"].slice(0, 5),
+    };
+  }
+  if (/쉬어|쉼터|해변|폭포|명소|볼거리|구경|사진/.test(q)) {
+    // "해변", "폭포" 처럼 분류를 말했으면 그 분류만, 아니면 길가에 있는 곳 위주로
+    const kinds = ["해변", "폭포", "오름", "포구", "절벽", "마을"];
+    const kind = kinds.find((k) => q.includes(k));
+    const pick = SPOTS.filter((s) => (kind ? s.kind.includes(kind) : s.detour === "길가")).slice(0, 4);
+    return {
+      answer: `코스를 따라 쉬어 가기 좋은 곳을 골라 봤어요. ${pick.map((s) => `${s.name}(${s.seg + 1}구간)`).join(", ")}처럼 ` +
+              "길가에서 바로 들를 수 있는 곳은 짧게 쉬기 좋고, 계단이 있는 곳은 자전거를 잠가 두고 다녀오세요.",
+      refs: [...pick.map((s) => `spot-${s.id}`)].slice(0, 4),
     };
   }
   if (isStay) {
