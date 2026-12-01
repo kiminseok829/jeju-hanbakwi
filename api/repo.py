@@ -6,6 +6,13 @@
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
   list_spots(page, size) → (목록, 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
+  자전거 일주 (my-jeju 주제)
+  list_checkpoints() → 인증센터 목록 (id 순)
+  list_segments() → 구간 목록 (id 순)
+  get_segment(segment_id) → 구간 하나 또는 None
+  list_bike_spots(segment_id=None, kind=None) → 쉬어 가기 좋은 곳 목록
+  get_bike_spot(spot_id) → 한 곳 또는 None
+  list_packing(surprise=None) → 준비물 목록 (id 순)
 """
 
 from functools import lru_cache
@@ -38,6 +45,35 @@ class SupabaseRepo:
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()
         return result.data[0] if result.data else None
+
+    # ---------- 자전거 일주 ----------
+    def list_checkpoints(self):
+        return self.db.table("bike_checkpoints").select("*").order("id").execute().data
+
+    def list_segments(self):
+        return self.db.table("bike_segments").select("*").order("id").execute().data
+
+    def get_segment(self, segment_id: int):
+        result = self.db.table("bike_segments").select("*").eq("id", segment_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def list_bike_spots(self, segment_id: int | None = None, kind: str | None = None):
+        query = self.db.table("bike_spots").select("*")
+        if segment_id is not None:
+            query = query.eq("segment_id", segment_id)
+        if kind:
+            query = query.eq("kind", kind)  # 값으로만 비교하므로 검색어로 질의를 바꿀 수 없음
+        return query.order("ord").execute().data  # 길에서 만나는 순서
+
+    def get_bike_spot(self, spot_id: str):
+        result = self.db.table("bike_spots").select("*").eq("id", spot_id).limit(1).execute()
+        return result.data[0] if result.data else None
+
+    def list_packing(self, surprise: bool | None = None):
+        query = self.db.table("bike_packing").select("*")
+        if surprise is not None:
+            query = query.eq("surprise", surprise)
+        return query.order("id").execute().data
 
 
 def get_repo() -> SupabaseRepo:

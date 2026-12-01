@@ -38,6 +38,43 @@ SPOTS = [
 ]
 
 
+# ---------------------------------------------------------------- 자전거 일주 (테스트용 작은 코스: 인증센터 3곳 · 구간 3개)
+# 필드는 supabase/migrations/003_bike.sql 의 테이블과 같습니다.
+
+BIKE_CHECKPOINTS = [
+    {"id": 1, "name": "용두암", "area": "용두암", "lat": 33.51, "lng": 126.51, "kakao_x": 1, "kakao_y": 1, "tags": ["호텔"], "stay_note": "출발점"},
+    {"id": 2, "name": "송악산", "area": "송악산", "lat": 33.20, "lng": 126.28, "kakao_x": 2, "kakao_y": 2, "tags": ["맛집"], "stay_note": ""},
+    {"id": 3, "name": "법환바당", "area": "법환", "lat": 33.23, "lng": 126.51, "kakao_x": 3, "kakao_y": 3, "tags": ["바다 앞"], "stay_note": ""},
+]
+
+BIKE_SEGMENTS = [
+    # 평지: 거의 오르내림 없음
+    {"id": 1, "from_checkpoint": 1, "to_checkpoint": 2, "km": 20, "kakao_km": 20.0, "minutes": 60, "min_height": 0, "max_height": 12,
+     "kcal": 400, "note": "평지", "profile": [5, 6, 5, 7, 6, 5, 8, 6, 5, 12]},
+    # 오르막: 10칸 동안 0 → 120m, 한 칸 1km
+    {"id": 2, "from_checkpoint": 2, "to_checkpoint": 3, "km": 10, "kakao_km": 10.0, "minutes": 50, "min_height": 0, "max_height": 120,
+     "kcal": 300, "note": "오르막", "profile": [0, 10, 20, 30, 40, 60, 80, 100, 110, 120]},
+    # 언덕: 최고 50m
+    {"id": 3, "from_checkpoint": 3, "to_checkpoint": 1, "km": 10, "kakao_km": 10.0, "minutes": 40, "min_height": 0, "max_height": 50,
+     "kcal": 200, "note": "언덕", "profile": [0, 20, 50, 30, 10, 0, 0, 0, 0, 0]},
+]
+
+BIKE_SPOTS = [
+    {"id": "S001", "segment_id": 1, "name": "이호테우해수욕장", "address": "제주시", "lat": 33.49, "lng": 126.45, "kind": "해변", "detour": "길가",
+     "stay_min": 20, "description": "말 등대", "rider_tip": "첫 휴식", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 1},
+    {"id": "S002", "segment_id": 2, "name": "산방산", "address": "서귀포시", "lat": 33.24, "lng": 126.31, "kind": "오름·산", "detour": "조금 들어감",
+     "stay_min": 20, "description": "바위산", "rider_tip": "오르막 초입", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 2},
+    {"id": "S003", "segment_id": 2, "name": "중문색달해수욕장", "address": "서귀포시", "lat": 33.24, "lng": 126.41, "kind": "해변", "detour": "조금 들어감",
+     "stay_min": 20, "description": "서핑", "rider_tip": "땀 식히기", "image_url": None, "image_credit": None, "image_source_url": None, "ord": 3},
+]
+
+BIKE_PACKING = [
+    {"id": 1, "category": "달리면서 먹을 것", "icon": "🍊", "name": "귤 3~4개", "why": "수분과 당", "surprise": True},
+    {"id": 2, "category": "달리면서 먹을 것", "icon": "🍊", "name": "물 2병", "why": "편의점이 멀어요", "surprise": False},
+    {"id": 3, "category": "작지만 꼭 필요한 것", "icon": "🎒", "name": "지퍼백", "why": "비 올 때", "surprise": True},
+]
+
+
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
@@ -48,3 +85,23 @@ class FakeRepo:
 
     def get_spot(self, spot_id):
         return next((s for s in self.spots if s["id"] == spot_id), None)
+
+    # ---------- 자전거 일주 ----------
+    def list_checkpoints(self):
+        return [dict(c) for c in BIKE_CHECKPOINTS]
+
+    def list_segments(self):
+        return [dict(s) for s in BIKE_SEGMENTS]
+
+    def get_segment(self, segment_id):
+        return next((dict(s) for s in BIKE_SEGMENTS if s["id"] == segment_id), None)
+
+    def list_bike_spots(self, segment_id=None, kind=None):
+        items = [s for s in BIKE_SPOTS if (segment_id is None or s["segment_id"] == segment_id) and (not kind or s["kind"] == kind)]
+        return [dict(s) for s in sorted(items, key=lambda s: s["ord"])]
+
+    def get_bike_spot(self, spot_id):
+        return next((dict(s) for s in BIKE_SPOTS if s["id"] == spot_id), None)
+
+    def list_packing(self, surprise=None):
+        return [dict(p) for p in BIKE_PACKING if surprise is None or p["surprise"] == surprise]

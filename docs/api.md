@@ -71,6 +71,95 @@
 | GET | `/me/trips` | 필요 | 저장한 일정 목록 |
 | POST | `/me/trips` | 필요 | 일정 저장 |
 | DELETE | `/me/trips/{id}` | 필요 | 일정 삭제 |
+| GET | `/bike/summary` | - | 자전거 일주 전체 요약 (아래 "자전거 일주") |
+| GET | `/bike/checkpoints` | - | 환상자전거길 인증센터 10곳 |
+| GET | `/bike/segments` | - | 구간 10개 (고도·난이도·가장 가파른 곳) |
+| GET | `/bike/segments/{id}` | - | 구간 하나와 그 구간의 쉬어 가기 좋은 곳 (없으면 404) |
+| GET | `/bike/spots` | - | 쉬어 가기 좋은 곳 목록 (구간·분류로 거르기) |
+| GET | `/bike/spots/{id}` | - | 쉬어 가기 좋은 곳 한 곳 (없으면 404) |
+| GET | `/bike/packing` | - | 준비물 목록 |
+
+## 자전거 일주 (my-jeju 주제)
+
+제주 환상자전거길(234km, 인증센터 10곳)을 자전거로 도는 사람을 위한 자료입니다. 화면은 `bike/` 의 정적 페이지가 같은 내용을 가지고 있고, 이 주소들은 그 자료를 DB 에 넣어 서버에서 주는 것입니다.
+
+- 자료 출처: 인증센터 위치는 카카오맵 검색, 구간 거리는 공식 코스 안내도, 시간·고도는 카카오맵 자전거 길찾기, 쉬어 가기 좋은 곳 20곳은 **샘플 데이터**(공공데이터에 알맞은 자료가 없어 만든 것 — `docs/CHECKLIST.md`)
+- 테이블: `supabase/migrations/003_bike.sql`, 데이터: `supabase/seed_bike.sql`
+- 구간 번호(`id`)는 1~10, 인증센터 번호(`id`)는 1~10 입니다. 구간 1 = 인증센터 1(용두암) → 2(다락쉼터), 구간 10 = 인증센터 10(함덕) → 1(용두암)
+
+### Checkpoint (인증센터)
+
+```json
+{ "id": 1, "name": "용두암", "area": "용두암", "lat": 33.5152, "lng": 126.5111,
+  "tags": ["호텔", "맛집", "저렴함"], "stay_note": "출발·도착점. 공항과 가깝고 ..." }
+```
+
+### Segment (구간)
+
+```json
+{
+  "id": 4, "from_name": "송악산", "to_name": "법환바당",
+  "km": 30, "kakao_km": 29.4, "minutes": 118, "min_height": 0, "max_height": 165, "kcal": 705,
+  "note": "일주에서 가장 높은 곳(165m)을 지나요. ...",
+  "profile": [30, 30, 17, 21, "... 40칸"],
+  "level": "오르막", "climb": 219,
+  "steepest": { "from_km": 4.4, "to_km": 5.1, "rise": 26, "grade": 3.5 }
+}
+```
+
+- `km` 은 공식 코스 거리, `kakao_km`·`minutes`·`min_height`·`max_height`·`kcal` 은 카카오맵 자전거 길찾기 값입니다.
+- `profile` 은 출발→도착 고도(m)를 40칸으로 나눈 값입니다. 카카오맵 그래프를 읽은 값이라 ±5m 쯤 차이가 납니다.
+- `level`·`climb`·`steepest` 는 서버가 `profile` 로 계산합니다. `level`: 최고 고도 80m 이상 `오르막`, 40m 이상 `언덕`, 그 밖 `평지`. `steepest` 는 약 1km 안에서 가장 많이 오르는 곳이며, 뚜렷한 오르막이 없으면 `null` 입니다.
+
+### BikeSpot (쉬어 가기 좋은 곳)
+
+```json
+{
+  "id": "S004", "segment_id": 2, "name": "협재해수욕장", "address": "제주특별자치도 제주시 한림읍",
+  "lat": 33.394, "lng": 126.2397, "kind": "해변", "detour": "길가", "stay_min": 30,
+  "description": "에메랄드빛 얕은 바다와 ...", "rider_tip": "에메랄드빛 바다 앞에서 점심 ...",
+  "image_url": "https://jeju-hanbakwi-bike.vercel.app/images/spots/S004.jpg",
+  "image_credit": "Lcarrion88 · CC BY-SA 4.0", "image_source_url": "https://commons.wikimedia.org/wiki/File:..."
+}
+```
+
+- `kind`: 해변 · 바위·절벽 · 오름·산 · 폭포 · 포구 · 마을길 / `detour`: 길가 · 조금 들어감
+- `image_credit` 은 사진 아래에 반드시 보여 줍니다(위키미디어 공용 공개 라이선스).
+
+### PackingItem (준비물)
+
+```json
+{ "id": 1, "category": "달리면서 먹을 것", "icon": "🍊", "name": "귤 3~4개", "why": "껍질만 까면 ...", "surprise": true }
+```
+
+### GET /bike/summary
+
+```json
+{ "total_km": 234, "checkpoints": 10, "segments": 10,
+  "highest": { "segment_id": 4, "max_height": 165 }, "total_climb": 963,
+  "flat_km": 137, "flat_percent": 59, "riding_minutes": 801 }
+```
+
+### GET /bike/segments/{id}
+
+`Segment` 에 `"spots": [BikeSpot, ...]` 가 더 붙습니다. 없는 번호면 `404`.
+
+### GET /bike/spots
+
+| 인자 | 기본값 | 설명 |
+|---|---|---|
+| `segment` | 없음 | 구간 번호(1~10)로 거르기 |
+| `kind` | 없음 | 분류로 거르기 (예: `해변`) |
+
+응답: `{ "items": [BikeSpot, ...], "total": 20 }`
+
+### GET /bike/packing
+
+| 인자 | 기본값 | 설명 |
+|---|---|---|
+| `surprise` | 없음 | `true` 면 "의외로 놓치기 쉬운 것" 만 |
+
+응답: `{ "items": [PackingItem, ...], "total": 20 }`
 
 ### GET /status
 
