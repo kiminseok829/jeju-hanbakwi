@@ -167,6 +167,13 @@ VS Code 에서는 `Ctrl+Shift+P` → `Tasks: Run Task` 의 "검사: …" 작업�
 - ⏳ 수강생 흐름(포크 → 강사 브랜치 받기) 리허설
 - `main` 을 고치면 브랜치를 다시 만들어야 합니다.
 
+## my-jeju 에 step-2 합치기 · 로컬 Docker DB (2026-12-01)
+
+- ✅ `origin/step-2` 를 `my-jeju` 에 합침. merge 만으로는 step-1 에서 덜어 낸 코드가 돌아오지 않아 `api`·`dev`·`supabase`·`web`·`README.md`·`.vscode` 를 step-2 그대로 가져옴(bike·이 기록은 유지). `dev/docker-compose.yml` 충돌은 step-2 쪽으로 정함
+- ✅ Docker Desktop 으로 로컬 DB(`dev/docker-compose.yml`) 켬: db·rest·gateway 3개 실행, 테이블 3개(spots·favorites·trips), `seed_step2.sql` 로 12건
+- ✅ 서버 `pytest` 5건 통과, 로컬 실행에서 `/health` 200 · `/meta` · `/spots` 12건 · `/spots/1` · 없는 번호 404 · 테마 필터 확인
+- ⏳ 웹(`web/`)은 step-2 상태라 아직 서버가 아닌 임시 데이터(`sample-spots.json`)로 동작 — 서버 연결은 3일차 내용
+
 ## 자전거 일주 안내 페이지 `bike/` (2026-11-30)
 
 `web/` 과 따로 떨어진 학습용 정적 페이지(HTML·CSS·JS)입니다. 서버(`api/`)를 쓰지 않습니다. 화면 배치는 Visit Jeju 첫 화면을 참고했고, 로고·사진·문구는 쓰지 않았습니다.
