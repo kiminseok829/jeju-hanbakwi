@@ -1,7 +1,7 @@
 // plan-core.js 계산 확인:  node --test bike/
 const test = require("node:test");
 const assert = require("node:assert");
-const { splitDays, normalizeAiPlan, tripName } = require("./plan-core.js");
+const { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx } = require("./plan-core.js");
 
 const KM = [21, 21, 35, 30, 14, 28, 22, 29, 9, 25]; // data.js 의 공식 구간 거리 (합 234km)
 
@@ -70,4 +70,30 @@ test("AI 일정 검사: 다른 출발점, 쓸 수 없는 답이면 null", () => 
   assert.deepStrictEqual(plan.map((d) => [d.from, d.to]), [[7, 2], [2, 7]]);
   assert.strictEqual(normalizeAiPlan([], KM, 0, SPOTS), null);
   assert.strictEqual(normalizeAiPlan([{ to: "어디" }], KM, 0, SPOTS), null);
+});
+
+test("루트 창으로 넘기기: 일정 → 끊는 위치 → 주소 → 다시 읽기", () => {
+  const plan = splitDays(KM, 4, 7);
+  const cuts = cutsOf(plan);
+  assert.deepStrictEqual(daysFromCuts(KM, 7, cuts).map((d) => d.to), plan.map((d) => d.to));
+  const url = tripUrl(7, cuts, "2026-12-05");
+  const back = parseTrip(url.split("?")[1], 10);
+  assert.deepStrictEqual(back, { start: 7, cuts, date: "2026-12-05", ok: true });
+  assert.deepStrictEqual(cutsOf(splitDays(KM, 1, 0)), []); // 당일 일주
+});
+
+test("루트 창 주소: 틀린 값이면 ok=false", () => {
+  assert.strictEqual(parseTrip("start=0&cuts=4,2", 10).ok, false);   // 거꾸로
+  assert.strictEqual(parseTrip("start=12&cuts=3", 10).ok, false);    // 없는 인증센터
+  assert.strictEqual(parseTrip("start=0&cuts=3&date=내일", 10).date, "");
+});
+
+test("GPX: 날마다 트랙 하나, 이름의 특수문자는 바꿔 씀", () => {
+  const route = [[[33.5, 126.5], [33.49, 126.45]], [[33.49, 126.45], [33.46, 126.31]], [[33.46, 126.31], [33.5, 126.5]]];
+  const days = daysFromCuts([2, 3, 4], 0, [1]);
+  const gpx = makeGpx(days, route, ["용두암", "A&B", "C"], "제주 <일주>");
+  assert.strictEqual((gpx.match(/<trk>/g) || []).length, 2);
+  assert.strictEqual((gpx.match(/<trkpt /g) || []).length, 2 + 3); // 둘째 날은 겹치는 점 한 번만
+  assert.ok(gpx.includes("A&amp;B") && gpx.includes("제주 &lt;일주&gt;"));
+  assert.ok(gpx.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
 });

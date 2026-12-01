@@ -15,6 +15,14 @@
   --hard: #e2483d;
   --blue: #2f7cf6;         /* AI 답변이 가리키는 곳 강조 */
   --blue-soft: #eaf2ff;
+  /* 나의 일주 루트(trip.html): 날짜별 색 */
+  --day-1: #f47a20;
+  --day-2: #2f7cf6;
+  --day-3: #1d9e75;
+  --day-4: #8e5bd9;
+  --day-5: #e2483d;
+  --day-6: #d4a106;
+  --day-7: #0097a7;
   /* 구간 지도의 경로 색 (경사) */
   --route-up: #e2483d;
   --route-down: #4fc3f7;
@@ -562,3 +570,36 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   100% { background: #fff; box-shadow: 0 0 0 0 transparent; }
 }
 .bubble.summary { font-size: 12px; color: var(--orange-deep); background: var(--orange-soft); padding: 6px 12px; }
+
+/* ── 나의 일주 루트 창 (trip.html) ── */
+.trip-main { padding-top: 96px; padding-bottom: 48px; }
+.trip-sub { margin: 0; color: var(--gray); font-weight: 500; }
+.trip-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; margin-top: 24px; align-items: start; }
+.trip-map svg { display: block; width: 100%; height: auto; border-radius: 20px; }
+.trip-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.trip-days li { border: 1px solid var(--line); border-left: 8px solid var(--c); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; background: #fff; }
+.trip-day-name { font-size: 12px; font-weight: 700; color: var(--c); }
+.trip-days b { font-size: 16px; }
+.trip-day-meta { font-size: 13px; color: var(--gray); }
+.trip-day-tip { font-size: 13px; line-height: 1.5; }
+.trip-note { margin: 14px 0 0; color: var(--orange-deep); font-weight: 500; min-height: 1em; }
+/* 오른쪽 위 저장 */
+.save-menu { position: relative; margin-left: 8px; }
+.save-btn { border: 0; border-radius: var(--pill); padding: 9px 16px; font-weight: 700; background: var(--orange-deep); color: #fff; cursor: pointer; }
+.save-list { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16); padding: 6px; z-index: 30; }
+.save-list[hidden] { display: none; }
+.save-list button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 10px; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.save-list button:hover { background: var(--orange-soft); }
+.save-list small { display: block; font-weight: 400; color: var(--gray); font-size: 12px; margin-top: 2px; }
+@media (max-width: 900px) {
+  .trip-layout { grid-template-columns: 1fr; }
+  .save-menu { margin-left: auto; }
+}
+/* PDF(인쇄): 머리글·바닥글·버튼은 빼고 지도와 일정만 */
+@media print {
+  .trip-page .topbar, .trip-page .footer, .trip-page .plan-back, .trip-page .trip-note { display: none !important; }
+  .trip-main { padding: 0; max-width: none; }
+  .trip-layout { grid-template-columns: 1fr; gap: 12px; }
+  .trip-days li { break-inside: avoid; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>나의 제주 일주 루트 — 제주 자전거 한 바퀴</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="trip-page">
+  <!--
+    일정 만들기 창에서 "이 일정으로 도전!" 을 누르면 오는 창입니다.
+    주소(?start=0&cuts=2,4,7&date=…)로 루트를 받아 제주 전체 지도에 날짜별 색으로 그리고,
+    오른쪽 위 "저장" 에서 이미지(PNG)·PDF·GPX 로 내려받습니다.
+  -->
+  <header class="topbar solid">
+    <a class="logo" href="index.html"><span class="logo-mark">🚲</span> 제주 자전거 한 바퀴</a>
+    <nav class="menu">
+      <a href="index.html#packing">준비물</a>
+      <a href="index.html#profile-section">코스·경사</a>
+      <a href="index.html#stay">숙소</a>
+    </nav>
+    <div class="save-menu" id="save-menu">
+      <button class="save-btn" id="save-btn" type="button" aria-haspopup="true" aria-expanded="false">💾 저장 ▾</button>
+      <div class="save-list" id="save-list" hidden>
+        <button type="button" data-save="png">🖼️ 이미지로 저장 <small>PNG · 휴대전화 사진첩에</small></button>
+        <button type="button" data-save="pdf">📄 PDF로 저장 <small>인쇄 창에서 "PDF로 저장" 선택</small></button>
+        <button type="button" data-save="gpx">🧭 GPX 만들기 <small>자전거 내비·스트라바 등에 넣는 경로</small></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap trip-main">
+    <a class="plan-back" id="trip-back" href="plan.html">← 일정 고치기</a>
+    <p class="banner-small">나의 제주 일주 루트</p>
+    <h1 class="plan-title" id="trip-title"></h1>
+    <p class="trip-sub" id="trip-sub"></p>
+
+    <div class="trip-layout" id="trip-layout">
+      <div class="trip-map" id="trip-map"></div>
+      <ol class="trip-days" id="trip-days"></ol>
+    </div>
+    <p class="trip-note" id="trip-note" role="status"></p>
+  </main>
+
+  <footer class="footer">
+    <p><b>제주 자전거 한 바퀴</b> · 학습용 화면 구성 예시</p>
+    <p class="muted">지도 © OpenStreetMap 기여자. 거리는 공식 코스 안내 기준이에요. 출발 전 실제 길과 날씨를 확인하세요.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="route.js"></script>
+  <script src="map.js"></script>
+  <script src="plan-core.js"></script>
+  <script src="trip.js"></script>
+</body>
+</html>

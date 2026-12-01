@@ -81,7 +81,51 @@ function normalizeAiPlan(aiDays, segKms, start, spots) {
   });
 }
 
+// ── 전체 루트 창(trip.html)으로 넘기기 ─────────────────
+// 날짜별 일정 → 끊는 위치 [2, 4, 7] (출발점에서 몇 구간 뒤에서 쉬는지)
+const cutsOf = (plan) => plan.slice(0, -1).map((_, k) => plan.slice(0, k + 1).reduce((a, d) => a + d.segs.length, 0));
+
+// 주소 만들기: trip.html?start=0&cuts=2,4,7&date=2026-12-05
+function tripUrl(start, cuts, date) {
+  const q = new URLSearchParams({ start: String(start), cuts: cuts.join(",") });
+  if (date) q.set("date", date);
+  return `trip.html?${q}`;
+}
+
+// 주소 읽기: 틀린 값은 버리고 쓸 수 있는 것만. 끊는 위치가 없으면 당일 일주(빈 배열).
+function parseTrip(search, n) {
+  const q = new URLSearchParams(search);
+  const start = Number(q.get("start"));
+  const cuts = (q.get("cuts") || "").split(",").filter(Boolean).map(Number);
+  const okStart = Number.isInteger(start) && start >= 0 && start < n;
+  const okCuts = cuts.every((c, k) => Number.isInteger(c) && c >= 1 && c < n && (k === 0 || c > cuts[k - 1]));
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(q.get("date") || "") ? q.get("date") : "";
+  return { start: okStart ? start : 0, cuts: okCuts ? cuts : [], date, ok: okStart && okCuts && q.has("cuts") };
+}
+
+// ── GPX 만들기 (자전거 내비·앱에 넣는 경로 파일) ──────────
+// days: daysFromCuts 결과, route: 구간별 [[위도, 경도], …], names: 인증센터 이름들
+const xmlEsc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+function makeGpx(days, route, names, title) {
+  const pt = (tag, [lat, lng], inner = "") => `<${tag} lat="${lat.toFixed(5)}" lon="${lng.toFixed(5)}">${inner}</${tag}>`;
+  const trks = days.map((d) => {
+    const pts = d.segs.flatMap((i, k) => (k === 0 ? route[i] : route[i].slice(1))); // 구간 사이 겹치는 점은 한 번만
+    const lines = pts.map((p) => `    ${pt("trkpt", p)}`);
+    return [`  <trk><name>${xmlEsc(`${d.day}일차 ${names[d.from]} → ${names[d.to]} (${d.km}km)`)}</name><trkseg>`, ...lines, "  </trkseg></trk>"].join("\n");
+  });
+  const wpts = days.map((d) => `  ${pt("wpt", route[d.segs[0]][0], `<name>${xmlEsc(`${d.day}일차 출발 · ${names[d.from]}`)}</name>`)}`);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="제주 자전거 한 바퀴" xmlns="http://www.topografix.com/GPX/1/1">',
+    `  <metadata><name>${xmlEsc(title)}</name></metadata>`,
+    ...wpts,
+    ...trks,
+    "</gpx>",
+    "",
+  ].join("\n");
+}
+
 // "3박 4일" 처럼 부르는 이름 (하루면 "당일 일주")
 const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${days}일`);
 
-if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName };
+if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx };

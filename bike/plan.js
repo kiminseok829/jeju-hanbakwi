@@ -36,7 +36,7 @@ function renderOptions() {
   const other = !DAY_OPTIONS.includes(state.days);
   $("opt-days").innerHTML = DAY_OPTIONS.map((d) =>
     `<button type="button" class="chip ${d === state.days ? "on" : ""}" data-d="${d}">${tripName(d)}</button>`).join("") +
-    `<button type="button" class="chip ${other ? "on" : ""}" data-d="other">기타${other ? ` · ${tripName(state.days)}` : ""}</button>`;
+    `<button type="button" class="chip ${other ? "on" : ""}" data-d="other">기타</button>`;
   $("opt-days").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     if (state.busy) return;
     if (b.dataset.d === "other") return pickOther();
@@ -202,10 +202,15 @@ $("chat-form").addEventListener("submit", (e) => {
   $("chat-input").value = "";
   askAi(text);
 });
-// 마무리: 지금 일정으로 확정합니다. (저장·공유 같은 다음 단계는 여기에 붙일 예정)
+// 마무리: "이 일정으로 도전!" → 전체 루트 창(trip.html)으로 넘어갑니다.
+// 출발·끊는 곳·날짜는 주소에 담아(공유해도 같은 루트가 보이게), 한마디는 길어서 이 브라우저 안(sessionStorage)에만 넘깁니다.
 $("plan-go").addEventListener("click", () => {
   if (state.busy) return;
-  $("plan-note").textContent = `✅ ${tripName(state.days)} 일정을 확정했어요. 즐거운 라이딩 되세요!`;
+  const cuts = cutsOf(state.plan);
+  try {
+    sessionStorage.setItem("bike-trip-tips", JSON.stringify({ start: state.start, cuts, tips: state.plan.map((d) => d.tip) }));
+  } catch { /* 저장이 막힌 브라우저면 한마디 없이 넘어감 */ }
+  location.href = tripUrl(state.start, cuts, state.date);
 });
 
 addBubble("ai", `안녕하세요! ${tripName(state.days)} 일정을 짜 볼게요. 다 짜면 "둘째 날 짧게", "하루 더" 처럼 말해서 고칠 수 있어요.`);
