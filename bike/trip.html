@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>나의 제주 일주 루트 — 제주 자전거 한 바퀴</title>
+  <title>제주환상자전거길 — 제주 자전거 한 바퀴</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <!-- 이 창을 인쇄(PDF)하면 A4 가로, 여백 없이 -->
+  <style>@page { size: A4 landscape; margin: 0; }</style>
 </head>
 <body class="trip-page">
   <!--
     일정 만들기 창에서 "이 일정으로 도전!" 을 누르면 오는 창입니다.
-    주소(?start=0&cuts=2,4,7&date=…)로 루트를 받아 제주 전체 지도에 날짜별 색으로 그리고,
-    오른쪽 위 "저장" 에서 이미지(PNG)·PDF·GPX 로 내려받습니다.
+    주소(?start=0&cuts=2,4,7&date=…)로 루트를 받아 A4 가로 한 장(왼쪽 지도, 오른쪽 날짜별 상자)으로 그리고,
+    오른쪽 위 "저장" 에서 그 한 장을 이미지(PNG)·PDF 로, 경로는 GPX 로 내려받습니다.
   -->
   <header class="topbar solid">
     <a class="logo" href="index.html"><span class="logo-mark">🚲</span> 제주 자전거 한 바퀴</a>
@@ -34,14 +36,12 @@
 
   <main class="wrap trip-main">
     <a class="plan-back" id="trip-back" href="plan.html">← 일정 고치기</a>
-    <p class="banner-small">나의 제주 일주 루트</p>
-    <h1 class="plan-title" id="trip-title"></h1>
-    <p class="trip-sub" id="trip-sub"></p>
-
-    <div class="trip-layout" id="trip-layout">
-      <div class="trip-map" id="trip-map"></div>
-      <ol class="trip-days" id="trip-days"></ol>
-    </div>
+    <!-- 제목은 한 장 안(지도 왼쪽 위)에 작게 있어서, 화면 제목은 읽어 주는 프로그램용으로만 둡니다 -->
+    <h1 class="sr-only" id="trip-title"></h1>
+    <!-- A4 가로 한 장: 왼쪽 지도, 오른쪽 날짜별 상자. 이미지·PDF 저장도 이 한 장 그대로 -->
+    <div class="trip-sheet" id="trip-sheet"></div>
+    <!-- 좁은 화면에서만 보이는 큰 글씨 상자 -->
+    <ol class="trip-days" id="trip-days"></ol>
     <p class="trip-note" id="trip-note" role="status"></p>
   </main>
 

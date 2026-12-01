@@ -1,7 +1,7 @@
 // plan-core.js 계산 확인:  node --test bike/
 const test = require("node:test");
 const assert = require("node:assert");
-const { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx } = require("./plan-core.js");
+const { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth } = require("./plan-core.js");
 
 const KM = [21, 21, 35, 30, 14, 28, 22, 29, 9, 25]; // data.js 의 공식 구간 거리 (합 234km)
 
@@ -96,4 +96,14 @@ test("GPX: 날마다 트랙 하나, 이름의 특수문자는 바꿔 씀", () =>
   assert.strictEqual((gpx.match(/<trkpt /g) || []).length, 2 + 3); // 둘째 날은 겹치는 점 한 번만
   assert.ok(gpx.includes("A&amp;B") && gpx.includes("제주 &lt;일주&gt;"));
   assert.ok(gpx.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+});
+
+test("줄바꿈: 폭 안에서 단어 단위로 나누고, 줄이 넘치면 말줄임", () => {
+  assert.strictEqual(textWidth("가나", 20), 40);
+  assert.strictEqual(Math.round(textWidth("ab", 10) * 10) / 10, 11.6);
+  assert.deepStrictEqual(wrapText("송악산 오르막은 오전에", 160, 20, 3), ["송악산 오르막은", "오전에"]);
+  const cut = wrapText("하나 둘 셋 넷 다섯 여섯 일곱", 60, 20, 2);
+  assert.strictEqual(cut.length, 2);
+  assert.ok(cut[1].endsWith("…"));
+  assert.deepStrictEqual(wrapText("", 100, 20, 2), []);
 });

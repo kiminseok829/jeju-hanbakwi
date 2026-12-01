@@ -1,4 +1,4 @@
-// 나의 제주 일주 루트 창 — 제주 전체 지도에 날짜별 색으로 구간을 그리고, 이미지·PDF·GPX 로 저장합니다.
+// 제주환상자전거길 루트 창 — A4 가로 한 장(왼쪽 지도, 오른쪽 날짜별 상자)을 그리고, 같은 한 장을 이미지·PDF 로 저장합니다.
 // 루트는 주소(?start=0&cuts=2,4,7&date=…)에서 읽고(plan-core.js 의 parseTrip), 한마디는 일정 만들기 창이 남긴 것을 씁니다.
 
 const $ = (id) => document.getElementById(id);
@@ -6,10 +6,13 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 const N = CHECKPOINTS.length;
 const NAMES = CHECKPOINTS.map((c) => c.name);
+const KM = SEGMENTS.map((s) => s.km);
 const trip = parseTrip(location.search, N);
 // 주소가 틀렸거나 없으면 2박 3일 예시 루트를 보여 줍니다.
-const days = trip.ok ? daysFromCuts(SEGMENTS.map((s) => s.km), trip.start, trip.cuts) : splitDays(SEGMENTS.map((s) => s.km), 3, trip.start);
-const TITLE = `나의 제주 일주 · ${tripName(days.length)}`;
+const days = trip.ok ? daysFromCuts(KM, trip.start, trip.cuts) : splitDays(KM, 3, trip.start);
+const BRAND = "제주환상자전거길";                       // 제목: 제주 자전거길을 알릴 때 쓰는 이름
+const TITLE = `${BRAND} · ${tripName(days.length)}`;
+const TOTAL_KM = Math.round(days.reduce((a, d) => a + d.km, 0));
 
 // 날짜별 색: style.css 의 --day-1 ~ --day-7 (색은 한곳에서 정함). 이미지로 저장할 때도 써야 해서 실제 색 값으로 읽어 둡니다.
 const css = getComputedStyle(document.documentElement);
@@ -27,14 +30,17 @@ const tips = (() => {
 
 const levelOfH = (h) => (h >= 80 ? "오르막" : h >= 40 ? "언덕" : "평지");
 const maxHOf = (d) => Math.max(...d.segs.map((i) => SEGMENTS[i].maxH));
-function dayLabel(n) {
-  if (!trip.date) return `${n + 1}일차`;
+function dateOf(n) {
+  if (!trip.date) return null;
   const d = new Date(`${trip.date}T00:00:00`);
   d.setDate(d.getDate() + n);
-  return `${n + 1}일차 · ${d.getMonth() + 1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]})`;
+  return `${d.getMonth() + 1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]})`;
 }
+const dayLabel = (n) => (dateOf(n) ? `${n + 1}일차 · ${dateOf(n)}` : `${n + 1}일차`);
+const subLine = () => [tripName(days.length), `${TOTAL_KM}km`, `${NAMES[trip.start]} 출발`,
+  trip.date ? (days.length > 1 ? `${dateOf(0)} ~ ${dateOf(days.length - 1)}` : dateOf(0)) : ""].filter(Boolean).join(" · ");
 
-// ── 지도 (SVG 글자로 만들어 화면에도, 이미지 저장에도 씁니다) ──
+// ── 섬 지도 (600 × MAP_H 그림, 한 장 안에 끼워 넣음) ─────────
 const PROJ = makeProjection(ROUTE.flat());
 const XY = ROUTE.map((seg) => seg.map(PROJ.toXY));
 const ISLAND = XY.flatMap((s) => s.slice(0, -1));
@@ -43,9 +49,11 @@ const CENTER = [ISLAND.reduce((a, p) => a + p[0], 0) / ISLAND.length, ISLAND.red
 const ptsAttr = (list) => list.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 const dayPoints = (d) => d.segs.flatMap((i, k) => (k === 0 ? XY[i] : XY[i].slice(1)));
 const FONT = "'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+const halo = 'stroke="#fff" stroke-width="4" paint-order="stroke"';
 
-function mapSvg() {
+function islandSvg() {
   let routes = "", labels = "", stops = "";
+  const clampX = (x) => Math.min(MAP_W - 44, Math.max(44, x)); // 이름이 지도 밖으로 잘리지 않게
   days.forEach((d, n) => {
     const pts = dayPoints(d);
     routes += `<polyline points="${ptsAttr(pts)}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>` +
@@ -53,38 +61,77 @@ function mapSvg() {
     // 날짜 이름표: 그날 길의 가운데에서 섬 바깥쪽으로 조금 띄움
     const [mx, my] = pts[Math.floor(pts.length / 2)];
     const dx = mx - CENTER[0], dy = my - CENTER[1], len = Math.hypot(dx, dy) || 1;
-    const lx = Math.min(MAP_W - 50, Math.max(50, mx + (dx / len) * 34)), ly = Math.min(MAP_H - 14, Math.max(14, my + (dy / len) * 30));
-    const text = `${n + 1}일차 ${d.km}km`;
+    const lx = Math.min(MAP_W - 46, Math.max(46, mx + (dx / len) * 34)), ly = Math.min(MAP_H - 14, Math.max(14, my + (dy / len) * 30));
     labels += `<rect x="${(lx - 44).toFixed(1)}" y="${(ly - 12).toFixed(1)}" width="88" height="24" rx="12" fill="${colorOf(n)}"/>` +
-      `<text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="${FONT}">${text}</text>`;
+      `<text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="${FONT}">${n + 1}일차 ${d.km}km</text>`;
   });
   // 묵는 곳(날이 끝나는 인증센터)과 출발·도착
-  const clampX = (x) => Math.min(MAP_W - 44, Math.max(44, x)); // 이름이 지도 밖으로 잘리지 않게
   days.slice(0, -1).forEach((d, n) => {
     const [x, y] = XY[d.to][0];
     stops += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#fff" stroke="${colorOf(n)}" stroke-width="4"/>` +
       `<text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#222" font-family="${FONT}">${n + 1}</text>` +
-      `<text x="${clampX(x).toFixed(1)}" y="${(y - 15).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#333" stroke="#fff" stroke-width="4" paint-order="stroke" font-family="${FONT}">${esc(NAMES[d.to])}</text>`;
+      `<text x="${clampX(x).toFixed(1)}" y="${(y - 15).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#333" ${halo} font-family="${FONT}">${esc(NAMES[d.to])}</text>`;
   });
   const [sx, sy] = XY[trip.start][0];
   stops += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="11" fill="#222" stroke="#fff" stroke-width="3"/>` +
     `<text x="${sx.toFixed(1)}" y="${(sy + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="#fff" font-family="${FONT}">🏁</text>` +
-    `<text x="${clampX(sx).toFixed(1)}" y="${(sy - 16).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#222" stroke="#fff" stroke-width="4" paint-order="stroke" font-family="${FONT}">출발·도착 ${esc(NAMES[trip.start])}</text>`;
+    `<text x="${clampX(sx).toFixed(1)}" y="${(sy - 16).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#222" ${halo} font-family="${FONT}">출발·도착 ${esc(NAMES[trip.start])}</text>`;
+  return `<polygon points="${ptsAttr(ISLAND)}" fill="#f6f3ea" stroke="#d9d3c2" stroke-width="2"/>${routes}${labels}${stops}`;
+}
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="${esc(TITLE)} 지도">
-    <rect width="${MAP_W}" height="${MAP_H}" fill="#d7eaf7"/>
-    <polygon points="${ptsAttr(ISLAND)}" fill="#f6f3ea" stroke="#d9d3c2" stroke-width="2"/>
-    ${routes}${labels}${stops}
-    <text x="${MAP_W - 8}" y="${MAP_H - 8}" text-anchor="end" font-size="10" fill="#7a8794" font-family="${FONT}">지도 © OpenStreetMap 기여자</text>
+// ── A4 가로 한 장 (화면·이미지·PDF 가 모두 이것을 씀) ─────────
+// 297 × 210mm 비율을 1754 × 1240 칸(150dpi)으로 그립니다. 왼쪽은 지도, 오른쪽은 날짜별 상자.
+const SHEET = { w: 1754, h: 1240, pad: 36, gap: 32, side: 470 };
+
+function sheetSvg() {
+  const { w, h, pad, gap, side } = SHEET;
+  const mapX = pad, mapY = pad, mapW = w - pad * 2 - gap - side, mapH = h - pad * 2;
+
+  // 왼쪽: 바다 바탕 위에 섬을 꽉 차게, 왼쪽 위에 작은 제목
+  const s = Math.min((mapW - 80) / MAP_W, (mapH - 220) / MAP_H);
+  const iw = MAP_W * s, ih = MAP_H * s;
+  const ix = mapX + (mapW - iw) / 2, iy = mapY + 150 + (mapH - 150 - ih) / 2;
+  const left = `
+    <rect x="${mapX}" y="${mapY}" width="${mapW}" height="${mapH}" rx="28" fill="#d7eaf7"/>
+    <g transform="translate(${ix.toFixed(1)} ${iy.toFixed(1)}) scale(${s.toFixed(4)})">${islandSvg()}</g>
+    <circle cx="${mapX + 62}" cy="${mapY + 64}" r="24" fill="#f47a20"/>
+    <text x="${mapX + 62}" y="${mapY + 73}" text-anchor="middle" font-size="24" font-family="${FONT}">🚲</text>
+    <text x="${mapX + 100}" y="${mapY + 64}" font-size="34" font-weight="900" fill="#1d2a36" font-family="${FONT}">${BRAND}</text>
+    <text x="${mapX + 100}" y="${mapY + 98}" font-size="21" font-weight="500" fill="#4a5a68" font-family="${FONT}">${esc(subLine())}</text>
+    <text x="${mapX + mapW - 24}" y="${mapY + mapH - 22}" text-anchor="end" font-size="16" fill="#6f7f8d" font-family="${FONT}">지도 © OpenStreetMap 기여자 · 거리는 공식 코스 안내 기준</text>`;
+
+  // 오른쪽: 날짜별 상자. 날이 많으면 상자를 낮추고, 한마디 줄 수를 줄입니다.
+  const sx = w - pad - side, boxGap = 16, n = days.length;
+  const boxH = Math.min(250, (mapH - boxGap * (n - 1)) / n);
+  const innerW = side - 52;
+  const tipLines = Math.max(0, Math.floor((boxH - 128) / 27));
+  const right = days.map((d, k) => {
+    const y = mapY + k * (boxH + boxGap);
+    const route = `${NAMES[d.from]} → ${NAMES[d.to]}`;
+    const routeSize = textWidth(route, 27) <= innerW ? 27 : textWidth(route, 23) <= innerW ? 23 : 20;
+    const maxH = maxHOf(d);
+    const lines = tips[k] && tipLines ? wrapText(`💬 ${tips[k]}`, innerW, 19, tipLines) : [];
+    return `
+      <rect x="${sx}" y="${y.toFixed(1)}" width="${side}" height="${boxH.toFixed(1)}" rx="20" fill="#fff" stroke="#e1e5ea" stroke-width="2"/>
+      <rect x="${sx}" y="${y.toFixed(1)}" width="12" height="${boxH.toFixed(1)}" rx="6" fill="${colorOf(k)}"/>
+      <text x="${sx + 32}" y="${(y + 38).toFixed(1)}" font-size="19" font-weight="700" fill="${colorOf(k)}" font-family="${FONT}">${esc(dayLabel(k))}</text>
+      <text x="${sx + 32}" y="${(y + 76).toFixed(1)}" font-size="${routeSize}" font-weight="800" fill="#1d2a36" font-family="${FONT}">${esc(route)}</text>
+      <text x="${sx + 32}" y="${(y + 108).toFixed(1)}" font-size="19" fill="#6b7680" font-family="${FONT}">${d.km}km · 최고 ${maxH}m · ${levelOfH(maxH)}</text>
+      ${lines.map((t, j) => `<text x="${sx + 32}" y="${(y + 142 + j * 27).toFixed(1)}" font-size="19" fill="#2f3a44" font-family="${FONT}">${esc(t)}</text>`).join("")}`;
+  }).join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(TITLE)} 루트">
+    <rect width="${w}" height="${h}" fill="#ffffff"/>${left}${right}
   </svg>`;
 }
 
 // ── 화면 그리기 ───────────────────────────────────────
 function render() {
+  document.title = `${TITLE} — 제주 자전거 한 바퀴`;
   $("trip-title").textContent = TITLE;
-  $("trip-sub").textContent = `총 ${Math.round(days.reduce((a, d) => a + d.km, 0))}km · ${NAMES[trip.start]} 출발${trip.date ? ` · ${trip.date} 출발` : ""}`;
   $("trip-back").href = `plan.html?days=${days.length}`;
-  $("trip-map").innerHTML = mapSvg();
+  $("trip-sheet").innerHTML = sheetSvg();
+  // 휴대전화처럼 좁은 화면에서는 한 장이 작아 글이 안 보이므로, 아래에 날짜별 상자를 한 번 더 크게 보여 줍니다.
   $("trip-days").innerHTML = days.map((d, n) => {
     const maxH = maxHOf(d);
     return `
@@ -95,11 +142,11 @@ function render() {
         ${tips[n] ? `<span class="trip-day-tip">💬 ${esc(tips[n])}</span>` : ""}
       </li>`;
   }).join("");
-  if (!trip.ok) $("trip-note").textContent = "일정 정보가 없어 2박 3일 예시 루트를 보여 줘요. '일정 고치기' 에서 내 일정을 만들어 주세요.";
+  if (!trip.ok) note("일정 정보가 없어 2박 3일 예시 루트를 보여 줘요. '일정 고치기' 에서 내 일정을 만들어 주세요.");
 }
 
-// ── 저장 ─────────────────────────────────────────────
-const fileBase = `제주일주_${tripName(days.length).replace(/\s/g, "")}`;
+// ── 저장: 이미지·PDF 는 화면에 보이는 한 장 그대로 ─────────
+const fileBase = `${BRAND}_${tripName(days.length).replace(/\s/g, "")}`;
 function download(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -110,49 +157,33 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// 이미지: 제목 + 지도 + 날짜별 목록을 한 장(SVG)으로 만들고 → 캔버스에 그려 → PNG
-function posterSvg() {
-  const W = 1200, pad = 60, mapW = W - pad * 2, mapH = Math.round(MAP_H * (mapW / MAP_W));
-  const top = 150, listTop = top + mapH + 40, rowH = 74;
-  const H = listTop + days.length * rowH + 60;
-  const rows = days.map((d, n) => {
-    const y = listTop + n * rowH;
-    const tip = tips[n] ? esc(tips[n].length > 60 ? `${tips[n].slice(0, 59)}…` : tips[n]) : "";
-    return `<rect x="${pad}" y="${y}" width="10" height="${rowH - 16}" rx="5" fill="${colorOf(n)}"/>
-      <text x="${pad + 26}" y="${y + 22}" font-size="22" font-weight="700" fill="#222" font-family="${FONT}">${esc(dayLabel(n))}  ${esc(NAMES[d.from])} → ${esc(NAMES[d.to])}  ·  ${d.km}km · 최고 ${maxHOf(d)}m</text>
-      ${tip ? `<text x="${pad + 26}" y="${y + 50}" font-size="18" fill="#555" font-family="${FONT}">💬 ${tip}</text>` : ""}`;
-  }).join("");
-  const inner = mapSvg().replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-    <rect width="${W}" height="${H}" fill="#ffffff"/>
-    <text x="${pad}" y="78" font-size="44" font-weight="900" fill="#222" font-family="${FONT}">🚲 ${esc(TITLE)}</text>
-    <text x="${pad}" y="118" font-size="22" fill="#666" font-family="${FONT}">${esc($("trip-sub").textContent)}</text>
-    <svg x="${pad}" y="${top}" width="${mapW}" height="${mapH}" viewBox="0 0 ${MAP_W} ${MAP_H}">${inner}</svg>
-    ${rows}
-  </svg>`;
+// 이미지: 한 장(SVG) → 캔버스 → PNG (A4 가로 1754 × 1240)
+function sheetPng() {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = SHEET.w;
+      canvas.height = SHEET.h;
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob"))), "image/png");
+    };
+    img.onerror = () => reject(new Error("image"));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg())}`;
+  });
+}
+async function savePng() {
+  try {
+    download(await sheetPng(), `${fileBase}.png`);
+    note("🖼️ 이미지를 저장했어요. (A4 가로)");
+  } catch {
+    note("이미지를 만들지 못했어요. 다른 브라우저로 다시 시도해 주세요.");
+  }
 }
 
-function savePng() {
-  const svg = posterSvg();
-  const img = new Image();
-  img.onload = () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width;
-    canvas.height = img.height;
-    canvas.getContext("2d").drawImage(img, 0, 0);
-    canvas.toBlob((blob) => {
-      if (!blob) return note("이미지를 만들지 못했어요. 다른 브라우저로 다시 시도해 주세요.");
-      download(blob, `${fileBase}.png`);
-      note("🖼️ 이미지를 저장했어요.");
-    }, "image/png");
-  };
-  img.onerror = () => note("이미지를 만들지 못했어요. 다른 브라우저로 다시 시도해 주세요.");
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-// PDF: 브라우저 인쇄 창에서 "PDF로 저장" 을 고르면 됩니다. (따로 라이브러리를 쓰지 않으려고) 인쇄용 모양은 style.css 의 @media print
+// PDF: 인쇄 창에서 "PDF로 저장" 을 고르면 됩니다. 인쇄할 때는 한 장만 A4 가로로 (style.css 의 @media print, @page)
 function savePdf() {
-  note('📄 인쇄 창에서 대상(프린터)을 "PDF로 저장" 으로 고르세요.');
+  note('📄 인쇄 창에서 대상(프린터)을 "PDF로 저장" 으로 고르세요. 용지는 A4 가로로 맞춰 둘게요.');
   setTimeout(() => window.print(), 300);
 }
 

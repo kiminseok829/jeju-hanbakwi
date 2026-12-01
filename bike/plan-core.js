@@ -125,7 +125,29 @@ function makeGpx(days, route, names, title) {
   ].join("\n");
 }
 
+// ── 그림(SVG) 글자 줄바꿈 ─────────────────────────────
+// SVG 글자는 저절로 줄이 바뀌지 않아서, 글자 폭을 어림해 maxWidth 안에서 줄을 나눕니다.
+// 한글·그림 글자는 글자 크기만큼, 영문·숫자·기호는 그 절반 조금 넘게 차지한다고 봅니다.
+const charWidth = (ch, size) => (ch.codePointAt(0) >= 0x1100 ? size : size * 0.58);
+const textWidth = (text, size) => [...String(text)].reduce((a, ch) => a + charWidth(ch, size), 0);
+function wrapText(text, maxWidth, size, maxLines) {
+  const lines = [];
+  let line = "";
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    const next = line ? `${line} ${word}` : word;
+    if (textWidth(next, size) <= maxWidth || !line) line = next;
+    else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last.length > 1 && textWidth(`${last}…`, size) > maxWidth) last = last.slice(0, -1);
+  kept[maxLines - 1] = `${last}…`; // 넘치는 줄은 말줄임
+  return kept;
+}
+
 // "3박 4일" 처럼 부르는 이름 (하루면 "당일 일주")
 const tripName = (days) => (days === 1 ? "당일 일주" : `${days - 1}박 ${days}일`);
 
-if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx };
+if (typeof module !== "undefined") module.exports = { splitDays, daysFromCuts, normalizeAiPlan, tripName, cutsOf, tripUrl, parseTrip, makeGpx, wrapText, textWidth };
