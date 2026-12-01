@@ -1,18 +1,18 @@
-# 인증센터 사진 출처
+# "인증센터 근처에서 묵기" 카드 사진 출처
 
-"인증센터 근처에서 묵기" 카드의 사진입니다. 공공데이터포털과 공공누리에서는 제주 환상자전거길 인증센터 사진을 찾지 못해(2026-12-01 검색),
-[위키미디어 공용](https://commons.wikimedia.org)에서 찾았습니다. 아래 9장은 모두 **CC0**(조건 없이 자유롭게 쓸 수 있음)이며, 가로 960px 로 줄인 것입니다.
+인증센터 부스 사진 대신, 그 인증센터 근처의 관광지 사진을 씁니다.
+공공데이터포털의 "한국관광공사_국문 관광정보 서비스_GW"(TourAPI)에서 받은 **공공누리 제1유형**(출처표시) 사진입니다.
+출처(한국관광공사)를 밝히면 자유롭게 쓸 수 있고, 화면의 사진 아래에 함께 보여 줍니다. 파일 이름의 숫자는 TourAPI 의 contentid 입니다.
 
-| 파일 | 인증센터 | 저작자 | 라이선스 | 원본 |
+| 파일 | 인증센터 | 사진 속 장소 | 출처 | 라이선스 |
 |---|---|---|---|---|
-| `cp02.jpg` | 다락쉼터 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Darak_Shelter_Certification_Center.jpg) |
-| `cp03.jpg` | 해거름마을공원 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Haegeoreum_Park_Certification_Center.jpg) |
-| `cp04.jpg` | 송악산 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Songaksan_Certification_Center.jpg) |
-| `cp05.jpg` | 법환바당 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Beophwan_Badang_Certification_Center.jpg) |
-| `cp06.jpg` | 쇠소깍 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Soesokkak_Certification_Center.jpg) |
-| `cp07.jpg` | 표선해변 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Pyoseon_Beach_Certification_Center.jpg) |
-| `cp08.jpg` | 성산일출봉 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Seongsan_Ilchulbong_Certification_Center.jpg) |
-| `cp09.jpg` | 김녕성세기해변 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Gimnyeong_Seongsegi_Beach_Certification_Center.jpg) |
-| `cp10.jpg` | 함덕서우봉해변 | Kstevens97 | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Hamdeok_Seoubong_Beach_Certification_Center.jpg) |
+| `T228853.jpg` | 용두암 | 용두암 | 한국관광공사 | 공공누리 제1유형 |
+| `T2791501.jpg` | 다락쉼터 | 애월해안도로 | 한국관광공사 | 공공누리 제1유형 |
+| `T127490.jpg` | 해거름마을공원 | 협재해수욕장 | 한국관광공사 | 공공누리 제1유형 |
+| `T3013283.jpg` | 송악산 | 송악산둘레길 | 한국관광공사 | 공공누리 제1유형 |
+| `T127048.jpg` | 법환바당 | 문섬·섶섬·범섬·새섬 | 한국관광공사 | 공공누리 제1유형 |
+| `T129617.jpg` | 쇠소깍 | 쇠소깍 | 한국관광공사 | 공공누리 제1유형 |
+| `T126435.jpg` | 성산일출봉 | 성산일출봉 [유네스코 세계자연유산] | 한국관광공사 | 공공누리 제1유형 |
+| `T129400.jpg` | 김녕성세기해변 | 김녕해수욕장 | 한국관광공사 | 공공누리 제1유형 |
 
-- **용두암**은 인증센터 사진을 찾지 못해, 쉬어 가기 좋은 곳의 용두암 바위 사진(`../spots/S032.jpg`, Bohao Zhao · CC BY 3.0)을 쓰고 화면에 "인증센터가 아닌 용두암 바위 사진" 이라고 적었습니다.
+표선해변·함덕서우봉해변은 TourAPI 에 1유형 사진이 없어, 쉼터와 같은 위키미디어 공용 사진(`../spots/S048.jpg`, `../spots/S021.jpg`)을 씁니다. 출처는 `../spots/CREDITS.md`.

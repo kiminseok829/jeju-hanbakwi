@@ -27,3 +27,52 @@
 | `S063.jpg` | 세화해변 카페거리 | Bohyunlee | CC BY-SA 4.0 | [보기](https://commons.wikimedia.org/wiki/File:%EC%84%B8%ED%99%94%ED%95%B4%EC%88%98%EC%9A%95%EC%9E%A52.JPG) |
 | `S022.jpg` | 월정리해변 | Sgroey | CC BY-SA 4.0 | [보기](https://commons.wikimedia.org/wiki/File:Jeju_woljeongri_beach_2.jpg) |
 | `S021.jpg` | 함덕해수욕장 | Hong Da Hyeon | CC0 | [보기](https://commons.wikimedia.org/wiki/File:Hamdeok_Beach.jpg) |
+
+
+## 한국관광공사 TourAPI 사진 (2026-12-01 추가)
+
+공공데이터포털의 "한국관광공사_국문 관광정보 서비스_GW"(TourAPI)에서 받은 대표 사진입니다.
+**공공누리 제1유형**(출처표시) 사진만 골랐습니다. 출처(한국관광공사)를 밝히면 상업적 이용과 변경도 자유롭습니다. 화면의 사진 아래에 "사진: 한국관광공사 · 공공누리 제1유형" 을 함께 보여 줍니다.
+파일 이름의 숫자는 TourAPI 의 contentid 입니다.
+
+| 파일 | 장소 | 출처 | 라이선스 | 원본 |
+|---|---|---|---|---|
+| `T2714306.jpg` | 제주 무지개해안도로 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2714306 |
+| `T2740135.jpg` | 알작지 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2740135 |
+| `T2779527.jpg` | 구엄리 돌염전 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2779527 |
+| `T2930935.jpg` | 한담해안산책로 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2930935 |
+| `T4056853.jpg` | 애월전당포 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 4056853 |
+| `T591866.jpg` | 금능해수욕장 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 591866 |
+| `T126455.jpg` | 한림공원 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 126455 |
+| `T1898906.jpg` | 엉알해안 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 1898906 |
+| `T2792595.jpg` | 자구내포구 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2792595 |
+| `T2778890.jpg` | 노을해안로 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2778890 |
+| `T4071126.jpg` | 핀스 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 4071126 |
+| `T2844044.jpg` | 카페텐저린 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2844044 |
+| `T2789609.jpg` | 대평포구 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2789609 |
+| `T2740047.jpg` | 논짓물 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2740047 |
+| `T2738728.jpg` | 법환포구 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2738728 |
+| `T127283.jpg` | 이중섭 거주지 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 127283 |
+| `T879234.jpg` | 새연교 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 879234 |
+| `T126438.jpg` | 천지연폭포 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 126438 |
+| `T128795.jpg` | 남원 큰엉해안 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 128795 |
+| `T2709579.jpg` | 위미동백나무군락 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2709579 |
+| `T2781386.jpg` | 세천포구 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2781386 |
+| `T130474.jpg` | 제주민속촌 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 130474 |
+| `T2385005.jpg` | 카페코지 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2385005 |
+| `T3553653.jpg` | 온평리 포구 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 3553653 |
+| `T4058180.jpg` | 우뭇개해안 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 4058180 |
+| `T3553902.jpg` | 신산환해장성 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 3553902 |
+| `T2602741.jpg` | 종달리 해안도로 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2602741 |
+| `T660972.jpg` | 하도리 철새도래지 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 660972 |
+| `T130857.jpg` | 제주해녀박물관 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 130857 |
+| `T2863615.jpg` | 김녕 청굴물 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2863615 |
+| `T3097814.jpg` | 세기알해변 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 3097814 |
+| `T2792568.jpg` | 조천함덕해안도로 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2792568 |
+| `T2858656.jpg` | 창꼼 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2858656 |
+| `T2652545.jpg` | 닭머르해안길 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2652545 |
+| `T126463.jpg` | 연북정 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 126463 |
+| `T2765248.jpg` | 삼양해안도로 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 2765248 |
+| `T1069144.jpg` | 사라봉 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 1069144 |
+| `T127745.jpg` | 용연 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 127745 |
+| `T4073374.jpg` | 음파 | 한국관광공사 | 공공누리 제1유형 | TourAPI contentid 4073374 |

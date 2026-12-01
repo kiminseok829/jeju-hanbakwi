@@ -523,10 +523,10 @@ function renderStays() {
   $("stay-list").innerHTML = list.length ? list.map((c) => `
     <div class="stay-card" id="stay-${c.k}">
       <div class="stay-photo">
-        ${c.photo ? `<img src="${c.photo}" alt="${c.name} 인증센터" loading="lazy" />` : ""}
+        ${c.photo ? `<img src="${c.photo}" alt="${c.photoNote || c.name}" loading="lazy" />` : ""}
         <span class="stay-name">${c.name}</span>
         ${c.credit ? `<a class="spot-credit" href="${c.credit.url}" target="_blank" rel="noopener"
-          title="${c.photoNote || "자전거길 인증센터 사진"}">${c.photoNote ? `${c.photoNote} · ` : ""}사진: ${c.credit.author} · ${c.credit.license}</a>` : ""}
+          title="${c.photoNote || "근처 관광지 사진"}">${c.photoNote ? `${c.photoNote} · ` : ""}사진: ${c.credit.author} · ${c.credit.license}</a>` : ""}
       </div>
       <div class="stay-body">
         <span class="stay-day">${c.k === 0 ? "출발·도착 · 0 / 234km" : `${segName(c.k - 1)} · 누적 ${cumKm(c.k)}km`}</span>

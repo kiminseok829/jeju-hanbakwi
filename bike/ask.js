@@ -258,9 +258,9 @@ function localAnswer(question) {
       refs: [...hit.map((h) => h.id), ...surprise.slice(0, 4).map((s) => s.id), "section-packing"].slice(0, 5),
     };
   }
-  if (/쉬어|쉼터|해변|폭포|명소|볼거리|구경|사진/.test(q)) {
+  if (/쉬어|쉼터|해변|폭포|명소|볼거리|구경|사진|카페/.test(q)) {
     // "해변", "폭포" 처럼 분류를 말했으면 그 분류만, 아니면 길가에 있는 곳 위주로
-    const kinds = ["해변", "폭포", "오름", "포구", "절벽", "마을"];
+    const kinds = ["해변", "폭포", "오름", "포구", "절벽", "마을", "카페", "해안도로", "역사"];
     const kind = kinds.find((k) => q.includes(k));
     const pick = SPOTS.filter((s) => (kind ? s.kind.includes(kind) : s.detour === "길가")).slice(0, 4);
     return {
