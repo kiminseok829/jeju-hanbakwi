@@ -375,10 +375,17 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .stay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .stay-card { background: #fff; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
 .stay-photo {
-  height: 110px; display: flex; align-items: flex-end; padding: 12px;
-  color: #fff; font-size: 22px; font-weight: 900;
-  background: linear-gradient(135deg, var(--sea), #5cc6c9);
+  position: relative; height: 180px; overflow: hidden;
+  background: linear-gradient(135deg, var(--sea), #5cc6c9); /* 사진이 없거나 늦게 열릴 때 보이는 바탕 */
 }
+/* 인증센터 사진은 세로로 길고 이름표가 위쪽에 있어서 위를 기준으로 자릅니다 */
+.stay-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
+.stay-name {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 12px 22px;
+  color: #fff; font-size: 22px; font-weight: 900;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+}
+.stay-photo .spot-credit { z-index: 1; }
 .stay-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .stay-day { font-size: 13px; color: var(--orange-deep); font-weight: 700; }
 .stay-body p { margin: 0; font-size: 14px; color: var(--gray); flex: 1; }

@@ -496,7 +496,12 @@ function renderStays() {
   const list = CHECKPOINTS.map((c, k) => ({ ...c, k })).filter((c) => stayTag === "전체" || c.tags.includes(stayTag));
   $("stay-list").innerHTML = list.length ? list.map((c) => `
     <div class="stay-card" id="stay-${c.k}">
-      <div class="stay-photo">${c.name}</div>
+      <div class="stay-photo">
+        ${c.photo ? `<img src="${c.photo}" alt="${c.name} 인증센터" loading="lazy" />` : ""}
+        <span class="stay-name">${c.name}</span>
+        ${c.credit ? `<a class="spot-credit" href="${c.credit.url}" target="_blank" rel="noopener"
+          title="${c.photoNote || "자전거길 인증센터 사진"}">${c.photoNote ? `${c.photoNote} · ` : ""}사진: ${c.credit.author} · ${c.credit.license}</a>` : ""}
+      </div>
       <div class="stay-body">
         <span class="stay-day">${c.k === 0 ? "출발·도착 · 0 / 234km" : `${c.k}구간 도착 · 누적 ${cumKm(c.k)}km`}</span>
         <div class="tags">${c.tags.map((t) => `<span>${t}</span>`).join("")}</div>
