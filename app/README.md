@@ -46,7 +46,7 @@ flutter test      # 단위·위젯 테스트
 | `screens/plan_screen.dart` | AI 일주 일정 만들기 (웹 plan.html 과 같은 순서: 조건 → AI 대화 → 미리보기 → 이 일정으로 도전!) |
 | `sections/` | 장 다섯 개의 내용: 홈(AI 검색창 · AI로 일정 짜기) · 준비물 · 코스·경사 · 쉼터 · 숙소 |
 | `controllers/` | `bike_controller`(서버 자료 다섯 가지를 한 번에 불러와 탭들이 함께 씀), `packing_controller`(체크·거르기), `ask_controller`(AI 질문), `plan_controller`(AI 일정 대화) |
-| `widgets/` | 책갈피 막대·리본(`bookmark`), AI 딱지·검색창·떠 있는 버튼(`ai_bits`), AI 답 창(`ai_ask_sheet`), 고도 그래프(`elevation_chart`), 쉼터 카드, 바깥 링크 열기, 구역 제목·숫자 상자, 상태 화면 |
+| `widgets/` | 책갈피 막대·리본(`bookmark`), 준비물 그림(`packing_art`, 그림 파일은 `assets/packing/`), AI 딱지·검색창·떠 있는 버튼(`ai_bits`), AI 답 창(`ai_ask_sheet`), 고도 그래프(`elevation_chart`), 쉼터 카드, 바깥 링크 열기, 구역 제목·숫자 상자, 상태 화면 |
 | `models/bike.dart` | 서버 응답 모양(요약 · 인증센터 · 구간 · 쉼터 · 준비물) |
 | `api/api_client.dart` | 서버와 통하는 **유일한 문**. 화면과 컨트롤러는 http 를 직접 부르지 않음 |
 | `bike_format.dart` | 화면 글(시간·거리·가장 가파른 곳)과 바깥 주소(카카오맵·Trip.com), 경사 나누기. 웹 `bike/app.js` 와 같은 글이 나오게 맞춤 |

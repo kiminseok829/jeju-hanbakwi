@@ -5,14 +5,21 @@ import 'package:jeju_hanbakwi/screens/plan_screen.dart';
 import 'package:jeju_hanbakwi/widgets/ai_bits.dart';
 import 'package:jeju_hanbakwi/widgets/bookmark.dart';
 import 'package:jeju_hanbakwi/widgets/elevation_chart.dart';
+import 'package:jeju_hanbakwi/widgets/packing_art.dart';
 
 import 'support.dart';
 
 /// 폰 크기로 앱 전체를 띄웁니다.
-Future<FakeApi> pumpApp(WidgetTester tester, {bool fail = false}) async {
+/// 폰의 "애니메이션 줄이기" 를 켠 상태로 띄웁니다: 준비물 그림처럼 계속 움직이는 것이 있으면
+/// pumpAndSettle(움직임이 멈출 때까지 기다리기)이 끝나지 않기 때문입니다. 움직임은 아래 따로 시험합니다.
+Future<FakeApi> pumpApp(WidgetTester tester, {bool fail = false, bool motion = false}) async {
   tester.view.physicalSize = const Size(400, 860);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  if (!motion) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  }
   final api = FakeApi(fail: fail);
   await tester.pumpWidget(BikeApp(api: api));
   await tester.pump(); // 자료 불러오기 끝
@@ -197,6 +204,39 @@ void main() {
     await tester.pump();
     expect(find.text('물통'), findsNothing);
     expect(find.text('귤 3~4개'), findsOneWidget);
+  });
+
+  testWidgets("준비물: '의외로 · 기본' 표시 대신 물건 그림, 챙긴 것은 흐리게", (tester) async {
+    await pumpApp(tester);
+    await tapBookmark(tester, '준비물');
+    expect(find.text('의외로'), findsNothing);
+    expect(find.text('기본'), findsNothing);
+    expect(find.byType(PackingArt), findsNWidgets(3));
+    final art = find.ancestor(of: find.text('물통'), matching: find.byType(CheckboxListTile));
+    expect(tester.widget<PackingArt>(find.descendant(of: art, matching: find.byType(PackingArt))).done, isFalse);
+    await tester.tap(find.text('물통'));
+    await tester.pump();
+    expect(tester.widget<PackingArt>(find.descendant(of: art, matching: find.byType(PackingArt))).done, isTrue);
+  });
+
+  testWidgets('준비물 그림은 둥실거리고, "애니메이션 줄이기" 를 켜면 멈춘다', (tester) async {
+    await pumpApp(tester, motion: true);
+    await tester.tap(find.descendant(of: find.byType(BookmarkBar), matching: find.text('준비물')));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50)); // 장이 넘어갈 때까지 (pumpAndSettle 은 끝나지 않음)
+    }
+    final first = find.byType(PackingArt).first;
+    double y() => tester.getTopLeft(find.descendant(of: first, matching: find.byType(Image))).dy;
+    final before = y();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(y(), isNot(before)); // 움직임
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    final stopped = y();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(y(), stopped); // 멈춤
   });
 
   testWidgets('코스: 가파른 곳 경고, "쉬어 갈 곳" 을 누르면 쉼터 장으로 넘어간다', (tester) async {

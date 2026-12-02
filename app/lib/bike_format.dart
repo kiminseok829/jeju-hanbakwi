@@ -166,3 +166,7 @@ String tripPageUrl(String site, {required int start, required List<PlanDay> days
       '${date == null ? '' : '&date=${date.year}-${two(date.month)}-${two(date.day)}'}';
   return '$site/trip.html?$q';
 }
+
+/// 준비물 그림 파일. 그림 번호는 서버(DB bike_packing)의 준비물 id 와 같습니다(1~20). 없으면 null.
+String? packingArtAsset(int id) =>
+    id >= 1 && id <= 20 ? 'assets/packing/P${id.toString().padLeft(2, '0')}.png' : null;

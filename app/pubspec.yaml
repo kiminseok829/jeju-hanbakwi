@@ -68,6 +68,10 @@ flutter:
         - asset: assets/fonts/Pretendard-Bold.otf
           weight: 700
 
+  # 준비물 그림 (bike/images/packing/*.svg 를 PNG 로 바꾼 것. 앱은 SVG 를 바로 그리지 못함)
+  assets:
+    - assets/packing/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

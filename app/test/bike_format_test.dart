@@ -105,4 +105,11 @@ void main() {
     expect(segmentIndexAt(segments, 1.5), 2); // 넘쳐도 마지막 구간
     expect(segmentIndexAt(const [], 0.5), 0);
   });
+
+  test('준비물 그림 파일: 서버 준비물 id 1~20, 그 밖은 없음', () {
+    expect(packingArtAsset(1), 'assets/packing/P01.png');
+    expect(packingArtAsset(20), 'assets/packing/P20.png');
+    expect(packingArtAsset(21), isNull);
+    expect(packingArtAsset(0), isNull);
+  });
 }
