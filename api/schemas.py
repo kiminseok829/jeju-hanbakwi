@@ -188,3 +188,16 @@ class BikePlanResponse(BaseModel):
     start: int
     trip_name: str
     days: list[BikePlanDay]
+
+
+class BikeSpotPick(BikeSpot):
+    reason: str = ""                  # 들를 이유 한 줄 (AI, 없으면 라이더 한마디)
+
+
+class BikeRecommend(BaseModel):
+    """구간 추천: 무작위 랜드마크 하나 + 나머지 곳(둘러보기 좋은 순서). 가게는 언제나 맨 뒤."""
+    segment_id: int
+    landmark: BikeSpotPick | None = None
+    more: list[BikeSpotPick] = []
+    source: str                       # ai · local
+    model: str | None = None

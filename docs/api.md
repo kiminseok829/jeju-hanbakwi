@@ -75,6 +75,7 @@
 | GET | `/bike/checkpoints` | - | 환상자전거길 인증센터 10곳 |
 | GET | `/bike/segments` | - | 구간 10개 (고도·난이도·가장 가파른 곳) |
 | GET | `/bike/segments/{id}` | - | 구간 하나와 그 구간의 쉬어 가기 좋은 곳 (없으면 404) |
+| GET | `/bike/segments/{id}/recommend` | - | 구간의 쉬어 갈 곳 추천: 무작위 랜드마크 하나 + AI 가 정한 둘러보기 순서 |
 | GET | `/bike/spots` | - | 쉬어 가기 좋은 곳 목록 (구간·분류로 거르기) |
 | GET | `/bike/spots/{id}` | - | 쉬어 가기 좋은 곳 한 곳 (없으면 404) |
 | GET | `/bike/packing` | - | 준비물 목록 |
@@ -127,7 +128,7 @@
 ```
 
 - `kind`: 해변 · 바위·절벽 · 오름·산 · 폭포 · 포구 · 마을길 / `detour`: 길가 · 조금 들어감
-- `featured`: 구간 대표 쉼터(구간마다 한 곳). 화면은 이 곳을 크게 보여 주고 나머지는 "더보기" 로 펼칩니다.
+- `featured`: 예전 구간 대표 쉼터 표시. 2026-12-02 부터 화면은 쓰지 않고 `/bike/segments/{id}/recommend` 의 무작위 랜드마크를 씁니다(늘 같은 곳, 특히 가게를 내세우면 광고처럼 보여서).
 - `image_credit` 은 사진 아래에 반드시 보여 줍니다(위키미디어 공용 공개 라이선스).
 
 ### PackingItem (준비물)
@@ -147,6 +148,26 @@
 ### GET /bike/segments/{id}
 
 `Segment` 에 `"spots": [BikeSpot, ...]` 가 더 붙습니다. 없는 번호면 `404`.
+
+### GET /bike/segments/{id}/recommend
+
+구간의 쉬어 갈 곳을 추천합니다. 부를 때마다 결과가 달라집니다.
+
+| 인자 | 기본값 | 설명 |
+|---|---|---|
+| `exclude` | 없음 | 방금 본 랜드마크 id. "다른 곳 추천받기" 때 보내면 (다른 후보가 있으면) 그곳은 빼고 뽑음 |
+
+```json
+{ "segment_id": 8,
+  "landmark": { ...BikeSpot, "reason": "6월에는 수국이 길을 덮고 우도와 성산일출봉이 번갈아 보여요." },
+  "more": [ { ...BikeSpot, "reason": "철새가 머무는 습지를 가볍게 둘러볼 수 있어요." }, ... ],
+  "source": "ai", "model": "gemini-3.5-flash-lite" }
+```
+
+- `landmark`: 가게가 아닌 곳(분류가 `카페` 가 아니고 이름에 카페·커피·식당·맛집·베이커리가 없는 곳) 가운데 무작위 하나. 쉼터가 없는 구간이면 `null`.
+- `more`: 나머지 곳 전부. AI 가 둘러보기 좋은 순서로 놓되, 가게는 언제나 맨 뒤입니다.
+- `reason`: 들를 이유 한 줄. `source` 가 `local`(키가 없거나 AI 실패)이면 라이더 한마디(`rider_tip`)를 씁니다.
+- 없는 구간이면 `404`.
 
 ### GET /bike/spots
 

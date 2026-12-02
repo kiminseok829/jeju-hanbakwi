@@ -3,14 +3,16 @@
 주소는 받아서 넘기고 돌려주기만 합니다. 계산은 services/bike.py, DB 는 repo.py 가 맡습니다.
 """
 
+import random
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
 from schemas import (
-    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse,
+    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend,
     BikeSpot, BikeSpotList, BikeSummary, Checkpoint, PackingList, Segment, SegmentDetail,
 )
-from services import bike_ask, bike_plan_ai
+from services import bike_ask, bike_plan_ai, bike_spots_ai
 from services.bike import build_segment, summarize
 
 router = APIRouter(prefix="/bike", tags=["자전거 일주"])
@@ -43,6 +45,23 @@ def segment_detail(segment_id: int, repo=Depends(get_repo)):
         raise HTTPException(status_code=404, detail="구간을 찾을 수 없습니다.")
     names = {c["id"]: c["name"] for c in repo.list_checkpoints()}
     return {**build_segment(row, names), "spots": repo.list_bike_spots(segment_id=segment_id)}
+
+
+@router.get("/segments/{segment_id}/recommend", response_model=BikeRecommend)
+def recommend(
+    segment_id: int,
+    exclude: str | None = Query(default=None, max_length=30, description="방금 본 랜드마크 id (다른 곳 추천받기)"),
+    repo=Depends(get_repo),
+):
+    """구간의 쉬어 갈 곳: 랜드마크 하나를 무작위로 + AI 가 들를 이유와 나머지 곳의 순서를 정함."""
+    row = repo.get_segment(segment_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="구간을 찾을 수 없습니다.")
+    names = {c["id"]: c["name"] for c in repo.list_checkpoints()}
+    seg = build_segment(row, names)
+    picked = bike_spots_ai.recommend(f"{seg['from_name']} → {seg['to_name']}", repo.list_bike_spots(segment_id=segment_id),
+                                     random.Random(), exclude)
+    return {"segment_id": segment_id, **picked}
 
 
 @router.get("/spots", response_model=BikeSpotList)
