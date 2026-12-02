@@ -6,7 +6,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
-from schemas import BikeSpot, BikeSpotList, BikeSummary, Checkpoint, PackingList, Segment, SegmentDetail
+from schemas import (
+    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse,
+    BikeSpot, BikeSpotList, BikeSummary, Checkpoint, PackingList, Segment, SegmentDetail,
+)
+from services import bike_ask, bike_plan_ai
 from services.bike import build_segment, summarize
 
 router = APIRouter(prefix="/bike", tags=["자전거 일주"])
@@ -63,3 +67,19 @@ def spot_detail(spot_id: str, repo=Depends(get_repo)):
 def packing(surprise: bool | None = Query(default=None, description="true 면 의외로 놓치기 쉬운 것만"), repo=Depends(get_repo)):
     items = repo.list_packing(surprise=surprise)
     return {"items": items, "total": len(items)}
+
+
+# ---------------------------------------------------------------- AI (키는 서버에만. 없으면 자동 답변)
+
+@router.post("/ask", response_model=BikeAskResponse)
+def ask(body: BikeAskRequest, repo=Depends(get_repo)):
+    """자전거 일주 질문 → 짧은 답 + 이어서 볼 항목. 사이트 자료는 서버가 DB 에서 모읍니다."""
+    return bike_ask.answer(
+        body.question, repo.list_checkpoints(), _segments(repo), repo.list_bike_spots(), repo.list_packing(),
+    )
+
+
+@router.post("/plan", response_model=BikePlanResponse)
+def plan(body: BikePlanRequest, repo=Depends(get_repo)):
+    """AI 일정: 대화로 받은 말에 맞춰 날마다 어디까지 갈지 나누고 한마디를 붙입니다."""
+    return bike_plan_ai.make_plan(body.model_dump(), repo.list_checkpoints(), _segments(repo))

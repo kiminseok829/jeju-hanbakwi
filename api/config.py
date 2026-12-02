@@ -22,6 +22,11 @@ class Settings:
     supabase_url = _env("SUPABASE_URL").rstrip("/")
     supabase_service_role_key = _env("SUPABASE_SERVICE_ROLE_KEY")
 
+    # AI (Gemini). 비어 있으면 /bike/ask · /bike/plan 은 규칙으로 계산한 "자동 답변" 을 돌려줍니다.
+    gemini_api_key = _env("GEMINI_API_KEY")
+    # 자전거 AI 가 먼저 써 볼 모델. 비우면 services/gemini.py 의 기본 목록 순서대로 씁니다.
+    bike_gemini_model = _env("BIKE_GEMINI_MODEL")
+
     # 이 서버를 불러도 되는 화면 주소들(쉼표로 구분). 배포한 웹·앱 주소를 여기에 추가합니다.
     allowed_origins = [o.strip() for o in _env("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 

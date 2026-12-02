@@ -78,6 +78,8 @@
 | GET | `/bike/spots` | - | 쉬어 가기 좋은 곳 목록 (구간·분류로 거르기) |
 | GET | `/bike/spots/{id}` | - | 쉬어 가기 좋은 곳 한 곳 (없으면 404) |
 | GET | `/bike/packing` | - | 준비물 목록 |
+| POST | `/bike/ask` | - | 자전거 일주 AI 질문 (짧은 답 + 이어서 볼 항목) |
+| POST | `/bike/plan` | - | 자전거 AI 일정 짜기·대화로 고치기 |
 
 ## 자전거 일주 (my-jeju 주제)
 
@@ -162,6 +164,47 @@
 | `surprise` | 없음 | `true` 면 "의외로 놓치기 쉬운 것" 만 |
 
 응답: `{ "items": [PackingItem, ...], "total": 20 }`
+
+### POST /bike/ask
+
+웹(`bike/ask.js`)의 AI 검색창과 같은 일을 합니다. 사실 목록은 서버가 DB 에서 모으므로 화면은 질문만 보냅니다.
+
+요청: `{ "question": "얼마나 힘들어?" }` (1~200자)
+
+```json
+{ "answer": "가장 힘든 곳은 송악산 → 법환바당 구간이에요 ...",
+  "refs": [ { "id": "section-profile", "kind": "통계", "title": "한눈에 보는 오르막", "sub": "...", "segment_id": null },
+            { "id": "spot-S004", "kind": "쉼터", "title": "협재해수욕장", "sub": "...", "segment_id": 2 } ],
+  "source": "ai", "model": "gemini-3.5-flash-lite" }
+```
+
+- `refs[].id`: `section-profile` · `section-days` · `section-packing` · `section-stay` · `seg-{구간 id}` · `cp-{인증센터 id}` · `spot-{쉼터 id}` · `pack-{준비물 id}`. 화면은 이 id 로 그 자리로 데려갑니다. AI 가 지어낸 id 는 서버가 버립니다.
+- `source`: `ai`(Gemini 답) 또는 `local`(키가 없거나 AI 가 실패해 자료로 계산한 자동 답변). 화면은 `local` 이면 "자동 답변" 이라고 알려 줍니다.
+
+### POST /bike/plan
+
+웹(`bike/plan.html`)의 "AI와 일정 다듬기" 와 같은 일을 합니다. AI 는 말의 종류와 날마다 한마디만 정하고, 하루 나누기는 서버가 계산합니다.
+하루는 **인증센터에서만** 끝납니다(웹의 기본 나누기). 쉼터·포구에서 끝내는 "세밀한 조절" 은 길 모양 자료가 DB 에 없어 아직 웹에서만 됩니다.
+
+| 필드 | 기본값 | 설명 |
+|---|---|---|
+| `message` | (필수) | 사용자의 말 (1~300자). 예: "하루 더 늘려줘", "하루 60km 이하로" |
+| `days` | 3 | 지금 날 수 (1~30, 인증센터 수까지만 나눔) |
+| `start` | 1 | 출발 인증센터 id (1~10) |
+| `current` | `[]` | 지금 일정 `[{ "to_id": "C4", "tip": "..." }]` (날마다 끝나는 곳). 비우면 `days` 로 고르게 나눈 것 |
+| `history` | `[]` | 앞 대화 `[{ "role": "user"\|"ai", "text": "..." }]` (최근 8개만 씀) |
+| `auto` | false | 화면이 저절로 보낸 말이면 true (처음 열 때·조건을 바꿀 때). 이때는 말에서 날 수·거리를 읽지 않음 |
+
+```json
+{ "reply": "2박 3일로 가장 고르게 나눴어요 ...", "summary": "1일차 77km · 2일차 72km · 3일차 85km",
+  "notes": [], "source": "ai", "model": "gemini-3.5-flash-lite", "start": 1, "trip_name": "2박 3일",
+  "days": [ { "day": 1, "from_id": "C1", "from_name": "용두암", "to_id": "C4", "to_name": "송악산",
+              "km": 77.0, "max_height": 24, "level": "평지", "tip": "..." } ] }
+```
+
+- `to_id` 는 `C{인증센터 id}`. 마지막 날은 출발 인증센터로 돌아옵니다.
+- 사용자가 날 수를 말하지 않았는데 AI 가 날을 바꾸면 서버가 원래 날 수로 되돌리고 `reply` 도 결과에 맞게 고쳐 씁니다.
+- `source` 가 `local` 이면 AI 없이 말에서 날 수("2박 3일", "하루 더")·최대 거리("하루 60km 이하")만 읽어 나눈 것입니다.
 
 ### GET /status
 

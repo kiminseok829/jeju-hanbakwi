@@ -18,6 +18,7 @@ def no_real_keys(monkeypatch):
     """테스트는 진짜 Supabase 를 부르지 않습니다. (PC 에 키가 있어도 비웁니다)"""
     monkeypatch.setattr(settings, "supabase_url", "")
     monkeypatch.setattr(settings, "supabase_service_role_key", "")
+    monkeypatch.setattr(settings, "gemini_api_key", "")  # AI 도 진짜로 부르지 않음 (부르는 테스트는 가짜로 바꿔 끼움)
 
 
 @pytest.fixture

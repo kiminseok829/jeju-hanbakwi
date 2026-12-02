@@ -124,3 +124,67 @@ class BikeSummary(BaseModel):
     flat_km: float
     flat_percent: int
     riding_minutes: int
+
+
+# ---------------------------------------------------------------- 자전거 AI (질문 · 일정)
+
+class BikeAskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=200)
+
+
+class BikeAskRef(BaseModel):
+    """답과 함께 "이어서 보기" 로 보여 줄 항목. id 로 화면의 어느 곳인지 압니다 (seg-3, cp-4, spot-S004, pack-2, section-…)."""
+    id: str
+    kind: str
+    title: str
+    sub: str = ""
+    segment_id: int | None = None   # 쉼터면 그 구간 번호 (화면이 그 구간을 펼치게)
+
+
+class BikeAskResponse(BaseModel):
+    answer: str
+    refs: list[BikeAskRef] = []
+    source: str                       # ai: Gemini 답 · local: AI 없이 자료로 계산한 자동 답변
+    model: str | None = None
+
+
+class BikePlanCurrent(BaseModel):
+    to_id: str = Field(max_length=20)
+    tip: str = Field(default="", max_length=200)
+
+
+class BikeChatTurn(BaseModel):
+    role: str = Field(max_length=10)  # user · ai
+    text: str = Field(max_length=500)
+
+
+class BikePlanRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=300)
+    days: int = Field(default=3, ge=1, le=30)
+    start: int = Field(default=1, ge=1, le=10, description="출발 인증센터 id")
+    current: list[BikePlanCurrent] = Field(default=[], max_length=30)
+    history: list[BikeChatTurn] = Field(default=[], max_length=20)
+    auto: bool = False                # 화면이 저절로 보낸 말이면 true (처음 열 때·조건을 바꿀 때)
+
+
+class BikePlanDay(BaseModel):
+    day: int
+    from_id: str
+    from_name: str
+    to_id: str
+    to_name: str
+    km: float
+    max_height: int
+    level: str
+    tip: str = ""
+
+
+class BikePlanResponse(BaseModel):
+    reply: str
+    summary: str
+    notes: list[str] = []
+    source: str
+    model: str | None = None
+    start: int
+    trip_name: str
+    days: list[BikePlanDay]

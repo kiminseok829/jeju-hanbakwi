@@ -493,3 +493,16 @@ main 의 샘플 앱(app/)을 가져온 뒤(커밋 1), 샘플 화면(탐색·AI �
 | 테스트가 잡은 버그 고침: 리본이 접힌 책갈피 칸의 높이가 0이라 누를 수 없던 것 | ✅ |
 | `flutter test` 51건 | ✅ |
 | `flutter analyze` | ✅ 오류·경고 0 (Flutter 3.50 의 material.dart 알림만) |
+
+## 서버: 자전거 AI 질문·일정 (`POST /bike/ask`, `POST /bike/plan`) (2026-12-02)
+
+앱이 웹과 같은 AI 검색·AI 일정을 쓰려면 `api/` 주소가 필요해서 만들었습니다. 키는 `api/.env` 의 `GEMINI_API_KEY` 에만 있습니다.
+
+| 항목 | 확인 |
+|---|---|
+| `pytest` 33건 (새 일정 계산 6건 · AI 주소 10건 — Gemini 는 가짜로 바꿔 끼움) | ✅ |
+| 진짜 Gemini 로 `/bike/ask` "얼마나 힘들어?" → AI 답 + `section-profile`·`seg-4` 항목 | ✅ 내 PC (자료는 배포 서버의 공개 `/bike/*`, 로컬 Supabase 는 Docker 가 꺼져 있어 못 씀) |
+| 진짜 Gemini 로 `/bike/plan` 2박 3일 → 77·72·85km, 날마다 한마디 / "첫날 짧게" → 못 바꾸는 이유를 말하고 그대로 | ✅ 내 PC |
+| 키가 없거나 AI 가 실패하면 자동 답변(`source: local`) | ✅ 테스트 |
+| 배포 서버(Vercel)에 반영 | ⏳ Vercel 은 git push 로 자동 배포되지 않음. `api` 를 다시 배포하고, Vercel 환경 변수에 `GEMINI_API_KEY` 가 있는지 확인해야 함 |
+| 쉼터·포구에서 하루를 끝내는 "세밀한 조절" | ⏳ 길 모양(지도 선) 자료가 DB 에 없어 인증센터에서만 끊음. 웹 `bike/plan.html` 에서는 됨 |
