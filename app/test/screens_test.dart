@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/screens/plan_screen.dart';
+import 'package:jeju_hanbakwi/widgets/ai_bits.dart';
 import 'package:jeju_hanbakwi/widgets/bookmark.dart';
 import 'package:jeju_hanbakwi/widgets/elevation_chart.dart';
 
@@ -17,76 +19,154 @@ Future<FakeApi> pumpApp(WidgetTester tester, {bool fail = false}) async {
   return api;
 }
 
-/// 아래 책갈피를 눌러 그 구역으로 넘어갑니다.
+/// 아래 책갈피를 눌러 그 장을 펼칩니다.
 Future<void> tapBookmark(WidgetTester tester, String label) async {
   await tester.tap(find.descendant(of: find.byType(BookmarkBar), matching: find.text(label)));
   await tester.pumpAndSettle();
 }
 
-/// 지금 올라와 있는 책갈피 이름 (리본이 내려온 칸은 글자가 굵음).
+/// 지금 리본이 내려온 책갈피 이름 (리본이 내려온 칸은 글자가 굵음).
 String raisedBookmark(WidgetTester tester) {
   final texts = tester.widgetList<Text>(find.descendant(of: find.byType(BookmarkBar), matching: find.byType(Text)));
   return texts.firstWhere((t) => t.style?.fontWeight == FontWeight.w700).data!;
 }
 
-/// 한 장짜리 세로 스크롤 (슬라이드·구간 칩처럼 가로로 넘기는 것은 빼고).
+/// 지금 펼친 장의 세로 스크롤 (슬라이드·구간 칩처럼 가로로 넘기는 것은 빼고).
 Finder get pageScroll =>
     find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
 
-/// [finder] 가 보일 때까지 손으로 내리듯 넘깁니다.
+/// [finder] 가 보일 때까지 지금 장을 손으로 내리듯 넘깁니다.
 Future<void> scrollTo(WidgetTester tester, Finder finder) async {
   await tester.scrollUntilVisible(finder, 300, scrollable: pageScroll);
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('한 장에 다섯 구역이 모두 이어져 있다 (책갈피를 누르지 않고 손으로 끝까지)', (tester) async {
+  testWidgets('옆으로 밀면 다음 장이 펼쳐지고 책갈피가 따라온다', (tester) async {
     await pumpApp(tester);
     expect(raisedBookmark(tester), '홈');
-    // 각 구역의 내용이 같은 화면 안에 모두 있습니다.
-    for (final title in ['옷은 챙겼는데, 귤은요?', '한눈에 보는 오르막', '달리다 쉬어 가기 좋은 곳', '인증센터 근처에서 묵기']) {
-      expect(find.text(title, skipOffstage: false), findsOneWidget);
-    }
-    // 손으로 끝까지 넘기면 마지막 글과 "숙소" 책갈피.
-    await scrollTo(tester, find.text('— 끝 · 즐거운 일주 되세요 🚲 —'));
-    await tester.drag(pageScroll, const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    expect(raisedBookmark(tester), '숙소');
-  });
-
-  testWidgets('손으로 넘기면 지금 읽는 구역의 책갈피가 올라온다', (tester) async {
-    await pumpApp(tester);
-    // "02 · 준비물" 표지를 화면 위에서 100 되는 곳까지 끌어올립니다(읽는 줄 30% 보다 위).
-    await scrollTo(tester, find.text('02 · 준비물'));
-    final dy = tester.getTopLeft(find.text('02 · 준비물')).dy;
-    await tester.drag(pageScroll, Offset(0, -(dy - 100)));
+    // 슬라이드(가로로 넘기는 상자)가 아닌 곳을 밉니다: 화면 아래쪽
+    await tester.dragFrom(const Offset(380, 700), const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(raisedBookmark(tester), '준비물');
+    expect(find.text('옷은 챙겼는데, 귤은요?'), findsOneWidget);
   });
 
-  testWidgets('책갈피를 누르면 그 구역으로 넘어가고, 그 책갈피가 올라온다', (tester) async {
+  testWidgets('장 끝의 "다음 장" 을 누르면 다음 장, 마지막 장은 "끝"', (tester) async {
+    await pumpApp(tester);
+    await tapBookmark(tester, '쉼터');
+    await scrollTo(tester, find.text('다음 장'));
+    await tester.tap(find.text('다음 장'));
+    await tester.pumpAndSettle();
+    expect(raisedBookmark(tester), '숙소');
+    await scrollTo(tester, find.text('— 끝 · 즐거운 일주 되세요 🚲 —'));
+    expect(find.text('다음 장'), findsNothing);
+  });
+
+  testWidgets('책갈피를 누르면 그 장이 펼쳐지고, 다른 장에 다녀와도 읽던 자리가 남는다', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '쉼터');
     expect(raisedBookmark(tester), '쉼터');
-    // 쉼터 구역 제목이 화면 위쪽에 와 있습니다.
-    final y = tester.getTopLeft(find.text('달리다 쉬어 가기 좋은 곳')).dy;
-    expect(y, inInclusiveRange(0, 200));
+    expect(find.text('달리다 쉬어 가기 좋은 곳'), findsOneWidget);
 
+    await tapBookmark(tester, '준비물');
+    await scrollTo(tester, find.text('예비 튜브'));
+    final y = tester.getTopLeft(find.text('예비 튜브')).dy;
     await tapBookmark(tester, '홈');
-    expect(raisedBookmark(tester), '홈');
-    expect(tester.getTopLeft(find.text('234km')).dy, lessThan(860));
+    await tapBookmark(tester, '준비물');
+    expect(tester.getTopLeft(find.text('예비 튜브')).dy, y);
+  });
+
+  testWidgets('AI 버튼은 어느 장에서나 떠 있다', (tester) async {
+    await pumpApp(tester);
+    for (final label in ['홈', '준비물', '코스·경사', '쉼터', '숙소']) {
+      await tapBookmark(tester, label);
+      expect(find.byType(AiFab), findsOneWidget, reason: label);
+    }
+  });
+
+  testWidgets('홈 맨 위 AI 검색창: 물으면 답과 "이어서 보기", 누르면 그 장으로', (tester) async {
+    final api = await pumpApp(tester);
+    expect(find.byType(AiSearchBar), findsOneWidget);
+    await tester.enterText(find.descendant(of: find.byType(AiSearchBar), matching: find.byType(TextField)), '얼마나 힘들어?');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(api.asked, ['얼마나 힘들어?']);
+    expect(find.textContaining('가장 힘든 곳은'), findsOneWidget);
+    expect(find.textContaining('AI 답변 · 가짜-모델'), findsOneWidget);
+
+    // 쉼터 항목 → 창이 닫히고 쉼터 장의 2구간
+    await tester.tap(find.text('협재해수욕장').last);
+    await tester.pumpAndSettle();
+    expect(raisedBookmark(tester), '쉼터');
+    expect(find.text('협재해수욕장'), findsOneWidget);
+  });
+
+  testWidgets('예시 질문을 누르면 바로 묻는다', (tester) async {
+    final api = await pumpApp(tester);
+    await tester.tap(find.text('쉬어 가기 좋은 해변 추천해줘').first);
+    await tester.pumpAndSettle();
+    expect(api.asked, ['쉬어 가기 좋은 해변 추천해줘']);
+  });
+
+  testWidgets('AI 버튼 → 질문 창, 서버가 꺼져 있으면 안내와 "다시 시도"', (tester) async {
+    final api = await pumpApp(tester);
+    api.fail = true;
+    await tester.tap(find.byType(AiFab));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('얼마나 힘들어?').last);
+    await tester.pumpAndSettle();
+    expect(find.text('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    api.fail = false;
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('가장 힘든 곳은'), findsOneWidget);
+  });
+
+  testWidgets('홈 "AI로 일정 짜기" 는 고르기 전에도 보이고, 고른 일정으로 AI 일정 창을 연다', (tester) async {
+    final api = await pumpApp(tester);
+    await scrollTo(tester, find.text('AI로 일정 짜기'));
+    expect(find.text('2박 3일 · 날마다 어디까지 갈지 AI 가 짜 줘요'), findsOneWidget);
+    await tester.tap(find.text('1박 2일'));
+    await tester.pump();
+    await tester.tap(find.text('AI로 일정 짜기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanScreen), findsOneWidget);
+    expect(api.planCalls.single, containsPair('days', 2));
+    expect(api.planCalls.single, containsPair('auto', true));
+    expect(find.text('1박 2일 일정, 어떻게 달려 볼까요?'), findsOneWidget);
+  });
+
+  testWidgets('AI 일정: 대화로 고치면 미리보기가 바뀌고, 떠 있는 AI 버튼은 대화칸으로', (tester) async {
+    final api = await pumpApp(tester);
+    await scrollTo(tester, find.text('AI로 일정 짜기'));
+    await tester.tap(find.text('1박 2일'));
+    await tester.pump();
+    await tester.tap(find.text('AI로 일정 짜기'));
+    await tester.pumpAndSettle();
+    expect(find.text('용두암 → 다락쉼터', skipOffstage: false), findsNothing);
+    expect(find.text('용두암 → 송악산', skipOffstage: false), findsOneWidget);
+
+    await tester.ensureVisible(find.text('하루 더 늘려줘'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('하루 더 늘려줘'));
+    await tester.pumpAndSettle();
+    expect(api.planCalls.last, containsPair('auto', false));
+    expect(api.planCalls.last, containsPair('current', 2)); // 지금 일정을 함께 보냄
+    expect(find.text('용두암 → 다락쉼터', skipOffstage: false), findsOneWidget);
+    expect(find.text('2박 3일로 나눴어요.'), findsOneWidget);
+
+    // 떠 있는 AI 버튼 → 대화칸에 커서
+    await tester.tap(find.byType(AiFab));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.widgetWithText(TextField, '예: 둘째 날 좀 짧게 해줘'));
+    expect(field.focusNode!.hasFocus, isTrue);
   });
 
   testWidgets('홈: 요약 숫자와 일정 고르기', (tester) async {
     await pumpApp(tester);
     expect(find.text('234km'), findsOneWidget);
     expect(find.text('약 13시간 21분'), findsOneWidget);
-    // 가장 높은 곳이 있는 구간 이름 (같은 이름이 코스·숙소 구역에도 있어 요약 상자 안에서 찾음)
-    expect(
-      find.descendant(of: find.ancestor(of: find.text('165m'), matching: find.byType(Card)), matching: find.text('다락쉼터 → 송악산')),
-      findsOneWidget,
-    );
-
     expect(find.textContaining('하루 평균 약 78km'), findsOneWidget);
     await scrollTo(tester, find.text('4박 5일'));
     await tester.tap(find.text('4박 5일'));
@@ -97,6 +177,7 @@ void main() {
   testWidgets('서버가 꺼져 있어도 죽지 않고 "다시 시도" 로 살아난다', (tester) async {
     final api = await pumpApp(tester, fail: true);
     expect(find.text('다시 시도'), findsOneWidget);
+    expect(find.byType(AiFab), findsOneWidget); // 자료가 없어도 AI 버튼은 보임
     api.fail = false;
     await tester.tap(find.text('다시 시도'));
     await tester.pump();
@@ -118,7 +199,7 @@ void main() {
     expect(find.text('귤 3~4개'), findsOneWidget);
   });
 
-  testWidgets('코스: 가파른 곳 경고, "쉬어 갈 곳" 을 누르면 쉼터 구역으로 넘어간다', (tester) async {
+  testWidgets('코스: 가파른 곳 경고, "쉬어 갈 곳" 을 누르면 쉼터 장으로 넘어간다', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '코스·경사');
     expect(find.textContaining('가장 가파른 곳: 4~5km 지점 +26m', skipOffstage: false), findsOneWidget);
@@ -179,4 +260,3 @@ void main() {
     expect(find.byType(BookmarkBar), findsOneWidget);
   });
 }
-

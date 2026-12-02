@@ -1,6 +1,7 @@
 // 화면에 보여 줄 글과 주소를 만드는 순수 함수들. 화면 없이 test/bike_format_test.dart 에서 시험합니다.
 // 문구는 웹(bike/app.js)과 같게 맞췄습니다. 둘을 고치면 함께 맞춥니다.
 
+import 'models/ai.dart';
 import 'models/bike.dart';
 
 /// 234.0 → "234", 12.5 → "12.5". (거리에 ".0" 이 붙으면 읽기 불편해서)
@@ -142,4 +143,26 @@ int segmentIndexAt(List<Segment> segments, double fraction) {
     if (km < sum) return i;
   }
   return segments.length - 1;
+}
+
+// ---- AI 일정 ----
+
+/// 미리보기의 날 이름. 출발 날짜를 고르면 "2일차 · 12/6(일)" 처럼 날짜도 붙입니다. [n] 은 0부터.
+String planDayLabel(int n, DateTime? start) {
+  if (start == null) return '${n + 1}일차';
+  final d = DateTime(start.year, start.month, start.day + n);
+  const week = ['월', '화', '수', '목', '금', '토', '일']; // DateTime.weekday: 월=1 … 일=7
+  return '${n + 1}일차 · ${d.month}/${d.day}(${week[d.weekday - 1]})';
+}
+
+/// "이 일정으로 도전!" 에서 여는 웹의 전체 루트 창(trip.html) 주소.
+/// 웹은 인증센터를 0부터 세고(C0 = 용두암), 서버는 1부터 셉니다(C1 = 용두암). 그래서 하나씩 뺍니다.
+/// 마지막 날 도착(= 출발점)은 웹 약속대로 빼고 보냅니다.
+String tripPageUrl(String site, {required int start, required List<PlanDay> days, DateTime? date}) {
+  String web(String id) => id.startsWith('C') ? 'C${(int.tryParse(id.substring(1)) ?? 1) - 1}' : id;
+  final stops = [for (final d in days.take(days.length - 1)) web(d.toId)].join(',');
+  String two(int v) => v.toString().padLeft(2, '0');
+  final q = 'start=${start - 1}&stops=${Uri.encodeComponent(stops)}'
+      '${date == null ? '' : '&date=${date.year}-${two(date.month)}-${two(date.day)}'}';
+  return '$site/trip.html?$q';
 }

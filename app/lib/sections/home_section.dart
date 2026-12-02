@@ -2,15 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../app_scope.dart';
 import '../bike_format.dart';
 import '../brand.dart';
 import '../controllers/bike_controller.dart';
+import '../screens/plan_screen.dart';
 import '../theme.dart';
+import '../widgets/ai_bits.dart';
 import '../widgets/links.dart';
 import '../widgets/section.dart';
 
-/// 01 홈: 웹 첫 화면(bike/index.html)의 큰 슬라이드 · 일주 요약 · "며칠 동안 달려 볼까요?" · 바로가기 · 함께 쓰면 좋은 곳.
+/// 01 홈: 웹 첫 화면(bike/index.html)처럼 AI 검색창 · 큰 슬라이드 · 일주 요약 · "며칠 동안 달려 볼까요?"(AI로 일정 짜기) · 함께 쓰면 좋은 곳.
+/// AI 검색창을 맨 위에 둔 것은, 앱을 켜자마자 궁금한 것을 바로 물을 수 있게 하려는 것입니다.
 class HomeSection extends StatelessWidget {
   const HomeSection({super.key, required this.bike});
   final BikeController bike;
@@ -24,10 +26,11 @@ class HomeSection extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Text('🚲 ${Brand.name}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
         ),
+        const AiSearchBar(),
+        const SizedBox(height: 12),
         const _Slides(),
         _SummaryRow(bike: bike),
         _DaysBanner(totalKm: bike.summary!.totalKm),
-        const _QuickMenu(),
         const SectionHead(title: '함께 쓰면 좋은 곳'),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
@@ -200,7 +203,8 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-/// "며칠 동안 달려 볼까요?" — 일정을 고르면 하루 평균 거리와 느낌을 알려 줍니다.
+/// "며칠 동안 달려 볼까요?" — 일정을 고르면 하루 평균 거리와 느낌을 알려 주고, "AI로 일정 짜기" 로 그 일정을 AI 에게 맡깁니다.
+/// 버튼은 고르기 전에도 늘 보입니다(기본 2박 3일). 눌러야 나타나면 이 기능이 있는 줄 모르고 지나치기 쉬워서.
 class _DaysBanner extends StatefulWidget {
   const _DaysBanner({required this.totalKm});
   final double totalKm;
@@ -239,6 +243,8 @@ class _DaysBannerState extends State<_DaysBanner> {
             ),
             const SizedBox(height: 12),
             Text(dayPlanText(widget.totalKm, _days), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            _AiPlanButton(days: _days),
           ],
         ),
       ),
@@ -246,45 +252,40 @@ class _DaysBannerState extends State<_DaysBanner> {
   }
 }
 
-/// 웹의 떠 있는 "QUICK MENU" 자리: 누르면 그 구역으로 넘깁니다. (아래 책갈피와 같은 일)
-class _QuickMenu extends StatelessWidget {
-  const _QuickMenu();
+/// 웹 배너의 "AI로 일정 짜기" 버튼: 흰 카드에 AI 딱지 · 고른 일정 · 화살표.
+class _AiPlanButton extends StatelessWidget {
+  const _AiPlanButton({required this.days});
+  final int days;
 
   @override
   Widget build(BuildContext context) {
-    final shell = AppScope.of(context).shell;
-    const items = [
-      ('🎒', '준비물', Sections.packing),
-      ('⛰️', '코스·경사', Sections.course),
-      ('📸', '쉼터', Sections.spots),
-      ('🏨', '숙소', Sections.stay),
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
-      child: Row(
-        children: [
-          for (final (icon, label, section) in items)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Card(
-                  child: InkWell(
-                    onTap: () => shell.goTo(section),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Column(
-                        children: [
-                          Text(icon, style: const TextStyle(fontSize: 24)),
-                          const SizedBox(height: 4),
-                          Text(label, style: const TextStyle(fontSize: 13)),
-                        ],
-                      ),
-                    ),
-                  ),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(18),
+      elevation: 3,
+      shadowColor: AppColors.primary.withValues(alpha: 0.3),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => openPlan(context, days),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+          child: Row(
+            children: [
+              const AiBadge(size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(Brand.aiPlanButton, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text('${tripName(days)} · 날마다 어디까지 갈지 AI 가 짜 줘요', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                  ],
                 ),
               ),
-            ),
-        ],
+              const Icon(Icons.arrow_forward, color: AppColors.primaryDark),
+            ],
+          ),
+        ),
       ),
     );
   }

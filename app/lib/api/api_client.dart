@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../models/ai.dart';
 import '../models/bike.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
@@ -50,13 +51,55 @@ class ApiClient {
     return (json['items'] as List).map((e) => PackingItem.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  // ---- AI (서버가 키를 들고 Gemini 에 묻습니다. 앱은 AI 를 직접 부르지 않음) ----
+
+  /// 자전거 일주 질문 → 짧은 답 + 이어서 볼 항목.
+  Future<AskAnswer> postAsk(String question) async =>
+      AskAnswer.fromJson(await _post('/bike/ask', {'question': question}, seconds: 30) as Map<String, dynamic>);
+
+  /// AI 일정: [message] 에 맞춰 하루 나누기를 짜거나 고칩니다. [current] 는 지금 일정(날마다 끝나는 곳 id 와 한마디).
+  /// [auto] 는 화면이 저절로 보낸 말(처음 열 때·조건을 바꿀 때)일 때 true.
+  Future<PlanResult> postPlan({
+    required String message,
+    required int days,
+    required int start,
+    List<PlanDay> current = const [],
+    List<({String role, String text})> history = const [],
+    bool auto = false,
+  }) async {
+    final body = {
+      'message': message,
+      'days': days,
+      'start': start,
+      'current': [for (final d in current) {'to_id': d.toId, 'tip': d.tip}],
+      'history': [for (final h in history) {'role': h.role, 'text': h.text}],
+      'auto': auto,
+    };
+    // AI 모델 두 개를 차례로 써 볼 수 있어 넉넉히 기다립니다 (웹 plan.js 와 같은 45초).
+    return PlanResult.fromJson(await _post('/bike/plan', body, seconds: 45) as Map<String, dynamic>);
+  }
+
   // ---- 공통 처리 ----
 
   Future<dynamic> _get(String path, {Map<String, String>? query}) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+    return _send(() => _client.get(uri, headers: {'Accept': 'application/json'}), seconds: 20);
+  }
+
+  Future<dynamic> _post(String path, Map<String, dynamic> body, {required int seconds}) {
+    final uri = Uri.parse('$baseUrl$path');
+    return _send(
+      () => _client.post(uri,
+          headers: {'Accept': 'application/json', 'Content-Type': 'application/json; charset=utf-8'},
+          body: jsonEncode(body)),
+      seconds: seconds,
+    );
+  }
+
+  Future<dynamic> _send(Future<http.Response> Function() request, {required int seconds}) async {
     final http.Response response;
     try {
-      response = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 20));
+      response = await request().timeout(Duration(seconds: seconds));
     } catch (_) {
       // 서버가 꺼져 있거나 주소가 틀린 경우. 앱이 죽지 않고 안내 문구를 보여 주게 합니다.
       throw const ApiException('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
@@ -78,6 +121,8 @@ class ApiClient {
   String _detailOf(String text, int status) {
     try {
       final json = jsonDecode(text);
+      // FastAPI 는 없는 주소에 영어 "Not Found" 를 줍니다. 서버가 아직 그 기능 없이 배포된 경우라 따로 알려 줍니다.
+      if (json is Map && json['detail'] == 'Not Found') return '서버에 아직 이 기능이 없어요. (서버를 다시 배포해야 해요)';
       if (json is Map && json['detail'] is String) return json['detail'] as String;
     } catch (_) {}
     if (status == 404) return '찾을 수 없어요.';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api/api_client.dart';
 import 'app_scope.dart';
 import 'brand.dart';
+import 'controllers/ask_controller.dart';
 import 'controllers/bike_controller.dart';
 import 'controllers/packing_controller.dart';
 import 'screens/bike_page.dart';
@@ -21,9 +22,11 @@ class _BikeAppState extends State<BikeApp> {
   late final ShellController _shell = ShellController();
   late final PackingController _packing = PackingController();
   late final BikeController _bike = BikeController(api: widget.api)..load();
+  late final AskController _ask = AskController(api: widget.api);
 
   @override
   void dispose() {
+    _ask.dispose();
     _bike.dispose();
     _packing.dispose();
     _shell.dispose();
@@ -33,9 +36,11 @@ class _BikeAppState extends State<BikeApp> {
   @override
   Widget build(BuildContext context) {
     return AppScope(
+      api: widget.api,
       bike: _bike,
       packing: _packing,
       shell: _shell,
+      ask: _ask,
       child: MaterialApp(
         title: Brand.name,
         debugShowCheckedModeBanner: false,

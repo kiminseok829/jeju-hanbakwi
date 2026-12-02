@@ -1,4 +1,5 @@
 import 'package:jeju_hanbakwi/api/api_client.dart';
+import 'package:jeju_hanbakwi/models/ai.dart';
 import 'package:jeju_hanbakwi/models/bike.dart';
 
 // 테스트에서 쓰는 서버 응답 JSON (docs/api.md 의 "자전거 일주" 모양). 값은 배포 서버의 실제 값 몇 개를 줄여 담았습니다.
@@ -127,4 +128,65 @@ class FakeApi extends ApiClient {
 
   @override
   Future<List<PackingItem>> getPacking() => _answer(packing);
+
+  // ---- AI ----
+  final List<String> asked = []; // 받은 질문
+  final List<Map<String, Object?>> planCalls = []; // 받은 일정 요청
+
+  @override
+  Future<AskAnswer> postAsk(String question) {
+    asked.add(question);
+    return _answer(AskAnswer.fromJson(askJson(question)));
+  }
+
+  @override
+  Future<PlanResult> postPlan({
+    required String message,
+    required int days,
+    required int start,
+    List<PlanDay> current = const [],
+    List<({String role, String text})> history = const [],
+    bool auto = false,
+  }) {
+    planCalls.add({'message': message, 'days': days, 'start': start, 'current': current.length, 'history': history.length, 'auto': auto});
+    // "하루 더" 면 날을 하나 늘린 것처럼, 아니면 받은 날 수로 (인증센터 3곳이라 3일까지)
+    final n = (message.contains('하루 더') ? (current.isEmpty ? days : current.length) + 1 : days).clamp(1, 3);
+    return _answer(PlanResult.fromJson(planJson(n)));
+  }
+}
+
+Map<String, dynamic> askJson(String question) => {
+      'answer': '가장 힘든 곳은 다락쉼터 → 송악산 구간이에요. ($question)',
+      'refs': [
+        {'id': 'seg-2', 'kind': '구간', 'title': '다락쉼터 → 송악산', 'sub': '30km · 최고 165m'},
+        {'id': 'spot-S004', 'kind': '쉼터', 'title': '협재해수욕장', 'sub': '해변', 'segment_id': 2},
+      ],
+      'source': 'ai',
+      'model': '가짜-모델',
+    };
+
+/// 인증센터 3곳(용두암 → 다락쉼터 → 송악산 → 용두암)을 [n] 일로 나눈 서버 응답.
+Map<String, dynamic> planJson(int n) {
+  const stops = [('C1', '용두암'), ('C2', '다락쉼터'), ('C3', '송악산'), ('C1', '용두암')];
+  final ends = switch (n) { 1 => [3], 2 => [2, 3], _ => [1, 2, 3] };
+  var prev = 0;
+  final days = <Map<String, dynamic>>[];
+  for (final e in ends) {
+    days.add({
+      'day': days.length + 1, 'from_id': stops[prev].$1, 'from_name': stops[prev].$2,
+      'to_id': stops[e].$1, 'to_name': stops[e].$2, 'km': 20.0 * (e - prev), 'max_height': 24, 'level': '평지',
+      'tip': '${days.length + 1}일차 한마디',
+    });
+    prev = e;
+  }
+  return {
+    'reply': '${n - 1}박 $n일로 나눴어요.',
+    'summary': [for (final d in days) '${d['day']}일차 ${d['km']}km'].join(' · '),
+    'notes': [],
+    'source': 'ai',
+    'model': '가짜-모델',
+    'start': 1,
+    'trip_name': n == 1 ? '당일 일주' : '${n - 1}박 $n일',
+    'days': days,
+  };
 }

@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../app_scope.dart';
 import '../brand.dart';
 import '../controllers/bike_controller.dart';
-import '../scroll_spy.dart';
 import '../sections/course_section.dart';
 import '../sections/home_section.dart';
 import '../sections/packing_section.dart';
 import '../sections/spots_section.dart';
 import '../sections/stay_section.dart';
 import '../theme.dart';
+import '../widgets/ai_ask_sheet.dart';
+import '../widgets/ai_bits.dart';
 import '../widgets/bike_data_view.dart';
 import '../widgets/bookmark.dart';
 import '../widgets/state_views.dart';
 
-/// 앱의 한 장짜리 화면. 홈 → 준비물 → 코스·경사 → 쉼터 → 숙소를 한 권의 책처럼 위에서 아래로 이어 붙였습니다.
-/// - 손으로 넘기면 끝까지 다 읽을 수 있고, 지금 읽는 구역의 책갈피가 아래에서 올라옵니다.
-/// - 아래 책갈피를 누르면 그 구역으로 넘어갑니다.
+/// 앱의 첫 화면: 다섯 장짜리 책.
+/// - 장마다 위아래로 끝까지 읽고, 옆으로 밀면(또는 장 끝의 "다음 장" 을 누르면) 다음 장이 펼쳐집니다.
+/// - 아래 책갈피를 누르면 그 장으로 넘어가고, 지금 펼친 장의 책갈피에 리본이 내려옵니다.
+/// - 오른쪽 아래 AI 버튼은 어느 장에서나 떠 있습니다.
+///
+/// 왜 한 장으로 길게 잇지 않았나: 준비물(20가지)처럼 긴 장이 있어 다음 내용까지 너무 멀고,
+/// 장 표지·바로가기·책갈피가 겹쳐 복잡해 보였습니다 (2026-12-02). 장을 나누되 손으로 넘길 수 있게 했습니다.
 class BikePage extends StatefulWidget {
   const BikePage({super.key});
 
@@ -26,20 +30,9 @@ class BikePage extends StatefulWidget {
 }
 
 class _BikePageState extends State<BikePage> {
-  final _scroll = ScrollController();
-  final _keys = List.generate(bookmarks.length, (_) => GlobalKey());
+  final _pages = PageController();
   ShellController? _shell;
   int _seenJump = 0;
-
-  /// 책갈피를 눌러 넘어가는 동안은 "지금 읽는 구역" 을 다시 계산하지 않습니다.
-  /// (넘어가는 길에 지나치는 구역의 책갈피가 깜빡이며 올라오지 않게)
-  bool _jumping = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(_onScroll);
-  }
 
   @override
   void didChangeDependencies() {
@@ -55,50 +48,22 @@ class _BikePageState extends State<BikePage> {
   @override
   void dispose() {
     _shell?.removeListener(_onShell);
-    _scroll.dispose();
+    _pages.dispose();
     super.dispose();
   }
 
-  /// 책갈피(또는 "쉬어 갈 곳 보기" 같은 버튼)가 새로 눌렸으면 그 구역으로 넘깁니다.
+  /// 책갈피(또는 "쉬어 갈 곳 보기"·AI 답의 "보기") 가 새로 눌렸으면 그 장으로 넘깁니다.
   void _onShell() {
     final shell = _shell!;
-    if (shell.jumpCount == _seenJump) return;
+    if (shell.jumpCount == _seenJump || !_pages.hasClients) return;
     _seenJump = shell.jumpCount;
-    _jumpTo(shell.jumpTarget);
-  }
-
-  /// 구역 맨 위가 화면 맨 위에 오는 스크롤 위치. 아직 그려지지 않았으면 null.
-  double? _topOf(int i) {
-    final box = _keys[i].currentContext?.findRenderObject();
-    if (box == null || !box.attached) return null;
-    return RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
-  }
-
-  Future<void> _jumpTo(int i) async {
-    final top = _topOf(i);
-    if (top == null || !_scroll.hasClients) return;
-    final pos = _scroll.position;
-    _jumping = true;
-    try {
-      await _scroll.animateTo(
-        top.clamp(pos.minScrollExtent, pos.maxScrollExtent),
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOutCubic,
-      );
-    } finally {
-      _jumping = false;
+    final from = _pages.page?.round() ?? 0;
+    // 멀리 떨어진 장은 사이의 장을 모두 지나가며 넘기면 어지러워서 바로 펼칩니다.
+    if ((shell.jumpTarget - from).abs() > 1) {
+      _pages.jumpToPage(shell.jumpTarget);
+    } else {
+      _pages.animateToPage(shell.jumpTarget, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
     }
-  }
-
-  void _onScroll() {
-    if (_jumping || !_scroll.hasClients) return;
-    final pos = _scroll.position;
-    _shell?.reading(currentSection(
-      [for (var i = 0; i < _keys.length; i++) _topOf(i)],
-      offset: pos.pixels,
-      viewport: pos.viewportDimension,
-      maxExtent: pos.maxScrollExtent,
-    ));
   }
 
   @override
@@ -108,14 +73,17 @@ class _BikePageState extends State<BikePage> {
       body: SafeArea(
         bottom: false,
         child: BikeDataView(
-          builder: (context, bike) => SingleChildScrollView(
-            controller: _scroll,
-            padding: const EdgeInsets.only(bottom: 24),
-            child: CenteredBody(maxWidth: 860, child: _book(bike)),
+          builder: (context, bike) => PageView(
+            controller: _pages,
+            onPageChanged: shell.reading,
+            children: [
+              for (var i = 0; i < bookmarks.length; i++) _Chapter(index: i, child: _section(i, bike)),
+            ],
           ),
         ),
       ),
-      // 책갈피 막대만 다시 그립니다. (위의 긴 내용은 책갈피가 바뀔 때마다 다시 그리지 않음)
+      floatingActionButton: AiFab(onPressed: () => showAskSheet(context)),
+      // 책갈피 막대만 다시 그립니다. (장의 긴 내용은 책갈피가 바뀔 때마다 다시 그리지 않음)
       bottomNavigationBar: ListenableBuilder(
         listenable: shell,
         builder: (context, _) => BookmarkBar(selected: shell.section, onTap: shell.goTo),
@@ -123,31 +91,106 @@ class _BikePageState extends State<BikePage> {
     );
   }
 
-  /// 구역 다섯 개를 차례로. 구역마다 맨 위에 책갈피 표지(02 · 준비물 …)를 붙입니다.
-  Widget _book(BikeController bike) {
-    Widget chapter(int i, Widget body) => Column(
-          key: _keys[i],
+  Widget _section(int i, BikeController bike) => switch (i) {
+        Sections.home => HomeSection(bike: bike),
+        Sections.packing => PackingSection(bike: bike),
+        Sections.course => CourseSection(bike: bike),
+        Sections.spots => SpotsSection(bike: bike),
+        _ => StaySection(bike: bike),
+      };
+}
+
+/// 한 장: 위아래로 끝까지 읽고, 맨 끝에 "다음 장" 카드. 다른 장에 다녀와도 읽던 자리가 남게 합니다(keep alive).
+class _Chapter extends StatefulWidget {
+  const _Chapter({required this.index, required this.child});
+  final int index;
+  final Widget child;
+
+  @override
+  State<_Chapter> createState() => _ChapterState();
+}
+
+class _ChapterState extends State<_Chapter> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final last = widget.index == bookmarks.length - 1;
+    return SingleChildScrollView(
+      // 아래 여백: 떠 있는 AI 버튼에 마지막 내용이 가리지 않게
+      padding: const EdgeInsets.only(bottom: 88),
+      child: CenteredBody(
+        maxWidth: 860,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [if (i > 0) BookmarkTag(index: i), body],
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        chapter(Sections.home, HomeSection(bike: bike)),
-        chapter(Sections.packing, PackingSection(bike: bike)),
-        chapter(Sections.course, CourseSection(bike: bike)),
-        chapter(Sections.spots, SpotsSection(bike: bike)),
-        chapter(Sections.stay, StaySection(bike: bike)),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 24, 16, 0),
-          child: Text('— 끝 · 즐거운 일주 되세요 🚲 —',
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+          children: [
+            widget.child,
+            if (last) const _TheEnd() else _NextChapter(next: widget.index + 1),
+          ],
         ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text(Brand.footer, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+      ),
+    );
+  }
+}
+
+/// 장 끝의 "다음 장" 카드: 끝까지 읽은 사람에게 이어서 볼 곳을 알려 줍니다. (옆으로 밀어도 넘어감)
+class _NextChapter extends StatelessWidget {
+  const _NextChapter({required this.next});
+  final int next;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = bookmarks[next];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+      child: Card(
+        child: InkWell(
+          onTap: () => AppScope.of(context).shell.goTo(next),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                Ribbon(width: 28, height: 36, child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Icon(b.icon, size: 16, color: Colors.white),
+                )),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('다음 장', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                      Text(b.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                ),
+                const Text('옆으로 넘기기', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                const Icon(Icons.chevron_right, color: AppColors.primary),
+              ],
+            ),
+          ),
         ),
-      ],
+      ),
+    );
+  }
+}
+
+class _TheEnd extends StatelessWidget {
+  const _TheEnd();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(16, 28, 16, 0),
+      child: Column(
+        children: [
+          Text('— 끝 · 즐거운 일주 되세요 🚲 —', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
+          SizedBox(height: 8),
+          Text(Brand.footer, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+        ],
+      ),
     );
   }
 }

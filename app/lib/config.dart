@@ -33,3 +33,7 @@ String resolveApiUrl(String defined, {required bool isWeb}) {
   }
   return url;
 }
+
+/// 자전거 일주 웹(bike/)의 배포 주소. 공개 주소라 비밀이 아닙니다.
+/// 앱이 아직 갖지 못한 화면(지도 위 전체 루트 trip.html)은 이 웹 화면을 열어 보여 줍니다.
+const String bikeSiteUrl = 'https://jeju-hanbakwi-bike.vercel.app';

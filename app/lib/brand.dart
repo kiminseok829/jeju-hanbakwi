@@ -11,6 +11,23 @@ class Brand {
     (title: '귤 하나가 힘이 되는 순간', sub: '옷 말고, 이런 것도 챙기세요', sky: [0xFFFFE08A, 0xFFFFB33C, 0xFFE56A1A]),
   ];
 
+  // ---- AI (웹 bike/ask.js · bike/plan.js 와 같은 예시) ----
+  static const String askHint = "무엇이든 물어보세요 — '얼마나 힘들어?'";
+  static const askExamples = [
+    '얼마나 힘들어?',
+    '쉬어 가기 좋은 해변 추천해줘',
+    '가장 힘든 구간은 어디야?',
+    '귤 말고 뭘 챙겨야 해?',
+    '3일이면 하루에 몇 km 달려?',
+    '성산 근처에서 자고 싶어',
+  ];
+  static const String aiPlanButton = 'AI로 일정 짜기';
+  static const String planTitle = 'AI 일주 일정 만들기';
+  static const String planBody = 'AI 가 하루에 어디까지 갈지 짜고 날마다 한마디를 붙여 줘요. 마음에 안 들면 대화로 고쳐 보세요.';
+  static const planSuggestions = ['둘째 날 좀 짧게 해줘', '하루 더 늘려줘', '오르막 있는 날은 일찍 끝내고 싶어', '처음부터 다시 짜 줘'];
+  static const otherSuggestions = ['하루 만에 다 돌고 싶어', '일주일 동안 천천히 돌래', '하루 40km 이하로', '처음부터 다시 짜 줘'];
+  static const String planFineNote = '쉼터·포구에서 하루를 마치는 세밀한 조절은 아직 웹에서만 돼요.';
+
   static const String daysSmall = '나만의 일주 일정 만들기';
   static const String daysTitle = '며칠 동안 달려 볼까요?';
   static const String packingTitle = '옷은 챙겼는데, 귤은요?';

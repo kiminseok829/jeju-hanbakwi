@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   static const primary = Color(0xFFF26B1D); // 감귤 오렌지: 주요 버튼, 선택된 칩
   static const primaryDark = Color(0xFFD4560F); // 눌림
+  static const aiEnd = Color(0xFFF5A623); // AI 딱지·버튼 그라데이션 끝 (웹 .ai-badge 와 같음)
   static const secondary = Color(0xFF0F766E); // 바다 틸: 태그, 링크
   static const ink = Color(0xFF1F2430); // 본문 글자
   static const muted = Color(0xFF6B7280); // 보조 글자

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-// 책갈피 감성: 한 권의 책처럼 위에서 아래로 이어 읽고, 아래 막대의 책갈피로 원하는 장을 펼칩니다.
-// 고른 책갈피는 위에서 리본이 내려오고, 구역마다 같은 리본 표지가 붙어 "지금 몇 장인지" 알려 줍니다.
+// 책갈피 감성: 한 권의 책처럼 장을 옆으로 넘기고, 아래 막대의 책갈피로 원하는 장을 펼칩니다.
+// 고른 책갈피는 위에서 리본이 내려와 "지금 몇 장인지" 알려 줍니다.
 
 /// 책갈피 다섯 개. 순서는 app_scope.dart 의 Sections 와 같습니다.
 const bookmarks = [
@@ -128,48 +128,6 @@ class _BookmarkItem extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// 구역 맨 위의 리본 표지: "02 · 준비물". 아래 책갈피와 같은 모양이라 어느 장인지 이어서 느껴집니다.
-class BookmarkTag extends StatelessWidget {
-  const BookmarkTag({super.key, required this.index});
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = bookmarks[index];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 장이 바뀌는 곳: 책의 쪽 경계처럼 옅은 선
-          const Divider(height: 1, color: AppColors.line),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Ribbon(
-                width: 28,
-                height: 36,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Icon(b.icon, size: 16, color: Colors.white),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${(index + 1).toString().padLeft(2, '0')} · ${b.label}',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

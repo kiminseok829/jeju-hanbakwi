@@ -41,12 +41,12 @@ flutter test      # 단위·위젯 테스트
 
 | 폴더·파일 | 하는 일 |
 |---|---|
-| `main.dart`, `app.dart` | 앱 시작점과 기본 틀. `app_scope.dart` 는 화면 어디서든 자료·준비물 체크·책갈피 이동을 꺼내 쓰는 통로 |
-| `screens/bike_page.dart` | 한 장짜리 화면. 다섯 구역을 위에서 아래로 이어 붙이고, 아래 책갈피와 스크롤을 서로 맞춤 |
-| `sections/` | 구역 다섯 개: 홈 · 준비물 · 코스·경사 · 쉼터 · 숙소 (각자 넘기지 않고 한 장에 이어 붙는 조각) |
-| `scroll_spy.dart` | "지금 어느 구역을 읽나" 를 정하는 순수 함수(화면 위 30% 선 기준, 맨 끝이면 마지막 구역) |
-| `controllers/` | `bike_controller`(서버 자료 다섯 가지를 한 번에 불러와 탭들이 함께 씀), `packing_controller`(체크·거르기) |
-| `widgets/` | 책갈피 막대·리본 표지(`bookmark`), 고도 그래프(`elevation_chart`), 쉼터 카드, 바깥 링크 열기, 구역 제목·숫자 상자, 상태 화면 |
+| `main.dart`, `app.dart` | 앱 시작점과 기본 틀. `app_scope.dart` 는 화면 어디서든 서버·자료·준비물 체크·책갈피 이동·AI 질문을 꺼내 쓰는 통로 |
+| `screens/bike_page.dart` | 다섯 장짜리 책. 장마다 위아래로 읽고 옆으로 밀면 다음 장, 아래 책갈피로 바로 펼침. AI 버튼은 어느 장에서나 떠 있음 |
+| `screens/plan_screen.dart` | AI 일주 일정 만들기 (웹 plan.html 과 같은 순서: 조건 → AI 대화 → 미리보기 → 이 일정으로 도전!) |
+| `sections/` | 장 다섯 개의 내용: 홈(AI 검색창 · AI로 일정 짜기) · 준비물 · 코스·경사 · 쉼터 · 숙소 |
+| `controllers/` | `bike_controller`(서버 자료 다섯 가지를 한 번에 불러와 탭들이 함께 씀), `packing_controller`(체크·거르기), `ask_controller`(AI 질문), `plan_controller`(AI 일정 대화) |
+| `widgets/` | 책갈피 막대·리본(`bookmark`), AI 딱지·검색창·떠 있는 버튼(`ai_bits`), AI 답 창(`ai_ask_sheet`), 고도 그래프(`elevation_chart`), 쉼터 카드, 바깥 링크 열기, 구역 제목·숫자 상자, 상태 화면 |
 | `models/bike.dart` | 서버 응답 모양(요약 · 인증센터 · 구간 · 쉼터 · 준비물) |
 | `api/api_client.dart` | 서버와 통하는 **유일한 문**. 화면과 컨트롤러는 http 를 직접 부르지 않음 |
 | `bike_format.dart` | 화면 글(시간·거리·가장 가파른 곳)과 바깥 주소(카카오맵·Trip.com), 경사 나누기. 웹 `bike/app.js` 와 같은 글이 나오게 맞춤 |
@@ -58,7 +58,7 @@ flutter test      # 단위·위젯 테스트
 |---|---|
 | 서비스 이름, 슬라이드, 구역 제목·안내 문구 | `lib/brand.dart` |
 | 색(브랜드 색, 난이도 색), 모서리 | `lib/theme.dart` (`AppColors`, `AppRadius`) |
-| 책갈피(이름·아이콘·순서) | `lib/widgets/bookmark.dart` 의 `bookmarks`, `lib/app_scope.dart` 의 `Sections`, `lib/screens/bike_page.dart` 의 구역 순서 (셋을 같게) |
+| 책갈피(이름·아이콘·순서) | `lib/widgets/bookmark.dart` 의 `bookmarks`, `lib/app_scope.dart` 의 `Sections`, `lib/screens/bike_page.dart` 의 장 순서 (셋을 같게) |
 | 쉼터·구간·준비물 내용 | 앱이 아니라 DB(`supabase/seed_bike.sql`) — 앱은 서버가 주는 대로 보여 줍니다 |
 | 새 서버 주소 쓰기 | ① `docs/api.md` ② `lib/models/` ③ `lib/api/api_client.dart` ④ 컨트롤러 ⑤ `test/api_client_test.dart` |
 
