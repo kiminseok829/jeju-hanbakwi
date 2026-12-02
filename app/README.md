@@ -7,11 +7,21 @@
 ## 실행 방법
 
 ```bash
+cd app
 flutter pub get
-cp env.example.json env.json        # Windows PowerShell 은 copy 를 쓰세요
-flutter run --dart-define-from-file=env.json                 # 안드로이드 에뮬레이터
-flutter run -d chrome --dart-define-from-file=env.json       # 크롬
+copy env.example.json env.json      # Git Bash 는 cp. 처음 한 번만
+flutter emulators                                            # 에뮬레이터 이름 보기
+flutter emulators --launch Medium_Phone_API_37.0             # 에뮬레이터 켜기 (1~2분)
+flutter devices                                              # emulator-5554 가 보이면 준비 끝
+flutter run -d emulator-5554 --dart-define-from-file=env.json   # 안드로이드 에뮬레이터
+flutter run -d chrome --dart-define-from-file=env.json          # 크롬
 ```
+
+실행 중 터미널에서 `r` 은 바로 다시 그리기(hot reload), `R` 은 처음부터 다시, `q` 는 끝내기입니다.
+
+처음 안드로이드로 빌드할 때 필요한 것:
+- Gradle 9.5.0 (Android Studio 에 들어 있는 JDK 25 를 쓰려면 9.1 이상이어야 합니다)
+- Android NDK 28.2.13676358 — 없으면 빌드가 멈춥니다. `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\android.exe sdk install ndk/28.2.13676358`
 
 ## 설정 값 (`env.json`)
 
