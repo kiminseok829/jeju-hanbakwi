@@ -11,7 +11,9 @@
 // image 에 직접 찍은 사진 경로(예: "images/slide1.jpg")를 넣으면 그 사진이 나옵니다.
 // 사진이 없으면 sky(하늘색)와 그림으로 대신 보여 줍니다.
 const SLIDES = [
+  // map: 슬라이드 위에 띄우는 코스 안내도 (제주특별자치도 공식 안내도, 위쪽 제목 줄만 잘라 냄). mapCredit 은 그 아래 출처.
   { title: "바다를 끼고 달리는 234km", sub: "제주 환상자전거길 · 인증센터 10곳", image: "",
+    map: "images/course-map.png", mapCredit: "코스 안내도: 제주특별자치도",
     sky: ["#ffb35c", "#f26b1d", "#8a3f5c"], link: "#course" },
   { title: "애월 해안도로, 노을 속으로", sub: "용두암 → 다락쉼터 · 고도 24m 이하 평지", image: "",
     sky: ["#ffd29a", "#f58a4b", "#5a4a7a"], link: "#course" },
