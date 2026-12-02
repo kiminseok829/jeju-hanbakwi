@@ -39,8 +39,7 @@ String raisedBookmark(WidgetTester tester) {
 }
 
 /// 지금 펼친 장의 세로 스크롤 (슬라이드·구간 칩처럼 가로로 넘기는 것은 빼고).
-Finder get pageScroll =>
-    find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+Finder get pageScroll => find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
 
 /// [finder] 가 보일 때까지 지금 장을 손으로 내리듯 넘깁니다.
 Future<void> scrollTo(WidgetTester tester, Finder finder) async {
@@ -168,6 +167,18 @@ void main() {
     await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.widgetWithText(TextField, '예: 둘째 날 좀 짧게 해줘'));
     expect(field.focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('홈 첫 슬라이드: 제주 환상자전거길 코스 안내도와 출처', (tester) async {
+    await pumpApp(tester);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/course_map.png',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('코스 안내도: 제주특별자치도'), findsOneWidget);
+    expect(find.text('바다를 끼고 달리는 234km'), findsOneWidget);
   });
 
   testWidgets('홈: 요약 숫자와 일정 고르기', (tester) async {
@@ -307,10 +318,12 @@ void main() {
     await pumpApp(tester);
     await tapBookmark(tester, '쉼터');
     // 구간 칩은 가로로 넘치는 줄이라, 화면 밖에 미리 만들어 둔 칩까지 찾습니다(skipOffstage: false).
-    final chip = tester.widget<ChoiceChip>(find.ancestor(
-      of: find.text('송악산 → 용두암 0', skipOffstage: false),
-      matching: find.byType(ChoiceChip, skipOffstage: false),
-    ));
+    final chip = tester.widget<ChoiceChip>(
+      find.ancestor(
+        of: find.text('송악산 → 용두암 0', skipOffstage: false),
+        matching: find.byType(ChoiceChip, skipOffstage: false),
+      ),
+    );
     expect(chip.onSelected, isNull);
   });
 

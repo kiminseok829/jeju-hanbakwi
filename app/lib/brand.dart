@@ -4,12 +4,16 @@ class Brand {
   static const String footer = '학습용 화면 구성 예시 · 거리와 높이는 대략적인 값이니 출발 전 실제 길과 날씨를 확인하세요.';
 
   /// 첫 화면 슬라이드 (웹 data.js 의 SLIDES). 색은 하늘 그라데이션 위→아래.
+  /// map: 슬라이드 위에 띄우는 코스 안내도 그림(없으면 빈 글자). 출처는 [courseMapCredit].
   static const slides = [
-    (title: '바다를 끼고 달리는 234km', sub: '제주 환상자전거길 · 인증센터 10곳', sky: [0xFFFFB35C, 0xFFF26B1D, 0xFF8A3F5C]),
-    (title: '애월 해안도로, 노을 속으로', sub: '용두암 → 다락쉼터 · 고도 24m 이하 평지', sky: [0xFFFFD29A, 0xFFF58A4B, 0xFF5A4A7A]),
-    (title: '송악산 → 법환, 165m까지 오르는 길', sub: '송악산 → 법환바당 · 일주에서 가장 높고 긴 오르막', sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E]),
-    (title: '귤 하나가 힘이 되는 순간', sub: '옷 말고, 이런 것도 챙기세요', sky: [0xFFFFE08A, 0xFFFFB33C, 0xFFE56A1A]),
+    (title: '바다를 끼고 달리는 234km', sub: '제주 환상자전거길 · 인증센터 10곳', sky: [0xFFFFB35C, 0xFFF26B1D, 0xFF8A3F5C], map: 'assets/course_map.png'),
+    (title: '애월 해안도로, 노을 속으로', sub: '용두암 → 다락쉼터 · 고도 24m 이하 평지', sky: [0xFFFFD29A, 0xFFF58A4B, 0xFF5A4A7A], map: ''),
+    (title: '송악산 → 법환, 165m까지 오르는 길', sub: '송악산 → 법환바당 · 일주에서 가장 높고 긴 오르막', sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E], map: ''),
+    (title: '귤 하나가 힘이 되는 순간', sub: '옷 말고, 이런 것도 챙기세요', sky: [0xFFFFE08A, 0xFFFFB33C, 0xFFE56A1A], map: ''),
   ];
+
+  /// 코스 안내도 출처 (제주특별자치도 공식 안내도, 위쪽 제목 줄만 잘라 냄)
+  static const String courseMapCredit = '코스 안내도: 제주특별자치도';
 
   // ---- AI (웹 bike/ask.js · bike/plan.js 와 같은 예시) ----
   static const String askHint = "무엇이든 물어보세요 — '얼마나 힘들어?'";

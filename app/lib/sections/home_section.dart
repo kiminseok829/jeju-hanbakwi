@@ -97,7 +97,7 @@ class _SlidesState extends State<_Slides> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.card),
         child: SizedBox(
-          height: 220,
+          height: 300, // 첫 슬라이드의 코스 안내도와 제목이 함께 들어가는 높이
           child: Stack(
             children: [
               PageView.builder(
@@ -123,6 +123,7 @@ class _SlidesState extends State<_Slides> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (s.map.isNotEmpty) ...[_CourseMap(asset: s.map), const SizedBox(height: 10)],
                         Text(s.title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         Text(s.sub, style: const TextStyle(color: Colors.white)),
@@ -131,7 +132,9 @@ class _SlidesState extends State<_Slides> {
                   );
                 },
               ),
-              const Positioned(right: 20, top: 16, child: Text('🚴‍♀️🍊', style: TextStyle(fontSize: 40))),
+              // 코스 안내도가 있는 슬라이드는 그림과 겹치지 않게 이모지를 숨깁니다.
+              if (Brand.slides[_index].map.isEmpty)
+                const Positioned(right: 20, top: 16, child: Text('🚴‍♀️🍊', style: TextStyle(fontSize: 40))),
               Positioned(
                 left: 20,
                 right: 8,
@@ -285,6 +288,42 @@ class _AiPlanButton extends StatelessWidget {
               const Icon(Icons.arrow_forward, color: AppColors.primaryDark),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 첫 슬라이드의 코스 안내도: 234km 한 바퀴와 인증센터 10곳을 흰 카드에 한눈에. 출처는 그림 아래 작게.
+class _CourseMap extends StatelessWidget {
+  const _CourseMap({required this.asset});
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2F4F3), // 안내도 바탕색과 같게
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 14, offset: Offset(0, 6))],
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: Image.asset(
+                asset,
+                fit: BoxFit.contain,
+                semanticLabel: '제주 환상자전거길 코스 안내도 — 인증센터 10곳과 구간별 거리',
+              ),
+            ),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: Text(Brand.courseMapCredit, style: TextStyle(fontSize: 10, color: AppColors.muted)),
+            ),
+          ],
         ),
       ),
     );
