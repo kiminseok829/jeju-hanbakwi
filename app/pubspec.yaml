@@ -72,6 +72,8 @@ flutter:
   assets:
     - assets/packing/
     - assets/course_map.png
+    - assets/slide_plan_example.png
+    - assets/slide_tangerine.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

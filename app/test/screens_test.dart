@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
+import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/screens/plan_screen.dart';
 import 'package:jeju_hanbakwi/widgets/ai_bits.dart';
 import 'package:jeju_hanbakwi/widgets/bookmark.dart';
 import 'package:jeju_hanbakwi/widgets/elevation_chart.dart';
 import 'package:jeju_hanbakwi/widgets/packing_art.dart';
+import 'package:jeju_hanbakwi/widgets/slide_art.dart';
 
 import 'support.dart';
 
@@ -179,6 +181,35 @@ void main() {
     );
     expect(find.text('코스 안내도: 제주특별자치도'), findsOneWidget);
     expect(find.text('바다를 끼고 달리는 234km'), findsOneWidget);
+  });
+
+  testWidgets('홈 슬라이드: 넘기면 AI 일정 예시 → 바람 → 귤, AI 일정 슬라이드를 누르면 3박 4일로 AI 일정 창', (tester) async {
+    final api = await pumpApp(tester);
+    // 지금 보이는 슬라이드 그림을 왼쪽으로 밀어 다음 장으로
+    Future<void> next() async {
+      await tester.drag(find.byType(SlideArt).hitTestable().first, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text(Brand.slides.first.title), findsOneWidget);
+    await next();
+    expect(find.text('3박 4일이면, AI가 이렇게 나눠요'), findsOneWidget);
+    await next();
+    expect(find.text('바람이 일정을 바꿔요'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('맞바람을 뚫고')), findsOneWidget);
+    await next();
+    expect(find.text('귤 하나가 힘이 되는 순간'), findsOneWidget);
+    expect(find.textContaining('천연 에너지젤'), findsOneWidget);
+
+    // 거꾸로 두 장 → AI 일정 슬라이드를 누르면 3박 4일(4일)로 열림
+    for (var i = 0; i < 2; i++) {
+      await tester.drag(find.byType(SlideArt).hitTestable().first, const Offset(300, 0));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('3박 4일이면, AI가 이렇게 나눠요'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanScreen), findsOneWidget);
+    expect(api.planCalls.single, containsPair('days', 4));
   });
 
   testWidgets('홈: 요약 숫자와 일정 고르기', (tester) async {

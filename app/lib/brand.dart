@@ -3,13 +3,37 @@ class Brand {
   static const String name = '제주 자전거 한 바퀴';
   static const String footer = '학습용 화면 구성 예시 · 거리와 높이는 대략적인 값이니 출발 전 실제 길과 날씨를 확인하세요.';
 
-  /// 첫 화면 슬라이드 (웹 data.js 의 SLIDES). 색은 하늘 그라데이션 위→아래.
-  /// map: 슬라이드 위에 띄우는 코스 안내도 그림(없으면 빈 글자). 출처는 [courseMapCredit].
+  /// 첫 화면 슬라이드 4장 (웹 data.js 의 SLIDES 와 같은 글). 2026-12-02 사용자와 함께 고름.
+  /// sky: 하늘 그라데이션 위→아래. art: 위쪽을 채우는 그림(widgets/slide_art.dart). go: 누르면 갈 곳.
   static const slides = [
-    (title: '바다를 끼고 달리는 234km', sub: '제주 환상자전거길 · 인증센터 10곳', sky: [0xFFFFB35C, 0xFFF26B1D, 0xFF8A3F5C], map: 'assets/course_map.png'),
-    (title: '애월 해안도로, 노을 속으로', sub: '용두암 → 다락쉼터 · 고도 24m 이하 평지', sky: [0xFFFFD29A, 0xFFF58A4B, 0xFF5A4A7A], map: ''),
-    (title: '송악산 → 법환, 165m까지 오르는 길', sub: '송악산 → 법환바당 · 일주에서 가장 높고 긴 오르막', sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E], map: ''),
-    (title: '귤 하나가 힘이 되는 순간', sub: '옷 말고, 이런 것도 챙기세요', sky: [0xFFFFE08A, 0xFFFFB33C, 0xFFE56A1A], map: ''),
+    (
+      title: '바다를 끼고 달리는 234km',
+      sub: '제주 환상자전거길 · 인증센터 10곳',
+      sky: [0xFFFFB35C, 0xFFF26B1D, 0xFF8A3F5C],
+      art: 'map',
+      go: 'course',
+    ),
+    (
+      title: '3박 4일이면, AI가 이렇게 나눠요',
+      sub: '며칠 갈지만 고르면 날마다 멈출 곳과 한마디까지 · AI로 일정 짜기 →',
+      sky: [0xFFFFD29A, 0xFFF58A4B, 0xFF5A4A7A],
+      art: 'plan',
+      go: 'plan4',
+    ),
+    (
+      title: '바람이 일정을 바꿔요',
+      sub: '출발 전 바람 방향 확인 · 맞바람 부는 날은 일정에 여유를',
+      sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E],
+      art: 'wind',
+      go: 'plan3',
+    ),
+    (
+      title: '귤 하나가 힘이 되는 순간',
+      sub: '껍질만 까면 되는 천연 에너지젤 · 수분과 당을 한 번에, 길가 무인 판매대에서도 사요',
+      sky: [0xFFFFE08A, 0xFFFFB33C, 0xFFE56A1A],
+      art: 'tangerine',
+      go: 'packing',
+    ),
   ];
 
   /// 코스 안내도 출처 (제주특별자치도 공식 안내도, 위쪽 제목 줄만 잘라 냄)
@@ -40,11 +64,9 @@ class Brand {
   static const String courseTitle = '구간별 코스 이야기';
   static const String courseNote = '용두암에서 서쪽으로 도는 순서';
   static const String spotsTitle = '달리다 쉬어 가기 좋은 곳';
-  static const String spotsSource =
-      '39곳은 한국관광공사 관광정보(TourAPI)에서, 20곳은 샘플 관광지에서 골랐습니다. 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.';
+  static const String spotsSource = '39곳은 한국관광공사 관광정보(TourAPI)에서, 20곳은 샘플 관광지에서 골랐습니다. 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.';
   static const String spotsPickNote = '특정 가게를 밀어 주지 않도록 랜드마크는 매번 무작위로 뽑고, AI 는 들를 이유와 둘러볼 순서만 정해요. 카페는 맨 뒤에 둬요.';
   static const String stayTitle = '인증센터 근처에서 묵기';
-  static const String stayBody =
-      '10곳의 인증센터를 기준으로 숙소를 찾아요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나오니 날짜만 고르세요.';
+  static const String stayBody = '10곳의 인증센터를 기준으로 숙소를 찾아요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나오니 날짜만 고르세요.';
   static const String stayAsk = '자전거를 맡길 수 있는지는 예약 전에 숙소에 꼭 물어보세요.';
 }

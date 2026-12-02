@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../app_scope.dart';
 import '../bike_format.dart';
 import '../brand.dart';
 import '../controllers/bike_controller.dart';
 import '../screens/plan_screen.dart';
 import '../theme.dart';
 import '../widgets/ai_bits.dart';
+import '../widgets/slide_art.dart';
 import '../widgets/links.dart';
 import '../widgets/section.dart';
 
@@ -40,7 +42,8 @@ class HomeSection extends StatelessWidget {
             children: [
               LinkButton(
                 label: '카카오맵',
-                url: 'https://map.kakao.com/?q=%EC%A0%9C%EC%A3%BC%20%ED%99%98%EC%83%81%EC%9E%90%EC%A0%84%EA%B1%B0%EA%B8%B8',
+                url:
+                    'https://map.kakao.com/?q=%EC%A0%9C%EC%A3%BC%20%ED%99%98%EC%83%81%EC%9E%90%EC%A0%84%EA%B1%B0%EA%B8%B8',
               ),
               LinkButton(label: 'Trip.com', url: 'https://kr.trip.com/hotels/list?city=737'),
               LinkButton(label: '기상청', url: 'https://www.weather.go.kr/w/index.do'),
@@ -53,6 +56,7 @@ class HomeSection extends StatelessWidget {
 }
 
 /// 큰 슬라이드. 5초마다 넘어가고, 손으로 넘기면 시계를 처음부터 다시 셉니다. (웹과 같음)
+/// 위쪽은 그림(SlideArt)이 꽉 채우고, 아래쪽에 제목. 누르면 그 내용이 있는 곳으로 갑니다.
 class _Slides extends StatefulWidget {
   const _Slides();
 
@@ -60,9 +64,11 @@ class _Slides extends StatefulWidget {
   State<_Slides> createState() => _SlidesState();
 }
 
-class _SlidesState extends State<_Slides> {
+class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
   static const _interval = Duration(seconds: 5);
   final _page = PageController();
+  // 바람·귤 그림이 함께 쓰는 시계 (4초에 한 바퀴)
+  late final AnimationController _clock = AnimationController(vsync: this, duration: const Duration(seconds: 4));
   Timer? _timer;
   int _index = 0;
   bool _auto = true;
@@ -71,6 +77,17 @@ class _SlidesState extends State<_Slides> {
   void initState() {
     super.initState();
     _restart();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 폰의 "애니메이션 줄이기" 를 켠 사람에게는 그림이 움직이지 않습니다.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _clock.stop();
+    } else if (!_clock.isAnimating) {
+      _clock.repeat();
+    }
   }
 
   void _restart() {
@@ -86,8 +103,24 @@ class _SlidesState extends State<_Slides> {
   @override
   void dispose() {
     _timer?.cancel();
+    _clock.dispose();
     _page.dispose();
     super.dispose();
+  }
+
+  /// 슬라이드를 누르면: 코스 → 코스·경사 장, AI 일정 → 그 날 수로 AI 일정 창, 귤 → 준비물 장.
+  void _open(String go) {
+    final shell = AppScope.of(context).shell;
+    switch (go) {
+      case 'course':
+        shell.goTo(Sections.course);
+      case 'packing':
+        shell.goTo(Sections.packing);
+      case 'plan4':
+        openPlan(context, 4);
+      case 'plan3':
+        openPlan(context, 3);
+    }
   }
 
   @override
@@ -97,7 +130,7 @@ class _SlidesState extends State<_Slides> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.card),
         child: SizedBox(
-          height: 300, // 첫 슬라이드의 코스 안내도와 제목이 함께 들어가는 높이
+          height: 320,
           child: Stack(
             children: [
               PageView.builder(
@@ -109,36 +142,56 @@ class _SlidesState extends State<_Slides> {
                 },
                 itemBuilder: (context, i) {
                   final s = Brand.slides[i];
-                  return Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [for (final c in s.sky) Color(c)],
+                  return GestureDetector(
+                    onTap: () => _open(s.go),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [for (final c in s.sky) Color(c)],
+                        ),
                       ),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
-                    alignment: Alignment.bottomLeft,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (s.map.isNotEmpty) ...[_CourseMap(asset: s.map), const SizedBox(height: 10)],
-                        Text(s.title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 4),
-                        Text(s.sub, style: const TextStyle(color: Colors.white)),
-                      ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 위쪽: 그림이 가장자리까지 꽉 차게
+                          Expanded(
+                            child: SlideArt(kind: s.art, clock: _clock),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  s.sub,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
               ),
-              // 코스 안내도가 있는 슬라이드는 그림과 겹치지 않게 이모지를 숨깁니다.
-              if (Brand.slides[_index].map.isEmpty)
-                const Positioned(right: 20, top: 16, child: Text('🚴‍♀️🍊', style: TextStyle(fontSize: 40))),
               Positioned(
                 left: 20,
                 right: 8,
-                bottom: 6,
+                bottom: 2,
                 child: Row(
                   children: [
                     Text('${_index + 1}/${Brand.slides.length}', style: const TextStyle(color: Colors.white)),
@@ -232,7 +285,10 @@ class _DaysBannerState extends State<_DaysBanner> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(Brand.daysSmall, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+            const Text(
+              Brand.daysSmall,
+              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 4),
             const Text(Brand.daysTitle, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
@@ -241,7 +297,11 @@ class _DaysBannerState extends State<_DaysBanner> {
               runSpacing: 8,
               children: [
                 for (final d in const [2, 3, 4, 5])
-                  ChoiceChip(label: Text(tripName(d)), selected: _days == d, onSelected: (_) => setState(() => _days = d)),
+                  ChoiceChip(
+                    label: Text(tripName(d)),
+                    selected: _days == d,
+                    onSelected: (_) => setState(() => _days = d),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -281,49 +341,16 @@ class _AiPlanButton extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(Brand.aiPlanButton, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                    Text('${tripName(days)} · 날마다 어디까지 갈지 AI 가 짜 줘요', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    Text(
+                      '${tripName(days)} · 날마다 어디까지 갈지 AI 가 짜 줘요',
+                      style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                    ),
                   ],
                 ),
               ),
               const Icon(Icons.arrow_forward, color: AppColors.primaryDark),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 첫 슬라이드의 코스 안내도: 234km 한 바퀴와 인증센터 10곳을 흰 카드에 한눈에. 출처는 그림 아래 작게.
-class _CourseMap extends StatelessWidget {
-  const _CourseMap({required this.asset});
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF2F4F3), // 안내도 바탕색과 같게
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 14, offset: Offset(0, 6))],
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: Image.asset(
-                asset,
-                fit: BoxFit.contain,
-                semanticLabel: '제주 환상자전거길 코스 안내도 — 인증센터 10곳과 구간별 거리',
-              ),
-            ),
-            const Align(
-              alignment: Alignment.centerRight,
-              child: Text(Brand.courseMapCredit, style: TextStyle(fontSize: 10, color: AppColors.muted)),
-            ),
-          ],
         ),
       ),
     );
