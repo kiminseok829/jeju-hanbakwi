@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:jeju_hanbakwi/app_scope.dart';
 import 'package:jeju_hanbakwi/bike_format.dart';
 import 'package:jeju_hanbakwi/controllers/ask_controller.dart';
 import 'package:jeju_hanbakwi/controllers/plan_controller.dart';
+import 'package:jeju_hanbakwi/controllers/spot_pick_controller.dart';
 import 'package:jeju_hanbakwi/models/ai.dart';
 
 import 'api_client_test.dart' show jsonResponse;
@@ -170,6 +172,50 @@ void main() {
       expect(c.otherMode, isTrue);
       c.pickDate(DateTime(2026, 12, 5));
       expect(api.planCalls.length, 1);
+    });
+  });
+
+  group('구간 추천 (api_client · SpotPickController)', () {
+    test('GET /bike/segments/{id}/recommend 를 exclude 와 함께 부르고 모양을 읽는다', () async {
+      Uri? seen;
+      final api = ApiClient(
+        baseUrl: 'http://fake',
+        client: MockClient((req) async {
+          seen = req.url;
+          return jsonResponse({
+            'segment_id': 2,
+            'landmark': {...spotJson('S004', 2, '협재해수욕장'), 'reason': '물빛이 좋아요'},
+            'more': [
+              {...spotJson('S009', 2, '카페'), 'kind': '카페', 'reason': '커피 한 잔'}
+            ],
+            'source': 'ai',
+            'model': 'm',
+          });
+        }),
+      );
+      final p = await api.getRecommend(2, exclude: 'S001');
+      expect(seen.toString(), 'http://fake/bike/segments/2/recommend?exclude=S001');
+      expect(p.fromAi, isTrue);
+      expect(p.landmark!.spot.name, '협재해수욕장');
+      expect(p.landmark!.reason, '물빛이 좋아요');
+      expect(p.more.single.reason, '커피 한 잔');
+    });
+
+    test('한 번 받은 구간은 기억하고, 서버가 안 되면 직접 뽑는다', () async {
+      final api = FakeApi();
+      final c = SpotPickController(api: api, rng: Random(1));
+      final seg1 = spots.where((s) => s.segmentId == 1).toList();
+      await c.ensure(1, seg1);
+      await c.ensure(1, seg1);
+      expect(api.recommendCalls.length, 1);
+      expect(c.pickOf(1)!.fromAi, isTrue);
+
+      api.recommendFail = true;
+      await c.reroll(1, seg1);
+      expect(api.recommendCalls.last, (1, 'S002'));
+      expect(c.pickOf(1)!.fromAi, isFalse); // 자동 추천
+      expect(c.pickOf(1)!.landmark!.spot.id, isNot('S002'));
+      expect(c.isLoading(1), isFalse);
     });
   });
 }

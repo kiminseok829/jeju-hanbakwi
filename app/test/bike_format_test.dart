@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/bike_format.dart';
 import 'package:jeju_hanbakwi/models/bike.dart';
@@ -61,10 +63,25 @@ void main() {
     expect(surprise.expand((g) => g.$3).map((i) => i.name), ['귤 3~4개', '예비 튜브']);
   });
 
-  test('featuredOf: featured 가 있으면 그곳, 없으면 첫 곳, 비면 null', () {
-    expect(featuredOf(spots.where((s) => s.segmentId == 1).toList())?.name, '애월 한담');
-    expect(featuredOf(spots.where((s) => s.segmentId == 2).toList())?.name, '협재해수욕장');
-    expect(featuredOf(const <BikeSpot>[]), isNull);
+  test('자동 추천: 가게는 랜드마크로 뽑지 않고 맨 뒤, 방금 본 곳은 빼고, 이유는 라이더 한마디', () {
+    final cafe = BikeSpot.fromJson({...spotJson('S009', 1, '카페 바당'), 'kind': '카페'});
+    final list = [...spots.where((s) => s.segmentId == 1), cafe];
+    expect(isShop(cafe), isTrue);
+    expect(isShop(list.first), isFalse);
+    final seen = <String>{};
+    for (var seed = 0; seed < 30; seed++) {
+      final p = localSpotPick(list, Random(seed));
+      seen.add(p.landmark!.spot.id);
+      expect(p.fromAi, isFalse);
+      expect(p.more.last.spot.id, 'S009'); // 가게는 맨 뒤
+      expect(p.more.length, 3);
+      expect(p.landmark!.reason, p.landmark!.spot.riderTip);
+    }
+    expect(seen, {'S001', 'S002', 'S003'}); // 카페는 한 번도 안 뽑히고, 셋 다 뽑힘
+    for (var seed = 0; seed < 10; seed++) {
+      expect(localSpotPick(list, Random(seed), exclude: 'S002').landmark!.spot.id, isNot('S002'));
+    }
+    expect(localSpotPick(const [], Random(0)).landmark, isNull);
   });
 
   test('바깥 주소: 카카오맵 자전거 길찾기 · 장소 · Trip.com', () {

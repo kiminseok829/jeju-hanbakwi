@@ -1,4 +1,6 @@
-// 자전거 AI 응답 모양 (docs/api.md 의 POST /bike/ask · POST /bike/plan).
+// 자전거 AI 응답 모양 (docs/api.md 의 POST /bike/ask · POST /bike/plan · GET /bike/segments/{id}/recommend).
+
+import 'bike.dart';
 
 /// AI 답과 함께 "이어서 보기" 로 보여 줄 항목. id 로 앱의 어느 장인지 압니다 (seg-3, cp-4, spot-S004, pack-2, section-…).
 class AskRef {
@@ -96,5 +98,30 @@ class PlanResult {
         fromAi: j['source'] == 'ai',
         tripName: j['trip_name'] as String? ?? '',
         days: [for (final d in (j['days'] as List? ?? const [])) PlanDay.fromJson(d as Map<String, dynamic>)],
+      );
+}
+
+/// 추천된 쉬어 갈 곳 하나와 들를 이유 한 줄.
+class PickedSpot {
+  final BikeSpot spot;
+  final String reason;
+  const PickedSpot(this.spot, this.reason);
+
+  factory PickedSpot.fromJson(Map<String, dynamic> j) => PickedSpot(BikeSpot.fromJson(j), j['reason'] as String? ?? '');
+}
+
+/// 구간 추천: 무작위로 뽑은 랜드마크 하나 + 나머지 곳(둘러보기 좋은 순서, 가게는 맨 뒤).
+/// [fromAi] 가 false 면 AI 없이 고른 "자동 추천" 이라 이유는 라이더 한마디입니다.
+class SpotPick {
+  final PickedSpot? landmark;
+  final List<PickedSpot> more;
+  final bool fromAi;
+
+  const SpotPick({this.landmark, this.more = const [], this.fromAi = false});
+
+  factory SpotPick.fromJson(Map<String, dynamic> j) => SpotPick(
+        landmark: j['landmark'] == null ? null : PickedSpot.fromJson(j['landmark'] as Map<String, dynamic>),
+        more: [for (final m in (j['more'] as List? ?? const [])) PickedSpot.fromJson(m as Map<String, dynamic>)],
+        fromAi: j['source'] == 'ai',
       );
 }

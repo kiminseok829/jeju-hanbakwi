@@ -248,7 +248,7 @@ void main() {
     await tester.tap(find.text('📸 쉬어 갈 곳 3곳 보기'));
     await tester.pumpAndSettle();
     expect(raisedBookmark(tester), '쉼터');
-    // 1구간의 대표(featured) 한 곳 + 더보기
+    // 1구간의 랜드마크 한 곳(AI 추천) + 더보기
     expect(find.text('애월 한담'), findsOneWidget);
     expect(find.text('이호테우해변'), findsNothing);
     expect(find.text('사진: 홍길동 · CC BY-SA 4.0'), findsOneWidget);
@@ -267,6 +267,40 @@ void main() {
     await tester.tapAt(Offset(chart.left + 2, chart.center.dy)); // 그래프 왼쪽 끝 = 1구간
     await tester.pumpAndSettle();
     expect(find.text('용두암 → 다락쉼터 · 21km · 최고 24m'), findsOneWidget);
+  });
+
+  testWidgets('쉼터: 랜드마크 + AI 이유, "다른 곳 추천받기", 더보기에 AI 이유', (tester) async {
+    final api = await pumpApp(tester);
+    await tapBookmark(tester, '쉼터');
+    expect(api.recommendCalls, [(1, null)]);
+    expect(find.text('AI 추천'), findsOneWidget);
+    expect(find.text('애월 한담 AI 이유'), findsOneWidget);
+    expect(find.text('🎲 이번 랜드마크'), findsOneWidget);
+
+    await tester.tap(find.text('다른 곳 추천받기'));
+    await tester.pumpAndSettle();
+    expect(api.recommendCalls.last, (1, 'S002')); // 방금 본 랜드마크는 빼 달라고
+    expect(find.text('곽지해수욕장 AI 이유'), findsOneWidget);
+
+    await scrollTo(tester, find.text('이 구간 명소 2곳 더보기 ▾'));
+    await tester.tap(find.text('이 구간 명소 2곳 더보기 ▾'));
+    await tester.pump();
+    await scrollTo(tester, find.text('애월 한담 AI 이유'));
+    expect(find.text('애월 한담 AI 이유'), findsOneWidget);
+
+    // 다른 장에 다녀와도 같은 추천 (다시 뽑지 않음)
+    await tapBookmark(tester, '홈');
+    await tapBookmark(tester, '쉼터');
+    expect(api.recommendCalls.length, 2);
+  });
+
+  testWidgets('쉼터: 추천 서버가 안 되면 직접 뽑은 "자동 추천" (화면이 멈추지 않음)', (tester) async {
+    final api = await pumpApp(tester);
+    api.recommendFail = true;
+    await tapBookmark(tester, '쉼터');
+    expect(find.text('자동 추천'), findsOneWidget);
+    expect(find.text('🎲 이번 랜드마크'), findsOneWidget);
+    expect(find.textContaining('AI 이유'), findsNothing);
   });
 
   testWidgets('쉼터: 등록된 곳이 없는 구간은 고를 수 없다', (tester) async {

@@ -38,6 +38,7 @@ class Brand {
   static const String spotsTitle = '달리다 쉬어 가기 좋은 곳';
   static const String spotsSource =
       '39곳은 한국관광공사 관광정보(TourAPI)에서, 20곳은 샘플 관광지에서 골랐습니다. 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.';
+  static const String spotsPickNote = '특정 가게를 밀어 주지 않도록 랜드마크는 매번 무작위로 뽑고, AI 는 들를 이유와 둘러볼 순서만 정해요. 카페는 맨 뒤에 둬요.';
   static const String stayTitle = '인증센터 근처에서 묵기';
   static const String stayBody =
       '10곳의 인증센터를 기준으로 숙소를 찾아요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나오니 날짜만 고르세요.';

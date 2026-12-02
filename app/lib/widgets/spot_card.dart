@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import '../bike_format.dart';
 import '../models/bike.dart';
 import '../theme.dart';
+import 'ai_bits.dart';
 import 'links.dart';
 
-/// 쉬어 가기 좋은 곳 카드. [big] 이면 "이 구간 대표" 로 사진을 크게.
+/// 쉬어 가기 좋은 곳 카드. [big] 이면 "이번 랜드마크" 로 사진을 크게.
+/// [aiReason] 이 있으면 AI 가 쓴 들를 이유를 이름 아래에 보여 줍니다.
 class BikeSpotCard extends StatelessWidget {
-  const BikeSpotCard({super.key, required this.spot, required this.segmentName, this.big = false});
+  const BikeSpotCard({super.key, required this.spot, required this.segmentName, this.big = false, this.aiReason});
   final BikeSpot spot;
   final String segmentName;
   final bool big;
+  final String? aiReason;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,7 @@ class BikeSpotCard extends StatelessWidget {
             children: [
               _Photo(url: spot.imageUrl, height: big ? 200 : 150),
               Positioned(left: 10, top: 10, child: _Tag(spot.kind, AppColors.secondary)),
-              if (big) const Positioned(right: 10, top: 10, child: _Tag('이 구간 대표', AppColors.primary)),
+              if (big) const Positioned(right: 10, top: 10, child: _Tag('🎲 이번 랜드마크', AppColors.primary)),
             ],
           ),
           // 사진 출처는 사진 아래에 반드시 보여 줍니다(docs/api.md). 원본 주소가 있으면 누르면 열립니다.
@@ -45,6 +48,19 @@ class BikeSpotCard extends StatelessWidget {
                 Text(segmentName, style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(spot.name, style: TextStyle(fontSize: big ? 20 : 17, fontWeight: FontWeight.w700)),
+                if (aiReason != null && aiReason!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: const Color(0xFFFFF1E4), borderRadius: BorderRadius.circular(10)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const AiBadge(size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(aiReason!, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.45))),
+                    ]),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Text(spot.description, style: const TextStyle(height: 1.5)),
                 if (spot.riderTip.isNotEmpty) ...[

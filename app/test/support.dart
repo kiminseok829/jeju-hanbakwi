@@ -130,6 +130,23 @@ class FakeApi extends ApiClient {
   Future<List<PackingItem>> getPacking() => _answer(packing);
 
   // ---- AI ----
+  final List<(int, String?)> recommendCalls = []; // 받은 추천 요청 (구간, exclude)
+  bool recommendFail = false; // 추천만 실패시키기 (자동 추천 시험)
+
+  /// 1구간: 애월 한담을 랜드마크로, 나머지는 AI 이유와 함께. "다른 곳" 이면 곽지해수욕장.
+  @override
+  Future<SpotPick> getRecommend(int segmentId, {String? exclude}) {
+    recommendCalls.add((segmentId, exclude));
+    if (recommendFail) return Future.error(const ApiException('서버에 연결할 수 없어요.'));
+    final list = spots.where((s) => s.segmentId == segmentId).toList();
+    final landmark = list.firstWhere((s) => s.name == (exclude == null ? '애월 한담' : '곽지해수욕장'), orElse: () => list.first);
+    return _answer(SpotPick(
+      landmark: PickedSpot(landmark, '${landmark.name} AI 이유'),
+      more: [for (final s in list.where((s) => s != landmark)) PickedSpot(s, '${s.name} AI 이유')],
+      fromAi: true,
+    ));
+  }
+
   final List<String> asked = []; // 받은 질문
   final List<Map<String, Object?>> planCalls = []; // 받은 일정 요청
 

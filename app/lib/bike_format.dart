@@ -1,6 +1,8 @@
 // 화면에 보여 줄 글과 주소를 만드는 순수 함수들. 화면 없이 test/bike_format_test.dart 에서 시험합니다.
 // 문구는 웹(bike/app.js)과 같게 맞췄습니다. 둘을 고치면 함께 맞춥니다.
 
+import 'dart:math';
+
 import 'models/ai.dart';
 import 'models/bike.dart';
 
@@ -70,12 +72,24 @@ List<(String, String, List<PackingItem>)> packingGroups(List<PackingItem> items,
   return [for (final e in groups.entries) (e.key, e.value.$1, e.value.$2)];
 }
 
-/// 구간 대표 쉼터: 서버가 featured 로 표시한 곳, 없으면 길에서 처음 만나는 곳.
-BikeSpot? featuredOf(List<BikeSpot> list) {
-  for (final s in list) {
-    if (s.featured) return s;
-  }
-  return list.isEmpty ? null : list.first;
+/// 가게: 분류가 카페이거나 이름에 가게 낱말이 든 곳. (서버 services/bike_spots_ai.py 의 is_shop 과 같게)
+/// 가게는 랜드마크로 뽑지 않고 목록 맨 뒤에 둡니다 — 가게 한 곳을 내세우면 광고처럼 보여서.
+bool isShop(BikeSpot s) => s.kind == '카페' || RegExp('카페|커피|식당|맛집|베이커리').hasMatch(s.name);
+
+/// 서버 없이 고르는 "자동 추천": 가게가 아닌 곳에서 무작위 하나(방금 본 [exclude] 는 빼고),
+/// 나머지는 섞되 가게는 맨 뒤. 이유는 라이더 한마디. [rng] 를 받아 테스트에서 결과를 고정합니다.
+SpotPick localSpotPick(List<BikeSpot> spots, Random rng, {String? exclude}) {
+  var cands = spots.where((s) => !isShop(s)).toList();
+  if (cands.isEmpty) cands = List.of(spots);
+  if (exclude != null && cands.length > 1) cands.removeWhere((s) => s.id == exclude);
+  if (cands.isEmpty) return const SpotPick();
+  final landmark = cands[rng.nextInt(cands.length)];
+  final rest = spots.where((s) => s.id != landmark.id).toList()..shuffle(rng);
+  final ordered = [...rest.where((s) => !isShop(s)), ...rest.where(isShop)];
+  return SpotPick(
+    landmark: PickedSpot(landmark, landmark.riderTip),
+    more: [for (final s in ordered) PickedSpot(s, s.riderTip)],
+  );
 }
 
 // ── 바깥 주소 (카카오맵 · Trip.com) ─────────────────────────────

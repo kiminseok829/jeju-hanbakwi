@@ -53,6 +53,14 @@ class ApiClient {
 
   // ---- AI (서버가 키를 들고 Gemini 에 묻습니다. 앱은 AI 를 직접 부르지 않음) ----
 
+  /// 구간의 쉬어 갈 곳 추천: 무작위 랜드마크 + AI 가 정한 이유·순서. [exclude] 는 방금 본 랜드마크("다른 곳 추천받기").
+  Future<SpotPick> getRecommend(int segmentId, {String? exclude}) async {
+    final uri = Uri.parse('$baseUrl/bike/segments/$segmentId/recommend')
+        .replace(queryParameters: exclude == null ? null : {'exclude': exclude});
+    final json = await _send(() => _client.get(uri, headers: {'Accept': 'application/json'}), seconds: 30);
+    return SpotPick.fromJson(json as Map<String, dynamic>);
+  }
+
   /// 자전거 일주 질문 → 짧은 답 + 이어서 볼 항목.
   Future<AskAnswer> postAsk(String question) async =>
       AskAnswer.fromJson(await _post('/bike/ask', {'question': question}, seconds: 30) as Map<String, dynamic>);
