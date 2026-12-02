@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="팔토시·목토시">
+<g transform="translate(-2 -7) rotate(-35 32 32)">
+<path d="M8 25h44q4 0 4 4v6q0 4-4 4H8z" fill="#0F766E" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="8" cy="32" rx="3.5" ry="7" fill="#5FC2B6" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M18 25v14M30 25v14" stroke="#5FC2B6" stroke-width="2.5"/></g>
+<g transform="translate(-2 -7) rotate(-35 32 32) translate(4 14)">
+<path d="M8 25h44q4 0 4 4v6q0 4-4 4H8z" fill="#F26B1D" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="8" cy="32" rx="3.5" ry="7" fill="#FFB27A" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M18 25v14M30 25v14" stroke="#FFFFFF" stroke-width="2.5"/></g>
+</svg>

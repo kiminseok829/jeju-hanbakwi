@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="소금 사탕">
+<path d="M8 22l12 6v8l-12 6z" fill="#FFF3C4" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56 22l-12 6v8l12 6z" fill="#FFF3C4" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="32" cy="32" r="13" fill="#FFFFFF" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M22 26q10 4 20-2M21 34q11 5 22-1" fill="none" stroke="#7FD3E6" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="초코바·양갱">
+<rect x="10" y="22" width="44" height="20" rx="3" fill="#7A3E1D" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M18 22v20M26 22v20M34 22v20M42 22v20" stroke="#5A2C13" stroke-width="2"/>
+<path d="M30 16h26l-4 6H30z" fill="#E2483D" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 42h26l-4 6H8z" fill="#E2483D" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M14 27h4" stroke="#A8643A" stroke-width="2" stroke-linecap="round"/>
+</svg>

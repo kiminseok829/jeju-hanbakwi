@@ -253,7 +253,7 @@ function renderPacking() {
             <input type="checkbox" data-name="${it.name}" ${on ? "checked" : ""} />
             <span class="c-name">${it.name}</span>
             <span class="c-why">${it.why}</span>
-            <span class="tag-sm ${it.surprise ? "surprise" : "basic"}">${it.surprise ? "의외로" : "기본"}</span>
+            <img class="c-art" src="images/packing/${it.art}.svg" alt="" style="animation-delay:-${(gi * 5 + g.items.indexOf(it)) * 0.37}s" />
           </label>
         </li>`;
     });

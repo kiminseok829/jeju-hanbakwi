@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="자물쇠">
+<path d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="#1F2430" stroke-width="9" stroke-linecap="round"/>
+<path d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="#C0C6CF" stroke-width="4" stroke-linecap="round"/>
+<rect x="14" y="28" width="36" height="26" rx="5" fill="#F26B1D" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="32" cy="39" r="3.5" fill="#1F2430"/><path d="M32 41v6" stroke="#1F2430" stroke-width="3" stroke-linecap="round"/>
+</svg>

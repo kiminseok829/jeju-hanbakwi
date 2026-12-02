@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="패드 바지">
+<path d="M14 12h36l4 40H38l-6-22-6 22H10z" fill="#1F2430" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M14 18h36" stroke="#F26B1D" stroke-width="4"/>
+<path d="M26 22q6 10 12 0" fill="#7FD3E6" stroke="#7FD3E6" stroke-width="2"/>
+<path d="M12 46h12M40 46h12" stroke="#F26B1D" stroke-width="3" stroke-linecap="round"/>
+</svg>

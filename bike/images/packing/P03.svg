@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="물통">
+<path d="M29 8V4h6v4" fill="#0F766E" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="22" y="8" width="20" height="6" rx="2" fill="#0F766E" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 18q0-4 4-4h16q4 0 4 4v36q0 6-6 6H26q-6 0-6-6z" fill="#7FD3E6" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 30h24M20 44h24" stroke="#0F766E" stroke-width="2.5"/>
+<path d="M25 20v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>

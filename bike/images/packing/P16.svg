@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="지퍼백">
+<rect x="12" y="12" width="40" height="42" rx="3" fill="#E6F6FB" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M12 20h40" stroke="#2F9BD6" stroke-width="3"/>
+<path d="M12 24h40" stroke="#2F9BD6" stroke-width="1.5"/>
+<rect x="20" y="30" width="12" height="18" rx="2" fill="#2F3B52" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="36" width="12" height="12" rx="2" fill="#F26B1D" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
