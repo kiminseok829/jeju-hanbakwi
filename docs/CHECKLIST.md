@@ -460,3 +460,5 @@ main 의 샘플 앱(app/)을 가져온 뒤(커밋 1), 샘플 화면(탐색·AI �
 | ⏳ 구간 카드의 실제 길 모양 확대 지도 | 길 좌표(`bike/route.js`)가 아직 서버에 없어 앱은 고도선만 보여 줍니다 |
 | ⏳ 체크한 준비물 기억 | 앱을 켜 둔 동안만 기억합니다(웹은 브라우저 저장소). 기기 저장은 저장 패키지를 더할지 정한 뒤 |
 | 안드로이드 에뮬레이터 실행 (Medium Phone API 37, Android 17) | ✅ 배포 서버 자료로 홈·쉼터(사진·출처) 확인. Android Studio 의 JDK 25 로는 Gradle 8.12 가 안 돌아서 Flutter 3.50 템플릿 값(Gradle 9.5.0 · AGP 9.3.1 · Kotlin 2.4.20 · Java 17)으로 올림, NDK 28.2.13676358 설치 |
+| 앱 → 배포 서버(Vercel) → Supabase 연결 (2026-12-02) | ✅ `env.json` 의 `API_URL` = `https://jeju-hanbakwi-api-psi.vercel.app` 로 에뮬레이터 실행. 앱이 연 연결은 이 서버와 사진 주소(jeju-hanbakwi-bike.vercel.app)의 Vercel IP 443 포트뿐. 홈·코스·쉼터·숙소가 DB 자료(인증센터 10 · 구간 10 · 쉼터 59 · 준비물 20)로 나옴 |
+| ⏳ 배포 서버의 `/status` | `docs/api.md` 에는 있지만 my-jeju 서버 코드(`routers/system.py`)에 없어 404. 앱은 쓰지 않음 |
