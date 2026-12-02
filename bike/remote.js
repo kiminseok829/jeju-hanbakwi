@@ -54,4 +54,19 @@ async function loadSpotsFromServer() {
   }
 }
 
+// 구간 추천(무작위 랜드마크 + AI 가 정한 이유·순서) — app.js 의 requestPick 이 부릅니다.
+// seg 는 화면 기준 0~9, 서버는 1~10. 돌려주는 값: { landmark, more, reasons: {id: 이유}, source }
+async function fetchRecommend(seg, exclude) {
+  const q = exclude ? `?exclude=${encodeURIComponent(exclude)}` : "";
+  // AI 모델 두 개를 차례로 써 볼 수 있어 넉넉히 기다립니다.
+  const res = await fetch(`${API_URL}/bike/segments/${seg + 1}/recommend${q}`, { signal: AbortSignal.timeout(25000) });
+  if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
+  const data = await res.json();
+  if (!data.landmark) return { landmark: null, more: [], reasons: {}, source: data.source };
+  const reasons = {};
+  // AI 가 쓴 이유만 따로 보여 줍니다. (자동 추천의 이유는 라이더 한마디라 카드에 이미 있음)
+  if (data.source === "ai") [data.landmark, ...data.more].forEach((s) => { if (s.reason) reasons[s.id] = s.reason; });
+  return { landmark: toScreenSpot(data.landmark), more: data.more.map(toScreenSpot), reasons, source: data.source };
+}
+
 loadSpotsFromServer();

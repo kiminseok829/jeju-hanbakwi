@@ -411,9 +411,24 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .spot-card.big .spot-body p { font-size: 15px; }
 .spot-card.big .spot-tip { flex: none; }
 .spot-pick {
-  position: absolute; top: 14px; right: 14px; background: var(--blue); color: #fff;
+  position: absolute; top: 14px; right: 14px; background: var(--orange); color: #fff;
   font-size: 12px; font-weight: 700; border-radius: var(--pill); padding: 4px 10px;
 }
+/* 구간 랜드마크: 머리줄(제목 · AI/자동 · 다시 뽑기), 왜 무작위인지 한 줄, AI 가 쓴 이유 */
+.pick-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; font-size: 17px; }
+.pick-badge { font-size: 12px; font-weight: 700; border-radius: var(--pill); padding: 3px 10px; background: var(--bg-gray); color: var(--gray); }
+.pick-badge.ai { background: linear-gradient(135deg, var(--orange), #f5a623); color: #fff; }
+.pick-reroll {
+  margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: var(--pill);
+  padding: 7px 14px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--ink);
+}
+.pick-reroll:hover:not(:disabled) { border-color: var(--orange); color: var(--orange-deep); }
+.pick-reroll:disabled { opacity: 0.5; cursor: default; }
+.pick-note { margin: 0 0 12px; color: var(--gray); font-size: 13px; }
+.pick-loading { padding: 60px 0; text-align: center; color: var(--gray); border: 1px dashed var(--line); border-radius: var(--radius); }
+.pick-loading::after { content: " ●●●"; animation: blink 1s infinite; color: var(--orange); }
+.spot-reason { display: flex; gap: 8px; align-items: flex-start; background: var(--orange-soft); border-radius: 12px; padding: 10px 12px; color: var(--ink); font-weight: 500; }
+.spot-reason .ai-badge { flex: none; font-size: 11px; padding: 2px 7px; }
 .spot-more-wrap { text-align: center; margin: 18px 0; }
 .spot-more {
   border: 1px solid var(--orange); background: #fff; color: var(--orange-deep); font-weight: 700;

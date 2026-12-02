@@ -518,31 +518,73 @@ document.querySelectorAll(".c-arrow").forEach((btn) =>
     track.scrollLeft += (btn.classList.contains("left") ? -1 : 1) * track.clientWidth * 0.8;
   }));
 
-// ── 쉬어 가기 좋은 곳: 구간을 고르면 대표 한 곳을 크게, "더보기" 로 나머지 ──
+// ── 쉬어 가기 좋은 곳: 구간을 고르면 랜드마크 하나를 크게, "더보기" 로 나머지 ──
 // 한꺼번에 20곳을 늘어놓으면 복잡해서, 한 구간씩 보여 줍니다.
+// 랜드마크는 고정하지 않고 매번 무작위로 뽑습니다. 늘 같은 곳, 특히 카페 한 곳을 내세우면
+// "광고 받았나?" 하고 오히려 믿지 않게 되기 때문입니다(2026-12-02). 가게는 랜드마크로 뽑지 않고 목록 맨 뒤에 둡니다.
+// 추천은 서버(remote.js 의 fetchRecommend → AI)에게 받고, 서버가 안 되면 여기서 직접 무작위로 고릅니다(localPick).
 let spotSeg = 0;       // 고른 구간 (0~9)
 let spotMore = false;  // "더보기" 를 펼쳤는지
+let spotPick = null;   // { seg, landmark, more, reasons: {id: 이유}, source: "ai"|"local"|"loading" }
 
 function kakaoPlaceUrl(s) {
   return `https://map.kakao.com/link/map/${enc(s.name)},${s.lat},${s.lng}`;
 }
 const spotsOfSeg = (i) => SPOTS.filter((s) => s.seg === i);
 
-// 구간 대표: 서버가 featured 로 표시한 곳, 없으면 길에서 처음 만나는 곳
-const featuredOf = (list) => list.find((s) => s.featured) || list[0];
+// 가게: 분류가 카페이거나 이름에 가게 낱말이 든 곳 (서버 services/bike_spots_ai.py 의 is_shop 과 같게)
+const isShop = (s) => s.kind === "카페" || /카페|커피|식당|맛집|베이커리/.test(s.name);
+const shuffled = (list) => list.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+const shopsLast = (list) => [...list.filter((s) => !isShop(s)), ...list.filter(isShop)];
 
-function spotCard(s, big) {
+// 서버 없이 고르기: 가게가 아닌 곳에서 무작위 하나(방금 본 곳은 빼고), 나머지는 섞되 가게는 맨 뒤.
+function localPick(seg, exclude) {
+  const list = spotsOfSeg(seg);
+  let cands = list.filter((s) => !isShop(s));
+  if (!cands.length) cands = list;
+  if (exclude && cands.length > 1) cands = cands.filter((s) => s.id !== exclude);
+  const landmark = cands[Math.floor(Math.random() * cands.length)] || null;
+  return { seg, landmark, more: shopsLast(shuffled(list.filter((s) => s !== landmark))), reasons: {}, source: "local" };
+}
+
+// 서버에게 추천 받기. 늦게 온 앞 구간의 답이 지금 구간을 덮지 않게 순번을 확인합니다.
+let pickTurn = 0;
+async function requestPick(seg, exclude) {
+  const turn = ++pickTurn;
+  spotPick = { seg, landmark: null, more: [], reasons: {}, source: "loading" };
+  renderSpots();
+  let pick;
+  try {
+    // 첫 화면을 그릴 때는 서버 연결 코드(remote.js)가 아직 읽히기 전이라, 페이지의 스크립트가 다 읽힐 때까지 기다립니다.
+    if (document.readyState === "loading") await new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true }));
+    if (typeof fetchRecommend !== "function") throw new Error("서버 연결 코드(remote.js)가 없음");
+    pick = { seg, ...(await fetchRecommend(seg, exclude)) };
+    if (!pick.landmark) throw new Error("추천 없음");
+  } catch (e) {
+    console.warn("추천을 서버에서 못 받아 직접 고릅니다:", e.message);
+    pick = localPick(seg, exclude);
+  }
+  if (turn !== pickTurn) return;
+  spotPick = pick;
+  renderSpots();
+}
+
+// AI 가 쓴 이유는 글자로만 넣습니다 (HTML 로 해석되지 않게).
+const escText = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function spotCard(s, big, reason) {
   return `
     <article class="spot-card ${big ? "big" : ""}" id="spot-${s.id}">
       <div class="spot-photo">
         <img src="${s.photo}" alt="${s.name}" loading="lazy" />
         <span class="tag">${s.kind}</span>
-        ${big ? '<span class="spot-pick">이 구간 대표</span>' : ""}
+        ${big ? '<span class="spot-pick">🎲 이번 랜드마크</span>' : ""}
         <a class="spot-credit" href="${s.credit.url}" target="_blank" rel="noopener">사진: ${s.credit.author}${s.credit.license ? ` · ${s.credit.license}` : ""}</a>
       </div>
       <div class="spot-body">
         <span class="spot-seg">${segName(s.seg)}</span>
         <h3>${s.name}</h3>
+        ${reason ? `<p class="spot-reason"><span class="ai-badge">AI</span> ${escText(reason)}</p>` : ""}
         <p>${s.desc}</p>
         <p class="spot-tip">💬 ${s.tip}</p>
         <div class="spot-meta"><span>⏱ 쉬어 가기 약 ${s.stayMin}분</span><span>📍 ${s.detour}</span></div>
@@ -565,24 +607,43 @@ function renderSpots() {
   if (on) $("spots-filter").scrollLeft = on.offsetLeft - $("spots-filter").offsetLeft - 40;
 
   const list = spotsOfSeg(spotSeg);
-  const top = featuredOf(list);
-  const rest = list.filter((s) => s !== top);
   $("spots-count").textContent = `${segName(spotSeg)} · ${list.length}곳`;
-  $("spot-feature").innerHTML = top ? spotCard(top, true) : '<p class="empty">이 구간에는 아직 등록된 곳이 없어요.</p>';
-  $("spot-more").hidden = !rest.length;
-  $("spot-more").textContent = spotMore ? "접기 ▴" : `이 구간 명소 ${rest.length}곳 더보기 ▾`;
-  $("spot-list").hidden = !spotMore;
-  $("spot-list").innerHTML = spotMore ? rest.map((s) => spotCard(s, false)).join("") : "";
+  if (!list.length) {
+    $("spot-feature").innerHTML = '<p class="empty">이 구간에는 아직 등록된 곳이 없어요.</p>';
+    $("spot-more").hidden = true;
+    $("spot-list").hidden = true;
+    return;
+  }
+  // 이 구간의 추천이 아직 없으면 받아 옵니다 (받는 동안 "고르는 중")
+  if (!spotPick || spotPick.seg !== spotSeg) return void requestPick(spotSeg);
+
+  const p = spotPick;
+  const loading = p.source === "loading";
+  const badge = loading ? "" : p.source === "ai"
+    ? '<span class="pick-badge ai">AI 추천</span>' : '<span class="pick-badge">자동 추천</span>';
+  $("spot-feature").innerHTML = `
+    <div class="pick-head">
+      <b>🎲 이 구간 랜드마크</b> ${badge}
+      <button class="pick-reroll" id="pick-reroll" ${loading ? "disabled" : ""}>↻ 다른 곳 추천받기</button>
+    </div>
+    <p class="pick-note">특정 가게를 밀어 주지 않도록 랜드마크는 매번 무작위로 뽑고, AI 는 들를 이유와 둘러볼 순서만 정해요. 카페는 맨 뒤에 둬요.</p>
+    ${loading ? '<p class="pick-loading">AI 가 이 구간에서 들를 곳을 고르는 중</p>' : spotCard(p.landmark, true, p.reasons[p.landmark.id])}`;
+  if (!loading) $("pick-reroll").addEventListener("click", () => { spotMore = false; requestPick(spotSeg, p.landmark.id); });
+
+  $("spot-more").hidden = loading || !p.more.length;
+  $("spot-more").textContent = spotMore ? "접기 ▴" : `이 구간 명소 ${p.more.length}곳 더보기 ▾`;
+  $("spot-list").hidden = !spotMore || loading;
+  $("spot-list").innerHTML = spotMore && !loading ? p.more.map((s) => spotCard(s, false, p.reasons[s.id])).join("") : "";
   redrawHighlights();
 }
 $("spot-more").addEventListener("click", () => { spotMore = !spotMore; renderSpots(); });
 
-// 다른 곳(AI 답변 등)에서 어떤 쉼터를 보여 달라고 하면: 그 구간을 고르고, 대표가 아니면 펼칩니다.
+// 다른 곳(AI 답변 등)에서 어떤 쉼터를 보여 달라고 하면: 그 구간을 고르고, 이번 랜드마크가 아니면 펼칩니다.
 function openSpot(id) {
   const s = SPOTS.find((x) => x.id === id);
   if (!s) return;
   spotSeg = s.seg;
-  spotMore = featuredOf(spotsOfSeg(s.seg)) !== s;
+  spotMore = !(spotPick && spotPick.seg === s.seg && spotPick.landmark && spotPick.landmark.id === id);
   renderSpots();
 }
 
