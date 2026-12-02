@@ -5,7 +5,7 @@ import 'app_scope.dart';
 import 'brand.dart';
 import 'controllers/bike_controller.dart';
 import 'controllers/packing_controller.dart';
-import 'screens/home_shell.dart';
+import 'screens/bike_page.dart';
 import 'theme.dart';
 
 /// 앱의 뿌리. api 를 밖에서 받으므로 테스트에서 가짜 서버를 넣을 수 있습니다.
@@ -40,7 +40,7 @@ class _BikeAppState extends State<BikeApp> {
         title: Brand.name,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: const HomeShell(),
+        home: const BikePage(),
       ),
     );
   }

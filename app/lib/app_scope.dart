@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'controllers/bike_controller.dart';
 import 'controllers/packing_controller.dart';
 
-/// 탭 번호. home_shell.dart 의 탭 순서와 같아야 합니다.
-class Tabs {
+/// 구역(책갈피) 번호. 화면 위에서 아래로 놓인 순서이고, bike_page.dart 의 순서와 같아야 합니다.
+class Sections {
   static const home = 0;
   static const packing = 1;
   static const course = 2;
@@ -12,30 +12,45 @@ class Tabs {
   static const stay = 4;
 }
 
-/// 탭 이동과 탭 사이 전달을 맡는 작은 컨트롤러.
-/// 예: 코스 탭의 "쉬어 갈 곳 보기" → 쉼터 탭으로 가며 그 구간을 골라 둡니다.
+/// 책갈피 컨트롤러: 지금 어느 구역을 읽는지, 어느 구역으로 넘겨 달라는지.
+/// 예: 코스 구역의 "쉬어 갈 곳 보기" → 쉼터 구역으로 넘기며 그 구간을 골라 둡니다.
 class ShellController extends ChangeNotifier {
-  int tab = Tabs.home;
-  int spotSegment = 1; // 쉼터 탭에서 고른 구간(1~10)
+  /// 지금 읽고 있는 구역 — 아래 책갈피 중 이것이 올라와 있습니다.
+  int section = Sections.home;
 
-  void goTab(int index) {
-    tab = index;
+  /// 넘겨 달라고 한 구역과, 몇 번째 부탁인지. 같은 구역을 두 번 눌러도 다시 넘기도록 번호를 셉니다.
+  int jumpTarget = Sections.home;
+  int jumpCount = 0;
+
+  int spotSegment = 1; // 쉼터 구역에서 고른 구간(1~10)
+
+  /// 책갈피를 눌렀을 때: 그 구역으로 넘겨 달라고 알립니다. (실제로 넘기는 것은 bike_page.dart)
+  void goTo(int index) {
+    section = index;
+    jumpTarget = index;
+    jumpCount++;
     notifyListeners();
   }
 
   void goSpots(int segmentId) {
     spotSegment = segmentId;
-    tab = Tabs.spots;
-    notifyListeners();
+    goTo(Sections.spots);
   }
 
   void pickSpotSegment(int segmentId) {
     spotSegment = segmentId;
     notifyListeners();
   }
+
+  /// 손으로 넘기다가 다른 구역에 들어섰을 때. 같은 구역이면 아무것도 하지 않습니다(다시 그리기를 줄이려고).
+  void reading(int index) {
+    if (section == index) return;
+    section = index;
+    notifyListeners();
+  }
 }
 
-/// 화면 어디서든 자료(bike) · 준비물 체크 · 탭 컨트롤러를 꺼내 쓰게 해 주는 통로.
+/// 화면 어디서든 자료(bike) · 준비물 체크 · 책갈피 컨트롤러를 꺼내 쓰게 해 주는 통로.
 /// (provider 같은 패키지 없이 Flutter 기본 InheritedWidget 만 씁니다.)
 class AppScope extends InheritedWidget {
   const AppScope({

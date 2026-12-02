@@ -7,48 +7,44 @@ import '../bike_format.dart';
 import '../brand.dart';
 import '../controllers/bike_controller.dart';
 import '../theme.dart';
-import '../widgets/bike_data_view.dart';
 import '../widgets/links.dart';
 import '../widgets/section.dart';
 
-/// 홈: 웹 첫 화면(bike/index.html)의 큰 슬라이드 · 일주 요약 · "며칠 동안 달려 볼까요?" · 바로가기 · 함께 쓰면 좋은 곳.
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+/// 01 홈: 웹 첫 화면(bike/index.html)의 큰 슬라이드 · 일주 요약 · "며칠 동안 달려 볼까요?" · 바로가기 · 함께 쓰면 좋은 곳.
+class HomeSection extends StatelessWidget {
+  const HomeSection({super.key, required this.bike});
+  final BikeController bike;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: BikeDataView(
-          builder: (context, bike) => ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Text('🚲 ${Brand.name}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        ),
+        const _Slides(),
+        _SummaryRow(bike: bike),
+        _DaysBanner(totalKm: bike.summary!.totalKm),
+        const _QuickMenu(),
+        const SectionHead(title: '함께 쓰면 좋은 곳'),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Text('🚲 ${Brand.name}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              LinkButton(
+                label: '카카오맵',
+                url: 'https://map.kakao.com/?q=%EC%A0%9C%EC%A3%BC%20%ED%99%98%EC%83%81%EC%9E%90%EC%A0%84%EA%B1%B0%EA%B8%B8',
               ),
-              const _Slides(),
-              _SummaryRow(bike: bike),
-              _DaysBanner(totalKm: bike.summary!.totalKm),
-              const _QuickMenu(),
-              const SectionHead(title: '함께 쓰면 좋은 곳'),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    LinkButton(label: '카카오맵', url: 'https://map.kakao.com/?q=%EC%A0%9C%EC%A3%BC%20%ED%99%98%EC%83%81%EC%9E%90%EC%A0%84%EA%B1%B0%EA%B8%B8'),
-                    LinkButton(label: 'Trip.com', url: 'https://kr.trip.com/hotels/list?city=737'),
-                    LinkButton(label: '기상청', url: 'https://www.weather.go.kr/w/index.do'),
-                  ],
-                ),
-              ),
-              const SourceNote(Brand.footer),
+              LinkButton(label: 'Trip.com', url: 'https://kr.trip.com/hotels/list?city=737'),
+              LinkButton(label: '기상청', url: 'https://www.weather.go.kr/w/index.do'),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -124,8 +120,7 @@ class _SlidesState extends State<_Slides> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(s.title,
-                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                        Text(s.title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         Text(s.sub, style: const TextStyle(color: Colors.white)),
                       ],
@@ -239,11 +234,7 @@ class _DaysBannerState extends State<_DaysBanner> {
               runSpacing: 8,
               children: [
                 for (final d in const [2, 3, 4, 5])
-                  ChoiceChip(
-                    label: Text(tripName(d)),
-                    selected: _days == d,
-                    onSelected: (_) => setState(() => _days = d),
-                  ),
+                  ChoiceChip(label: Text(tripName(d)), selected: _days == d, onSelected: (_) => setState(() => _days = d)),
               ],
             ),
             const SizedBox(height: 12),
@@ -255,7 +246,7 @@ class _DaysBannerState extends State<_DaysBanner> {
   }
 }
 
-/// 웹의 떠 있는 "QUICK MENU" 자리: 앱은 탭으로 바로 갑니다.
+/// 웹의 떠 있는 "QUICK MENU" 자리: 누르면 그 구역으로 넘깁니다. (아래 책갈피와 같은 일)
 class _QuickMenu extends StatelessWidget {
   const _QuickMenu();
 
@@ -263,22 +254,22 @@ class _QuickMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final shell = AppScope.of(context).shell;
     const items = [
-      ('🎒', '준비물', Tabs.packing),
-      ('⛰️', '코스·경사', Tabs.course),
-      ('📸', '쉼터', Tabs.spots),
-      ('🏨', '숙소', Tabs.stay),
+      ('🎒', '준비물', Sections.packing),
+      ('⛰️', '코스·경사', Sections.course),
+      ('📸', '쉼터', Sections.spots),
+      ('🏨', '숙소', Sections.stay),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
       child: Row(
         children: [
-          for (final (icon, label, tab) in items)
+          for (final (icon, label, section) in items)
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Card(
                   child: InkWell(
-                    onTap: () => shell.goTab(tab),
+                    onTap: () => shell.goTo(section),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Column(

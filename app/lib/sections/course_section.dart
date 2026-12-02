@@ -6,22 +6,21 @@ import '../brand.dart';
 import '../controllers/bike_controller.dart';
 import '../models/bike.dart';
 import '../theme.dart';
-import '../widgets/bike_data_view.dart';
 import '../widgets/elevation_chart.dart';
 import '../widgets/links.dart';
 import '../widgets/section.dart';
-import '../widgets/state_views.dart';
 
-/// 코스·경사: 웹의 "한눈에 보는 오르막"(전체 그래프 + 표)과 "구간별 코스 이야기"(카드)를 한 화면에.
+/// 03 코스·경사: 웹의 "한눈에 보는 오르막"(전체 그래프 + 표)과 "구간별 코스 이야기"(카드).
 /// 좁은 폰 화면에서는 7칸짜리 표가 읽기 어려워서, 표의 값(오르는 높이·가장 가파른 곳)을 구간 카드 안에 넣었습니다.
-class CourseScreen extends StatefulWidget {
-  const CourseScreen({super.key});
+class CourseSection extends StatefulWidget {
+  const CourseSection({super.key, required this.bike});
+  final BikeController bike;
 
   @override
-  State<CourseScreen> createState() => _CourseScreenState();
+  State<CourseSection> createState() => _CourseSectionState();
 }
 
-class _CourseScreenState extends State<CourseScreen> {
+class _CourseSectionState extends State<CourseSection> {
   int? _selected; // 그래프에서 고른 구간(0부터)
   final _cardKeys = <int, GlobalKey>{};
 
@@ -38,67 +37,54 @@ class _CourseScreenState extends State<CourseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: BikeDataView(
-          builder: (context, bike) {
-            if (bike.segments.isEmpty) return const EmptyView(message: '구간 자료가 없어요.');
-            final picked = _selected == null ? null : bike.segments[_selected!];
-            return CenteredBody(
-              maxWidth: 760,
-              // 카드 10장을 한 번에 만들어 둡니다(SingleChildScrollView). 그래프를 눌러 먼 카드로 바로 내려가려면
-              // 그 카드가 이미 만들어져 있어야 하기 때문입니다.
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionHead(title: Brand.profileTitle, note: Brand.profileNote),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const LevelLegend(),
-                              const SizedBox(height: 8),
-                              LoopProfileChart(segments: bike.segments, selected: _selected, onTap: _select),
-                              const SizedBox(height: 6),
-                              Text(
-                                picked == null
-                                    ? '그래프를 누르면 그 구간 카드로 가요'
-                                    : '${picked.name} · ${kmText(picked.km)}km · 최고 ${picked.maxHeight}m',
-                                style: const TextStyle(fontSize: 13, color: AppColors.muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SectionHead(title: Brand.courseTitle, note: Brand.courseNote),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: LevelLegend(slopes: true),
-                    ),
-                    for (var i = 0; i < bike.segments.length; i++)
-                      Padding(
-                        key: _keyOf(i),
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                        child: _SegmentCard(bike: bike, index: i, active: _selected == i),
-                      ),
-                    const SourceNote(
-                      '거리는 공식 코스 안내도, 시간·고도는 카카오맵 자전거 길찾기("자전거 도로우선", 평속 20km/h 기준) 값입니다. '
-                      '"오르는 높이 합"과 "가장 가파른 곳"은 고도 그래프를 약 0.5km 간격으로 읽어 계산해서, 실제 짧은 급경사는 이보다 가파를 수 있어요.',
-                    ),
-                  ],
-                ),
+    final bike = widget.bike;
+    if (bike.segments.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('구간 자료가 없어요.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+      );
+    }
+    final picked = _selected == null ? null : bike.segments[_selected!];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHead(title: Brand.profileTitle, note: Brand.profileNote),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const LevelLegend(),
+                  const SizedBox(height: 8),
+                  LoopProfileChart(segments: bike.segments, selected: _selected, onTap: _select),
+                  const SizedBox(height: 6),
+                  Text(
+                    picked == null
+                        ? '그래프를 누르면 그 구간 카드로 가요'
+                        : '${picked.name} · ${kmText(picked.km)}km · 최고 ${picked.maxHeight}m',
+                    style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
-      ),
+        const SectionHead(title: Brand.courseTitle, note: Brand.courseNote),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: LevelLegend(slopes: true)),
+        for (var i = 0; i < bike.segments.length; i++)
+          Padding(
+            key: _keyOf(i),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: _SegmentCard(bike: bike, index: i, active: _selected == i),
+          ),
+        const SourceNote(
+          '거리는 공식 코스 안내도, 시간·고도는 카카오맵 자전거 길찾기("자전거 도로우선", 평속 20km/h 기준) 값입니다. '
+          '"오르는 높이 합"과 "가장 가파른 곳"은 고도 그래프를 약 0.5km 간격으로 읽어 계산해서, 실제 짧은 급경사는 이보다 가파를 수 있어요.',
+        ),
+      ],
     );
   }
 }
@@ -145,8 +131,10 @@ class _SegmentCard extends StatelessWidget {
             Text(seg.note, style: const TextStyle(height: 1.5)),
             if (hard) ...[
               const SizedBox(height: 6),
-              Text('⚠️ 가장 가파른 곳: ${steepText(seg.steepest)}',
-                  style: const TextStyle(color: AppColors.hard, fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(
+                '⚠️ 가장 가파른 곳: ${steepText(seg.steepest)}',
+                style: const TextStyle(color: AppColors.hard, fontWeight: FontWeight.w700, fontSize: 13),
+              ),
             ],
             const SizedBox(height: 10),
             Wrap(
