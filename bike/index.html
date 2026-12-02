@@ -43,6 +43,9 @@
     </div>
   </div>
 
+  <!-- 늘 떠 있는 AI 버튼: 누르면 이 화면의 AI 입력칸으로 (2026-12-02 — 숨어 있으면 AI 기능이 있는 줄 몰라서) -->
+  <a class="ai-fab" href="#search" data-focus="search-input" aria-label="AI에게 물어보기"><span class="ai-fab-badge">AI</span><span class="ai-fab-text">AI에게 물어보기</span></a>
+
   <!-- ① 큰 슬라이드 -->
   <section class="hero" id="top">
     <div class="slides" id="slides"></div>
@@ -95,8 +98,8 @@
         </div>
         <div class="banner-side">
           <div class="banner-art" aria-hidden="true">🚴‍♀️🍊</div>
-          <!-- 일정을 하나 고르면 나타나는 버튼: 세부사항을 정하는 새 창(plan.html)으로 넘어갑니다 -->
-          <a class="ai-plan-btn" id="ai-plan-btn" href="plan.html" hidden>
+          <!-- 늘 보이는 버튼: 고른 일정으로 세부사항을 정하는 새 창(plan.html)으로 넘어갑니다 -->
+          <a class="ai-plan-btn" id="ai-plan-btn" href="plan.html?days=3">
             <span class="ai-plan-badge">AI</span>
             <span><b>AI로 일정 짜기</b><small id="ai-plan-days"></small></span>
             <span class="ai-plan-arrow" aria-hidden="true">→</span>
@@ -227,5 +230,6 @@
   <script src="app.js"></script>
   <script src="remote.js"></script>
   <script src="ask.js"></script>
+  <script src="ai-fab.js"></script>
 </body>
 </html>

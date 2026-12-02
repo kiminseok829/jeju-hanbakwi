@@ -232,6 +232,16 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .ai-plan-btn small { color: var(--gray); font-size: 13px; }
 .ai-plan-badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--orange); color: #fff; font-weight: 900; }
 .ai-plan-arrow { font-size: 22px; color: var(--orange-deep); font-weight: 700; }
+/* 어느 화면에서든 오른쪽 아래에 떠 있는 AI 버튼 (ai-fab.js) */
+.ai-fab {
+  position: fixed; right: 16px; bottom: 20px; z-index: 40;
+  display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--orange), #f5a623); color: #fff; font-weight: 700; text-decoration: none;
+  box-shadow: 0 8px 22px rgba(200, 90, 0, 0.35);
+}
+.ai-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(200, 90, 0, 0.45); }
+.ai-fab-badge { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--orange-deep); font-weight: 900; font-size: 14px; }
+@media print { .ai-fab { display: none; } }
 @keyframes ai-plan-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ── 섹션 제목 줄 ── */

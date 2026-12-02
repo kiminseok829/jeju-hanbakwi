@@ -220,14 +220,13 @@ $("open-search").addEventListener("click", () => {
 
 // ── ③ 배너: 며칠에 나눠 달릴지 ──────────────────────────
 let days = 3;
-let dayPicked = false; // 사용자가 일정을 직접 눌렀는지 (누르기 전에는 "AI로 일정 짜기" 를 숨김)
 function renderDays() {
   $("day-chips").innerHTML = [2, 3, 4, 5]
     .map((d) => `<button class="${d === days ? "on" : ""}" data-d="${d}">${d - 1}박 ${d}일</button>`).join("");
   $("day-chips").querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => { days = Number(b.dataset.d); dayPicked = true; renderDays(); }));
+    b.addEventListener("click", () => { days = Number(b.dataset.d); renderDays(); }));
   // 고른 일정을 주소에 실어 새 창으로 넘깁니다. 예: plan.html?days=4
-  $("ai-plan-btn").hidden = !dayPicked;
+  // 버튼은 처음부터 보입니다(기본 2박 3일). 눌러야 나타나면 이 기능이 있는 줄 모르고 지나치기 쉬워서 (2026-12-02 요청)
   $("ai-plan-btn").href = `plan.html?days=${days}`;
   $("ai-plan-days").textContent = `${days - 1}박 ${days}일 · 세부사항 고르기`;
   const perDay = Math.round(TOTAL_KM / days);
