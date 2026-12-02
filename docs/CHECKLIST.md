@@ -462,3 +462,19 @@ main 의 샘플 앱(app/)을 가져온 뒤(커밋 1), 샘플 화면(탐색·AI �
 | 안드로이드 에뮬레이터 실행 (Medium Phone API 37, Android 17) | ✅ 배포 서버 자료로 홈·쉼터(사진·출처) 확인. Android Studio 의 JDK 25 로는 Gradle 8.12 가 안 돌아서 Flutter 3.50 템플릿 값(Gradle 9.5.0 · AGP 9.3.1 · Kotlin 2.4.20 · Java 17)으로 올림, NDK 28.2.13676358 설치 |
 | 앱 → 배포 서버(Vercel) → Supabase 연결 (2026-12-02) | ✅ `env.json` 의 `API_URL` = `https://jeju-hanbakwi-api-psi.vercel.app` 로 에뮬레이터 실행. 앱이 연 연결은 이 서버와 사진 주소(jeju-hanbakwi-bike.vercel.app)의 Vercel IP 443 포트뿐. 홈·코스·쉼터·숙소가 DB 자료(인증센터 10 · 구간 10 · 쉼터 59 · 준비물 20)로 나옴 |
 | ⏳ 배포 서버의 `/status` | `docs/api.md` 에는 있지만 my-jeju 서버 코드(`routers/system.py`)에 없어 404. 앱은 쓰지 않음 |
+
+## 웹(3000번)에서도 자전거 페이지가 열리게 (2026-12-02)
+
+3000번(`web/`, Next.js)은 수업 2일차 샘플(임시 관광지 화면)이 그대로 떠서 5500번(`bike/`)과 달랐습니다.
+`web/next.config.ts` 의 rewrites 로 `/`, 맨 위 파일(index.html·app.js …), `images/`, `api/` 를 bike 서버에서 받아 보여 줍니다(복사하지 않음).
+
+| 항목 | 확인 |
+|---|---|
+| 내 PC: `npm run dev` → http://localhost:5500 을 받아 옴 | ✅ `/`·index.html·app.js·style.css·plan.html·사진이 5500번과 바이트까지 같음, 화면 확인, 콘솔 오류 없음 |
+| AI 질문 `/api/ask` 도 웹 주소로 | ✅ 실제 AI 답(source=ai) |
+| Next 자신의 파일(`/_next/…`)은 건드리지 않음 | ✅ |
+| 운영 빌드(`npm run build` → `next start`): https://jeju-hanbakwi-bike.vercel.app 을 받아 옴 | ✅ 배포된 자전거 사이트와 같음 |
+| `npm run lint` · `npx tsc --noEmit` · `npm test`(13건) · `npm run build` | ✅ |
+| ⏳ Vercel 의 웹 프로젝트에 다시 배포 | 내 PC 에서만 확인. 다시 배포하면 웹 주소에서도 자전거 페이지가 열림 |
+| ⏳ 배포된 자전거 사이트의 app.js 가 저장소의 bike/app.js 와 다름 | 자전거 사이트를 마지막 커밋으로 다시 배포했는지 확인 필요 |
+| 내 PC 서버(8000)의 `/bike/*` 가 500 | 그래서 5500·3000 모두 쉼터를 "내장 자료" 로 보여 줌(두 화면이 같음). 서버 쪽 문제라 따로 |
