@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" role="img" aria-label="껍질을 깐 귤과 통귤, 수분과 당을 채워 주는 천연 에너지젤" font-family="Pretendard, 'Noto Sans KR', 'Malgun Gothic', sans-serif">
+<!-- 네 번째 배너 "귤 하나가 힘이 되는 순간". 직접 그린 그림이고, 움직임은 아래 style 의 CSS 애니메이션입니다. -->
+<style>
+  .bob { animation: bob 2.8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 90%; }
+  .b2 { animation-delay: -1.4s; }
+  @keyframes bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-12px) rotate(2deg); } }
+  .tag { animation: float 2.4s ease-in-out infinite alternate; }
+  .t2 { animation-delay: -0.8s; } .t3 { animation-delay: -1.6s; }
+  @keyframes float { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  .spark { animation: twinkle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .s2 { animation-delay: -0.5s; } .s3 { animation-delay: -1s; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<!-- 통귤 -->
+<g class="bob">
+  <circle cx="470" cy="250" r="150" fill="#F7931E" stroke="#1F2430" stroke-width="6"/>
+  <path d="M420 160 a90 90 0 0 0 -60 70" fill="none" stroke="#FFD08A" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="430" cy="300" r="5" fill="#C9601A"/><circle cx="520" cy="270" r="5" fill="#C9601A"/>
+  <circle cx="500" cy="340" r="5" fill="#C9601A"/><circle cx="560" cy="210" r="5" fill="#C9601A"/>
+  <path d="M470 100 c-10 -30 6 -56 40 -62 -6 34 -18 52 -40 62 z" fill="#3BB273" stroke="#1F2430" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M470 100 c24 -24 62 -26 82 -6 -24 20 -56 20 -82 6 z" fill="#3BB273" stroke="#1F2430" stroke-width="5" stroke-linejoin="round"/>
+</g>
+<!-- 껍질을 깐 귤: 벗긴 껍질 위의 알맹이와 떼어 낸 조각 하나 -->
+<g class="bob b2">
+  <path d="M690 352 l 34 -40 l 26 30 l 30 -44 l 30 44 l 30 -44 l 30 44 l 26 -30 l 34 40 q -130 46 -260 0 z" fill="#F26B1D" stroke="#1F2430" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="820" cy="258" r="96" fill="#FFD98A" stroke="#1F2430" stroke-width="5"/>
+  <path d="M820 162 Q 790 258 820 354 M820 162 Q 850 258 820 354 M820 162 Q 740 258 820 354 M820 162 Q 900 258 820 354" fill="none" stroke="#F29A2E" stroke-width="4"/>
+  <path d="M790 196 q -26 30 -24 70" fill="none" stroke="#FFF1CC" stroke-width="8" stroke-linecap="round"/>
+  <g transform="translate(990 330) rotate(64)"><path d="M0 0 C 30 -16, 36 -74, 0 -104 C -36 -74, -30 -16, 0 0 Z" fill="#FFD98A" stroke="#1F2430" stroke-width="5" stroke-linejoin="round"/><path d="M0 -12 L0 -90" stroke="#F29A2E" stroke-width="4" stroke-linecap="round"/></g>
+</g>
+<!-- 반짝임 -->
+<g fill="#FFF3C4">
+  <path class="spark" d="M640 120 l8 20 l20 8 l-20 8 l-8 20 l-8 -20 l-20 -8 l20 -8 z"/>
+  <path class="spark s2" d="M920 170 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6 l14 -6 z"/>
+  <path class="spark s3" d="M300 120 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6 l14 -6 z"/>
+</g>
+<!-- 한마디 -->
+<g class="tag" font-size="24" font-weight="800">
+  <rect x="960" y="190" width="200" height="52" rx="26" fill="#fff"/>
+  <text x="1060" y="225" text-anchor="middle" fill="#2F9BD6">💧 수분 보충</text>
+</g>
+<g class="tag t2" font-size="24" font-weight="800">
+  <rect x="880" y="100" width="220" height="52" rx="26" fill="#fff"/>
+  <text x="990" y="135" text-anchor="middle" fill="#E2483D">⚡ 당 충전</text>
+</g>
+<g class="tag t3" font-size="24" font-weight="800">
+  <rect x="120" y="300" width="200" height="52" rx="26" fill="#fff"/>
+  <text x="220" y="335" text-anchor="middle" fill="#F26B1D">🍊 까면 끝</text>
+</g>
+</svg>

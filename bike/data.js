@@ -7,19 +7,26 @@
 // - 시간·고도·칼로리·고도 그래프: 카카오맵 자전거 길찾기 "자전거 도로우선" 결과 (2026-11-30 확인)
 //   고도 그래프(profile)는 카카오맵 그래프 그림을 40칸으로 나눠 읽은 값이라 ±5m 정도 차이가 있을 수 있습니다.
 
-// ── 0. 첫 화면 슬라이드 ─────────────────────────────────
-// image 에 직접 찍은 사진 경로(예: "images/slide1.jpg")를 넣으면 그 사진이 나옵니다.
-// 사진이 없으면 sky(하늘색)와 그림으로 대신 보여 줍니다.
+// ── 첫 화면 큰 슬라이드 4장 (2026-12-02 사용자와 함께 고름) ───────────
+// art: 슬라이드를 채우는 그림. light: true 면 밝은 바탕 위에 지도 그림(코스 안내도·일정 예시)을 꽉 차게.
+// 그 밖의 그림(바람·귤)은 SVG 안의 CSS 애니메이션으로 움직입니다. 그림은 모두 images/ 아래에 있습니다.
+// credit: 그림 아래 출처 (직접 그린 그림은 비움)
 const SLIDES = [
-  // map: 슬라이드 위에 띄우는 코스 안내도 (제주특별자치도 공식 안내도, 위쪽 제목 줄만 잘라 냄). mapCredit 은 그 아래 출처.
-  { title: "바다를 끼고 달리는 234km", sub: "제주 환상자전거길 · 인증센터 10곳", image: "",
-    map: "images/course-map.png", mapCredit: "코스 안내도: 제주특별자치도",
+  { title: "바다를 끼고 달리는 234km", sub: "제주 환상자전거길 · 인증센터 10곳",
+    art: "images/course-map.png", light: true, credit: "코스 안내도: 제주특별자치도",
+    alt: "제주 환상자전거길 코스 안내도 — 인증센터 10곳과 구간별 거리",
     sky: ["#ffb35c", "#f26b1d", "#8a3f5c"], link: "#course" },
-  { title: "애월 해안도로, 노을 속으로", sub: "용두암 → 다락쉼터 · 고도 24m 이하 평지", image: "",
-    sky: ["#ffd29a", "#f58a4b", "#5a4a7a"], link: "#course" },
-  { title: "송악산 → 법환, 165m까지 오르는 길", sub: "송악산 → 법환바당 · 일주에서 가장 높고 긴 오르막", image: "",
-    sky: ["#9fd8e8", "#4fa9c4", "#2d6e7e"], link: "#profile-section" },
-  { title: "귤 하나가 힘이 되는 순간", sub: "옷 말고, 이런 것도 챙기세요", image: "",
+  { title: "3박 4일이면, AI가 이렇게 나눠요", sub: "며칠 갈지만 고르면 날마다 멈출 곳과 한마디까지 · AI로 일정 짜기 →",
+    art: "images/slides/plan-example.svg", light: true, credit: "",
+    alt: "AI 일정 예시 — 3박 4일을 날마다 다른 색으로 나눈 지도",
+    sky: ["#ffd29a", "#f58a4b", "#5a4a7a"], link: "plan.html?days=4" },
+  { title: "바람이 일정을 바꿔요", sub: "출발 전 바람 방향 확인 · 맞바람 부는 날은 일정에 여유를",
+    art: "images/slides/wind.svg", light: false, credit: "",
+    alt: "맞바람을 뚫고 달리는 자전거와 펄럭이는 바람자루",
+    sky: ["#9fd8e8", "#4fa9c4", "#2d6e7e"], link: "plan.html" },
+  { title: "귤 하나가 힘이 되는 순간", sub: "껍질만 까면 되는 천연 에너지젤 · 수분과 당을 한 번에, 길가 무인 판매대에서도 사요",
+    art: "images/slides/tangerine.svg", light: false, credit: "",
+    alt: "껍질을 깐 귤과 통귤 — 수분과 당을 채워 주는 천연 에너지젤",
     sky: ["#ffe08a", "#ffb33c", "#e56a1a"], link: "#packing" },
 ];
 

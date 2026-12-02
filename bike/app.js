@@ -101,8 +101,7 @@ function saveChecked(list) {
 }
 
 // ── 사진 대신 쓰는 풍경 그림 ───────────────────────────
-// rider=false: 코스 안내도 카드가 덮는 슬라이드는 자전거 탄 사람을 그리지 않음 (바퀴만 삐져나와 어색해서)
-function landscapeSvg(dark, rider = true) {
+function landscapeSvg(dark) {
   return `
   <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <path d="M0 330 Q 300 300 600 320 T 1200 310 L1200 500 L0 500 Z" fill="${dark}" opacity="0.35"/>
@@ -110,12 +109,12 @@ function landscapeSvg(dark, rider = true) {
     <path d="M820 335 Q 1000 210 1200 330 L1200 340 Z" fill="${dark}" opacity="0.6"/>
     <rect x="0" y="330" width="1200" height="170" fill="${dark}" opacity="0.55"/>
     <path d="M0 470 Q 600 380 1200 430" stroke="#fff" stroke-width="4" stroke-dasharray="26 18" fill="none" opacity="0.5"/>
-    ${rider ? "" : "<!--"}<g transform="translate(860 268)" fill="none" stroke="#1b1b1b" stroke-width="5" stroke-linecap="round">
+    <g transform="translate(860 268)" fill="none" stroke="#1b1b1b" stroke-width="5" stroke-linecap="round">
       <circle cx="0" cy="40" r="22"/><circle cx="78" cy="40" r="22"/>
       <path d="M0 40 L30 5 L64 5 L78 40 M30 5 L42 40 L64 5"/>
       <path d="M38 -2 L50 -30 L68 -24" />
       <circle cx="52" cy="-44" r="9" fill="#1b1b1b"/>
-    </g>${rider ? "" : "-->"}
+    </g>
   </svg>`;
 }
 
@@ -127,10 +126,11 @@ const SLIDE_MS = 5000;
 function renderSlides() {
   $("slides").innerHTML = SLIDES.map((s, i) => {
     const sky = `linear-gradient(180deg, ${s.sky[0]}, ${s.sky[1]} 55%, ${s.sky[2]})`;
-    const bg = s.image ? `url("${s.image}") center / cover, ${sky}` : sky;
-    // 코스 안내도가 있는 슬라이드는 흰 카드로 띄웁니다 (234km 한 바퀴와 인증센터 10곳을 한눈에)
-    const map = s.map ? `<figure class="slide-map"><img src="${s.map}" alt="제주 환상자전거길 코스 안내도 — 인증센터 10곳과 구간별 거리" /><figcaption>${s.mapCredit || ""}</figcaption></figure>` : "";
-    return `<div class="slide" data-i="${i}" style="background:${bg}">${s.image ? "" : landscapeSvg(s.sky[2], !s.map)}${map}</div>`;
+    // 그림이 있는 슬라이드는 그림이 위쪽을 꽉 채우고(아래는 글자 자리), 없으면 언덕 그림을 깝니다.
+    const art = s.art
+      ? `<figure class="slide-art ${s.light ? "light" : ""}"><img src="${s.art}" alt="${s.alt || ""}" />${s.credit ? `<figcaption>${s.credit}</figcaption>` : ""}</figure>`
+      : landscapeSvg(s.sky[2]);
+    return `<div class="slide" data-i="${i}" style="background:${sky}">${art}</div>`;
   }).join("");
   showSlide(0);
 }
