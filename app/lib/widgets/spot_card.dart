@@ -1,74 +1,123 @@
 import 'package:flutter/material.dart';
 
-import '../models/spot.dart';
+import '../bike_format.dart';
+import '../models/bike.dart';
 import '../theme.dart';
-import 'spot_image.dart';
+import 'links.dart';
 
-/// 큰 사진 카드. 홈의 가로 목록, 탐색 그리드, 찜 목록에서 함께 씁니다.
-/// 높이는 부모가 정해 주므로(SizedBox 또는 그리드 mainAxisExtent) 글이 넘치면 줄입니다.
-class SpotCard extends StatelessWidget {
-  const SpotCard({super.key, required this.spot, required this.onTap, this.corner});
-  final Spot spot;
-  final VoidCallback onTap;
-
-  /// 사진 오른쪽 위에 얹을 위젯(예: 찜 해제 버튼).
-  final Widget? corner;
-
-  /// 카드 높이 권장값.
-  static const double height = 290;
+/// 쉬어 가기 좋은 곳 카드. [big] 이면 "이 구간 대표" 로 사진을 크게.
+class BikeSpotCard extends StatelessWidget {
+  const BikeSpotCard({super.key, required this.spot, required this.segmentName, this.big = false});
+  final BikeSpot spot;
+  final String segmentName;
+  final bool big;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 160,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  SpotImage(spot: spot, height: 160),
-                  if (corner != null) Positioned(top: 6, right: 6, child: corner!),
-                ],
-              ),
-            ),
-            Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              _Photo(url: spot.imageUrl, height: big ? 200 : 150),
+              Positioned(left: 10, top: 10, child: _Tag(spot.kind, AppColors.secondary)),
+              if (big) const Positioned(right: 10, top: 10, child: _Tag('이 구간 대표', AppColors.primary)),
+            ],
+          ),
+          // 사진 출처는 사진 아래에 반드시 보여 줍니다(docs/api.md). 원본 주소가 있으면 누르면 열립니다.
+          if (spot.imageCredit != null && spot.imageCredit!.isNotEmpty)
+            InkWell(
+              onTap: spot.imageSourceUrl == null ? null : () => openLink(context, spot.imageSourceUrl!),
               child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      spot.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: Text(
-                        spot.oneLiner,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 13),
-                      ),
-                    ),
-                    Text(
-                      '${spot.area} · ${spot.category}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.secondary, fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                child: Text(
+                  '사진: ${spot.imageCredit}',
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted, decoration: TextDecoration.underline),
                 ),
               ),
             ),
-          ],
-        ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(segmentName, style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(spot.name, style: TextStyle(fontSize: big ? 20 : 17, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                Text(spot.description, style: const TextStyle(height: 1.5)),
+                if (spot.riderTip.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: AppColors.sand, borderRadius: BorderRadius.circular(10)),
+                    child: Text('💬 ${spot.riderTip}', style: const TextStyle(fontSize: 13, height: 1.5)),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  children: [
+                    Text('⏱ 쉬어 가기 약 ${spot.stayMin}분', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                    Text('📍 ${spot.detour}', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                  ],
+                ),
+                if (spot.lat != null && spot.lng != null) ...[
+                  const SizedBox(height: 10),
+                  LinkButton(label: '지도에서 보기', url: kakaoPlaceUrl(spot)),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// 사진. 없거나 불러오기에 실패하면 바다색 대체 그림을 보여 줍니다.
+class _Photo extends StatelessWidget {
+  const _Photo({required this.url, required this.height});
+  final String? url;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      height: height,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [Color(0xFFCCEFEA), Color(0xFF7CC8BF)]),
+      ),
+      child: Icon(Icons.directions_bike, size: 40, color: AppColors.ink.withValues(alpha: 0.35)),
+    );
+    if (url == null || url!.isEmpty) return fallback;
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Image.network(
+        url!,
+        fit: BoxFit.cover,
+        // 크롬에서 다른 사이트 사진이 막히면(CORS) <img> 로 대신 보여 줍니다.
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        loadingBuilder: (context, child, progress) => progress == null ? child : fallback,
+        errorBuilder: (context, error, stack) => fallback,
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text, this.color);
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.pill)),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+      );
 }

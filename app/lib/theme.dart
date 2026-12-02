@@ -10,6 +10,20 @@ class AppColors {
   static const line = Color(0xFFE7E2DA); // 테두리
   static const sand = Color(0xFFFAF7F2); // 페이지 바탕
   static const surface = Color(0xFFFFFFFF); // 카드 바탕
+
+  // 자전거 일주 난이도 색 (웹 bike/style.css 의 --easy · --mid · --hard 와 같음)
+  static const easy = Color(0xFF3BB273); // 평지
+  static const mid = Color(0xFFF2B01D); // 언덕
+  static const hard = Color(0xFFE2483D); // 오르막
+  static const kakao = Color(0xFFFEE500); // 카카오맵 버튼
+  static const trip = Color(0xFF287DFA); // Trip.com 버튼
+
+  /// 서버가 주는 난이도 이름(평지 · 언덕 · 오르막) → 색.
+  static Color level(String level) => switch (level) {
+        '오르막' => hard,
+        '언덕' => mid,
+        _ => easy,
+      };
 }
 
 class AppRadius {

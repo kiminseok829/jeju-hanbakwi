@@ -1,0 +1,108 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/bike_format.dart';
+import 'package:jeju_hanbakwi/models/bike.dart';
+
+import 'support.dart';
+
+/// 화면 글과 주소를 만드는 순수 함수. 웹(bike/app.js)과 같은 글이 나오는지 봅니다.
+void main() {
+  test('kmText: 소수점 0 은 떼고, 아니면 한 자리', () {
+    expect(kmText(234.0), '234');
+    expect(kmText(12.5), '12.5');
+  });
+
+  test('durationText: 시간·분', () {
+    expect(durationText(80), '1시간 20분');
+    expect(durationText(45), '45분');
+    expect(durationText(120), '2시간');
+    expect(durationText(801), '13시간 21분');
+  });
+
+  test('withComma: 세 자리마다 쉼표', () {
+    expect(withComma(963), '963');
+    expect(withComma(1234567), '1,234,567');
+  });
+
+  test('tripName: 1일은 당일 일주, 나머지는 n박 n일', () {
+    expect(tripName(1), '당일 일주');
+    expect(tripName(3), '2박 3일');
+  });
+
+  test('dayPlanText: 하루 거리로 느낌을 고른다 (웹과 같은 기준)', () {
+    expect(dayPlanText(234, 2), '하루 평균 약 117km — 자전거에 익숙한 사람에게 맞아요.');
+    expect(dayPlanText(234, 3), '하루 평균 약 78km — 하루 5~6시간, 보통 속도예요.');
+    expect(dayPlanText(234, 5), '하루 평균 약 47km — 사진 찍고 쉬어 가며 여유 있게.');
+  });
+
+  test('steepText: 없으면 "뚜렷한 오르막 없음"', () {
+    expect(steepText(null), '뚜렷한 오르막 없음');
+    expect(steepText(segments[1].steepest), '4~5km 지점 +26m (평균 3.5%)');
+  });
+
+  test('cumulativeKm · stayDayText: 누적 거리와 숙소 카드 한 줄', () {
+    expect(cumulativeKm(segments, 2), 51);
+    expect(stayDayText(segments, 0), '출발·도착 · 0 / 234km');
+    expect(stayDayText(segments, 2), '다락쉼터 → 송악산 · 누적 51km');
+    expect(stayDayText(segments, 9), ''); // 구간보다 많은 번호는 빈 글
+  });
+
+  test('stayTags · filterStays: 전체 + 겹치지 않는 태그, 고른 태그만', () {
+    expect(stayTags(checkpoints), ['전체', '호텔', '맛집', '게스트하우스', '바다 앞']);
+    expect(filterStays(checkpoints, '전체').length, 3);
+    final sea = filterStays(checkpoints, '바다 앞');
+    expect(sea.map((e) => e.$1), [1, 2]); // 원래 순서(누적 거리 계산용)를 지킨다
+  });
+
+  test('packingGroups: 분류별로 묶고, 의외로만 거른다', () {
+    final all = packingGroups(packing);
+    expect(all.map((g) => g.$1), ['먹을 것', '고칠 것']);
+    expect(all.first.$3.length, 2);
+    final surprise = packingGroups(packing, onlySurprise: true);
+    expect(surprise.expand((g) => g.$3).map((i) => i.name), ['귤 3~4개', '예비 튜브']);
+  });
+
+  test('featuredOf: featured 가 있으면 그곳, 없으면 첫 곳, 비면 null', () {
+    expect(featuredOf(spots.where((s) => s.segmentId == 1).toList())?.name, '애월 한담');
+    expect(featuredOf(spots.where((s) => s.segmentId == 2).toList())?.name, '협재해수욕장');
+    expect(featuredOf(const <BikeSpot>[]), isNull);
+  });
+
+  test('바깥 주소: 카카오맵 자전거 길찾기 · 장소 · Trip.com', () {
+    final a = checkpoints[0], b = checkpoints[1];
+    expect(kakaoBikeAppUrl(a, b), 'kakaomap://route?sp=${a.lat},${a.lng}&ep=${b.lat},${b.lng}&by=BICYCLE');
+    final web = Uri.decodeFull(kakaoBikeWebUrl(a, b));
+    expect(web, startsWith('https://map.kakao.com/link/by/bicycle/용두암 인증센터,'));
+    expect(web, contains('/다락쉼터 인증센터,'));
+    expect(Uri.decodeFull(kakaoPlaceUrl(spots[0])), 'https://map.kakao.com/link/map/이호테우해변,33.4,126.2');
+    final trip = Uri.parse(tripComUrl(a));
+    expect(trip.host, 'kr.trip.com');
+    expect(trip.queryParameters['destName'], '용두암');
+    expect(trip.queryParameters['listFilters'], '17~5*17*5'); // 가까운 순
+  });
+
+  group('slopeKinds (웹 bike/map.test.js 와 같은 시험)', () {
+    test('평평하면 모두 평지', () {
+      expect(slopeKinds(List.filled(40, 10), 1).toSet(), {Slope.flat});
+    });
+    test('오르다 내려가면 앞은 오르막, 뒤는 내리막', () {
+      final upDown = [for (var k = 0; k < 20; k++) k * 10, for (var k = 0; k < 20; k++) 190 - k * 10];
+      final kinds = slopeKinds(upDown, 1);
+      expect(kinds.length, 39);
+      expect(kinds[5], Slope.up);
+      expect(kinds[30], Slope.down);
+    });
+    test('칸이 하나뿐이면 빈 목록', () {
+      expect(slopeKinds([10], 1), isEmpty);
+    });
+  });
+
+  test('segmentIndexAt: 거리 비율로 구간을 찾는다', () {
+    // 21 · 30 · 183km → 전체 234km
+    expect(segmentIndexAt(segments, 0), 0);
+    expect(segmentIndexAt(segments, 20 / 234), 0);
+    expect(segmentIndexAt(segments, 30 / 234), 1);
+    expect(segmentIndexAt(segments, 0.9), 2);
+    expect(segmentIndexAt(segments, 1.5), 2); // 넘쳐도 마지막 구간
+    expect(segmentIndexAt(const [], 0.5), 0);
+  });
+}
