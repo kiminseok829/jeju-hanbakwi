@@ -129,6 +129,23 @@ class FakeApi extends ApiClient {
   @override
   Future<List<PackingItem>> getPacking() => _answer(packing);
 
+  bool staysFail = false; // 근처 숙소만 실패시키기
+
+  /// 다락쉼터(2)는 가까운 숙소가 많고, 송악산(3)은 1.5km 안에 없음, 용두암(1)은 자료 없음.
+  @override
+  Future<Map<int, CheckpointStays>> getStays() {
+    if (staysFail) return Future.error(const ApiException('서버에 연결할 수 없어요.'));
+    return _answer({
+      2: const CheckpointStays(checkpointId: 2, nearCount: 2, nearestM: 191, scarce: false, items: [
+        NearbyStay(name: '애월해안누리', distM: 191, lat: 33.46, lng: 126.33),
+        NearbyStay(name: '바다하우스', distM: 504, lat: 33.46, lng: 126.33),
+      ]),
+      3: const CheckpointStays(checkpointId: 3, nearCount: 0, nearestM: 1861, scarce: true, items: [
+        NearbyStay(name: '라운지하우스', distM: 1861, lat: 33.2, lng: 126.29),
+      ]),
+    });
+  }
+
   // ---- AI ----
   final List<(int, String?)> recommendCalls = []; // 받은 추천 요청 (구간, exclude)
   bool recommendFail = false; // 추천만 실패시키기 (자동 추천 시험)

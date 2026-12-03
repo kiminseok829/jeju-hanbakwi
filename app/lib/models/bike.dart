@@ -217,3 +217,45 @@ class PackingItem {
         surprise: j['surprise'] == true,
       );
 }
+
+/// 인증센터 근처 숙소 하나 (docs/api.md 의 GET /bike/stays).
+class NearbyStay {
+  final String name;
+  final int distM; // 인증센터에서 곧은 거리(m)
+  final double lat;
+  final double lng;
+
+  const NearbyStay({required this.name, required this.distM, required this.lat, required this.lng});
+
+  factory NearbyStay.fromJson(Map<String, dynamic> j) => NearbyStay(
+        name: (j['name'] ?? '') as String,
+        distM: _int(j['dist_m']),
+        lat: (j['lat'] as num?)?.toDouble() ?? 0,
+        lng: (j['lng'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+/// 인증센터 하나의 근처 숙소 요약: 1km 안 숙소 수, 가장 가까운 거리, 드문지(1.5km 안에 없음), 가까운 순 몇 곳.
+class CheckpointStays {
+  final int checkpointId;
+  final int nearCount;
+  final int? nearestM;
+  final bool scarce;
+  final List<NearbyStay> items;
+
+  const CheckpointStays({
+    required this.checkpointId,
+    required this.nearCount,
+    this.nearestM,
+    required this.scarce,
+    this.items = const [],
+  });
+
+  factory CheckpointStays.fromJson(Map<String, dynamic> j) => CheckpointStays(
+        checkpointId: _int(j['checkpoint_id']),
+        nearCount: _int(j['near_count']),
+        nearestM: (j['nearest_m'] as num?)?.toInt(),
+        scarce: j['scarce'] == true,
+        items: [for (final i in (j['items'] as List? ?? const [])) NearbyStay.fromJson(i as Map<String, dynamic>)],
+      );
+}

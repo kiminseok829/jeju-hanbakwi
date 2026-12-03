@@ -53,14 +53,23 @@ String stayDayText(List<Segment> segments, int index) {
   return '${segments[index - 1].name} · 누적 ${kmText(cumulativeKm(segments, index))}km';
 }
 
-/// 숙소 화면의 해시태그: "전체" + 인증센터 태그(처음 나온 순서, 겹치지 않게).
-List<String> stayTags(List<Checkpoint> checkpoints) => ['전체', ...{for (final c in checkpoints) ...c.tags}];
+/// 거리: 683 → "683m", 2190 → "2.2km".
+String metersText(int m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(1)}km' : '${m}m';
 
-/// 고른 태그에 맞는 인증센터만. 각 항목은 (원래 순서, 인증센터) 짝입니다.
-List<(int, Checkpoint)> filterStays(List<Checkpoint> checkpoints, String tag) => [
-      for (var i = 0; i < checkpoints.length; i++)
-        if (tag == '전체' || checkpoints[i].tags.contains(tag)) (i, checkpoints[i]),
-    ];
+/// 숙소 카드의 한 줄: "1km 안 숙소 6곳 · 가장 가까운 191m" / "⚠ 1.5km 안 등록 숙소 없음 · 가장 가까운 2.2km".
+/// TourAPI 에는 등록된 숙소만 있어 "없다" 고 단정하지 않고 "등록 숙소" 라고 씁니다.
+String stayBadgeText(CheckpointStays s) {
+  final nearest = s.nearestM == null ? '' : ' · 가장 가까운 ${metersText(s.nearestM!)}';
+  if (s.scarce) return '⚠ 1.5km 안 등록 숙소 없음$nearest';
+  return '1km 안 숙소 ${s.nearCount}곳$nearest';
+}
+
+/// 1.5km 안에 등록 숙소가 없는 인증센터 이름들 (인증센터 순서대로).
+List<String> scarceStayNames(List<Checkpoint> checkpoints, Map<int, CheckpointStays> stays) =>
+    [for (final c in checkpoints) if (stays[c.id]?.scarce ?? false) c.name];
+
+/// 카카오맵에서 그 숙소 위치 열기.
+String kakaoPointUrl(String name, double lat, double lng) => 'https://map.kakao.com/link/map/${_enc(name)},$lat,$lng';
 
 /// 준비물을 분류별로 묶습니다(서버가 준 순서 그대로). [onlySurprise] 면 "의외로" 만.
 List<(String, String, List<PackingItem>)> packingGroups(List<PackingItem> items, {bool onlySurprise = false}) {

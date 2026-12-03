@@ -67,6 +67,9 @@ class Brand {
   static const String spotsSource = '39곳은 한국관광공사 관광정보(TourAPI)에서, 20곳은 샘플 관광지에서 골랐습니다. 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.';
   static const String spotsPickNote = '특정 가게를 밀어 주지 않도록 랜드마크는 매번 무작위로 뽑고, AI 는 들를 이유와 둘러볼 순서만 정해요. 카페는 맨 뒤에 둬요.';
   static const String stayTitle = '인증센터 근처에서 묵기';
-  static const String stayBody = '10곳의 인증센터를 기준으로 숙소를 찾아요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나오니 날짜만 고르세요.';
-  static const String stayAsk = '자전거를 맡길 수 있는지는 예약 전에 숙소에 꼭 물어보세요.';
+  static const String stayBody = '인증센터마다 가장 가까운 숙소가 몇 m 에 있는지 보여 드려요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나와요.';
+  // 해시태그 대신, 하루를 마칠 곳을 고를 때 실제로 도움이 되는 기준 (2026-12-03 사용자 경험)
+  static const String stayTipTitle = '하루 끝은 인증센터 1km 안에서';
+  static const String stayTipBody = '지친 몸으로 숙소까지 몇 km 더 달리는 게 가장 힘들어요. 다음 날엔 그만큼 길로 되돌아와야 하고요.';
+  static const String stayAsk = '숙소 목록은 한국관광공사 관광정보(TourAPI)에 등록된 곳만이라 실제보다 적을 수 있어요. 자전거를 맡길 수 있는지는 예약 전에 숙소에 꼭 물어보세요.';
 }

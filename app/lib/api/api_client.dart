@@ -51,6 +51,17 @@ class ApiClient {
     return (json['items'] as List).map((e) => PackingItem.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// 인증센터마다 근처 숙소(TourAPI 등록 숙소, 가까운 순). 인증센터 id → 요약.
+  /// 서버에 TourAPI 키가 없거나 실패하면(source: none) 빈 Map.
+  Future<Map<int, CheckpointStays>> getStays() async {
+    final json = await _get('/bike/stays') as Map<String, dynamic>;
+    if (json['source'] != 'tourapi') return {};
+    return {
+      for (final r in (json['items'] as List? ?? const []))
+        CheckpointStays.fromJson(r as Map<String, dynamic>).checkpointId: CheckpointStays.fromJson(r),
+    };
+  }
+
   // ---- AI (서버가 키를 들고 Gemini 에 묻습니다. 앱은 AI 를 직접 부르지 않음) ----
 
   /// 구간의 쉬어 갈 곳 추천: 무작위 랜드마크 + AI 가 정한 이유·순서. [exclude] 는 방금 본 랜드마크("다른 곳 추천받기").

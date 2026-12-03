@@ -358,15 +358,25 @@ void main() {
     expect(chip.onSelected, isNull);
   });
 
-  testWidgets('숙소: 해시태그로 거르기와 누적 거리', (tester) async {
+  testWidgets('숙소: 해시태그 대신 인증센터에서 숙소까지 거리, 등록 숙소가 먼 곳 안내', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '숙소');
-    expect(find.text('출발·도착 · 0 / 234km'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ChoiceChip, '#게스트하우스'));
-    await tester.pump();
-    expect(find.text('용두암 인증센터', skipOffstage: false), findsNothing);
-    expect(find.text('다락쉼터 인증센터', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('#', skipOffstage: false), findsNothing); // 해시태그는 없앰
+    expect(find.text('하루 끝은 인증센터 1km 안에서'), findsOneWidget);
+    expect(find.textContaining('1.5km 안에 등록 숙소가 없는 곳: 송악산'), findsOneWidget);
+    expect(find.text('출발·도착 · 0 / 234km', skipOffstage: false), findsOneWidget);
+    expect(find.text('1km 안 숙소 2곳 · 가장 가까운 191m', skipOffstage: false), findsOneWidget);
+    expect(find.text('애월해안누리', skipOffstage: false), findsOneWidget);
+    expect(find.text('⚠ 1.5km 안 등록 숙소 없음 · 가장 가까운 1.9km', skipOffstage: false), findsOneWidget);
     expect(find.text('용두암 → 다락쉼터 · 누적 21km', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('숙소: 근처 숙소를 못 받으면 "없다" 가 아니라 "불러오지 못했어요"', (tester) async {
+    final api = await pumpApp(tester);
+    api.staysFail = true;
+    await tapBookmark(tester, '숙소');
+    expect(find.textContaining('불러오지 못했어요', skipOffstage: false), findsNWidgets(3));
+    expect(find.textContaining('등록 숙소 없음', skipOffstage: false), findsNothing);
   });
 
   testWidgets('넓은 화면(크롬)에서도 같은 책갈피 막대', (tester) async {
