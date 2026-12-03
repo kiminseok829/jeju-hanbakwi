@@ -19,6 +19,7 @@ def no_real_keys(monkeypatch):
     monkeypatch.setattr(settings, "supabase_url", "")
     monkeypatch.setattr(settings, "supabase_service_role_key", "")
     monkeypatch.setattr(settings, "gemini_api_key", "")  # AI 도 진짜로 부르지 않음 (부르는 테스트는 가짜로 바꿔 끼움)
+    monkeypatch.setattr(settings, "tour_api_key", "")  # TourAPI 도 진짜로 부르지 않음
 
 
 @pytest.fixture

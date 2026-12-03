@@ -201,3 +201,29 @@ class BikeRecommend(BaseModel):
     more: list[BikeSpotPick] = []
     source: str                       # ai · local
     model: str | None = None
+
+
+# ---------------------------------------------------------------- 인증센터 근처 숙소
+
+class NearbyStay(BaseModel):
+    name: str
+    address: str = ""
+    dist_m: int                       # 인증센터에서 곧은 거리(m)
+    lat: float
+    lng: float
+    image_url: str | None = None
+
+
+class CheckpointStays(BaseModel):
+    checkpoint_id: int
+    near_count: int                   # near_m(1km) 안의 숙소 수
+    nearest_m: int | None = None      # 가장 가까운 숙소까지(m). 반경 안에 없으면 null
+    scarce: bool                      # 가까운 숙소가 드묾 (가장 가까운 곳이 1.5km 넘거나 없음)
+    items: list[NearbyStay] = []      # 가까운 순 5곳
+
+
+class BikeStays(BaseModel):
+    source: str                       # tourapi · none(키가 없거나 TourAPI 실패)
+    radius_m: int
+    near_m: int
+    items: list[CheckpointStays] = []

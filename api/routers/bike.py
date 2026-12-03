@@ -9,10 +9,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from repo import get_repo
 from schemas import (
-    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend,
+    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend, BikeStays,
     BikeSpot, BikeSpotList, BikeSummary, Checkpoint, PackingList, Segment, SegmentDetail,
 )
-from services import bike_ask, bike_plan_ai, bike_spots_ai
+from services import bike_ask, bike_plan_ai, bike_spots_ai, bike_stays
 from services.bike import build_segment, summarize
 
 router = APIRouter(prefix="/bike", tags=["자전거 일주"])
@@ -80,6 +80,12 @@ def spot_detail(spot_id: str, repo=Depends(get_repo)):
     if spot is None:
         raise HTTPException(status_code=404, detail="쉬어 가기 좋은 곳을 찾을 수 없습니다.")
     return spot
+
+
+@router.get("/stays", response_model=BikeStays)
+def stays(repo=Depends(get_repo)):
+    """인증센터마다 근처 숙소(TourAPI 등록 숙소, 가까운 순)와 1km 안 숙소 수·가장 가까운 거리."""
+    return bike_stays.nearby_stays(repo.list_checkpoints())
 
 
 @router.get("/packing", response_model=PackingList)

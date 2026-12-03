@@ -79,6 +79,7 @@
 | GET | `/bike/spots` | - | 쉬어 가기 좋은 곳 목록 (구간·분류로 거르기) |
 | GET | `/bike/spots/{id}` | - | 쉬어 가기 좋은 곳 한 곳 (없으면 404) |
 | GET | `/bike/packing` | - | 준비물 목록 |
+| GET | `/bike/stays` | - | 인증센터마다 근처 숙소(가까운 순)와 1km 안 숙소 수 |
 | POST | `/bike/ask` | - | 자전거 일주 AI 질문 (짧은 답 + 이어서 볼 항목) |
 | POST | `/bike/plan` | - | 자전거 AI 일정 짜기·대화로 고치기 |
 
@@ -185,6 +186,22 @@
 | `surprise` | 없음 | `true` 면 "의외로 놓치기 쉬운 것" 만 |
 
 응답: `{ "items": [PackingItem, ...], "total": 20 }`
+
+### GET /bike/stays
+
+인증센터마다 근처 숙소를 한국관광공사 TourAPI(숙박, 위치 기반 목록)에서 거리순으로 받습니다. 하루를 마친 뒤 숙소까지 더 달리지 않게 "인증센터에서 몇 m" 인지 보여 주려는 것입니다.
+
+```json
+{ "source": "tourapi", "radius_m": 3000, "near_m": 1000,
+  "items": [ { "checkpoint_id": 2, "near_count": 6, "nearest_m": 191, "scarce": false,
+               "items": [ { "name": "애월해안누리", "address": "제주특별자치도 제주시 애월읍 ...", "dist_m": 191,
+                            "lat": 33.46, "lng": 126.33, "image_url": "http://..." } ] } ] }
+```
+
+- `items[].items`: 반경 3km 안 숙소 가까운 순 5곳. `dist_m` 은 인증센터에서 곧은 거리(m).
+- `near_count`: 1km 안 숙소 수. `scarce`: 가장 가까운 숙소가 1.5km 넘게 떨어졌거나 없음 → 화면은 "근처 숙소 드묾" 으로 알립니다.
+- TourAPI 에 등록된 숙소만 나와 실제보다 적을 수 있습니다. 서버는 6시간 동안 결과를 기억합니다.
+- `source` 가 `none` 이면(키가 없거나 TourAPI 실패) `items` 는 빈 목록입니다. 키는 `api/.env` 의 `TOUR_API_KEY`.
 
 ### POST /bike/ask
 
