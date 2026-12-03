@@ -14,6 +14,7 @@
 import hashlib
 import hmac
 import json
+import urllib.error
 import urllib.request
 
 PER_MINUTE = 5      # 한 사람(IP)당 1분에
@@ -27,6 +28,8 @@ MESSAGES = {
     "total": "오늘 사이트 전체 AI 사용량이 다 찼어요. 내일 다시 이용해 주세요.",
     "unavailable": "지금은 AI 사용량을 확인할 수 없어 AI 를 잠시 쉬어요. 잠시 뒤 다시 해 주세요.",
 }
+
+last_problem = ""  # 마지막으로 DB 확인에 실패한 까닭 (blocked() 가 detail 로 알려 줌)
 
 
 def client_ip(headers, fallback: str) -> str:
@@ -45,25 +48,39 @@ def check(ip: str, supabase_url: str, service_key: str, timeout: float = 5) -> s
 
     DB 가 없거나 답하지 않으면 'unavailable' 로 막습니다. (확인 못 한 채 AI 를 열어 두면 공격을 못 막으니까)
     """
+    global last_problem
     if not supabase_url or not service_key:
+        last_problem = "no_settings"
         return "unavailable"
     body = {"who": who_of(ip, service_key), "per_minute": PER_MINUTE, "per_day": PER_DAY, "total_day": TOTAL_PER_DAY}
+    headers = {"Content-Type": "application/json", "apikey": service_key}
+    # 옛 방식 키(eyJ… 로 시작하는 JWT)만 Authorization 에도 넣습니다.
+    # 새 방식 비밀 키(sb_secret_…)를 여기 넣으면 Supabase 가 거절해서, 배포에서 "확인할 수 없음" 이 떴어요. (2026-12-03)
+    if service_key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {service_key}"
     request = urllib.request.Request(
-        f"{supabase_url.rstrip('/')}/rest/v1/rpc/ai_take",
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json", "apikey": service_key, "Authorization": f"Bearer {service_key}"},
-        method="POST",
+        f"{supabase_url.rstrip('/')}/rest/v1/rpc/ai_take", data=json.dumps(body).encode("utf-8"), headers=headers, method="POST",
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             result = json.loads(response.read().decode("utf-8"))
-    except Exception as e:  # 꺼짐·시간 초과·표 없음 등
-        print(f"[사용량] 확인 실패: {type(e).__name__}", flush=True)  # 키가 섞일 수 있어 종류만 남깁니다.
+    except urllib.error.HTTPError as e:  # 401·403: 키 문제, 404: 005 SQL 을 아직 안 돌림
+        last_problem = f"db_http_{e.code}"
+        print(f"[사용량] 확인 실패: {last_problem}", flush=True)  # 응답 본문엔 키가 섞일 수 있어 번호만 남깁니다.
         return "unavailable"
-    return result if result in ("ok", "minute", "day", "total") else "unavailable"
+    except Exception as e:  # 꺼짐·시간 초과 등
+        last_problem = f"db_{type(e).__name__}"
+        print(f"[사용량] 확인 실패: {last_problem}", flush=True)
+        return "unavailable"
+    if result in ("ok", "minute", "day", "total"):
+        return result
+    last_problem = "db_bad_answer"
+    return "unavailable"
 
 
 def blocked(reason: str) -> tuple[int, dict]:
     """막았을 때 돌려줄 (상태 코드, 내용). 429 = "너무 많이 불렀어요" 라는 약속된 번호."""
-    status = 503 if reason == "unavailable" else 429
-    return status, {"error": "limit", "reason": reason, "message": MESSAGES[reason]}
+    if reason == "unavailable":
+        # detail: 왜 확인을 못 했는지 짧은 번호만 (비밀 값 없음). 배포에서 원인을 바로 알 수 있게
+        return 503, {"error": "limit", "reason": reason, "message": MESSAGES[reason], "detail": last_problem}
+    return 429, {"error": "limit", "reason": reason, "message": MESSAGES[reason]}

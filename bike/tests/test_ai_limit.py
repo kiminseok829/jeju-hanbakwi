@@ -75,6 +75,8 @@ class LimitBlocksBeforeAi(unittest.TestCase):
 class LimitHelpers(unittest.TestCase):
     def test_no_db_settings_blocks(self):
         self.assertEqual(_limit.check("1.2.3.4", "", ""), "unavailable")
+        # 배포에서 원인을 알 수 있게 짧은 까닭을 함께 돌려줌 (비밀 값은 없음)
+        self.assertEqual(_limit.blocked("unavailable")[1]["detail"], "no_settings")
 
     def test_db_down_blocks(self):
         self.assertEqual(_limit.check("1.2.3.4", "http://127.0.0.1:9", "k", timeout=1), "unavailable")
