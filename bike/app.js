@@ -659,18 +659,41 @@ function showSpotsOf(i) {
 }
 
 // ── ⑥ 인증센터 근처 숙소 ───────────────────────────────
-let stayTag = "전체";
+// 인증센터 근처 숙소: 서버(remote.js 의 loadStaysFromServer → TourAPI)에서 받아 STAYS 에 둡니다.
+// STAYS: null(받는 중) · { 인증센터 번호(0~9): { near_count, nearest_m, scarce, items } } · "none"(못 받음)
+let STAYS = null;
+const meters = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`);
+
+// 숙소까지 거리 한 줄: "1km 안 숙소 6곳 · 가장 가까운 191m" / "⚠ 1.5km 안 등록 숙소 없음 · 가장 가까운 2.2km"
+// TourAPI 에는 등록된 숙소만 있어 "없다" 고 단정하지 않고 "등록 숙소" 라고 씁니다.
+function stayBadge(info) {
+  if (!info) return "";
+  if (info.scarce) {
+    return `<span class="stay-badge scarce">⚠ 1.5km 안 등록 숙소 없음${info.nearest_m != null ? ` · 가장 가까운 ${meters(info.nearest_m)}` : ""}</span>`;
+  }
+  return `<span class="stay-badge">1km 안 숙소 ${info.near_count}곳 · 가장 가까운 ${meters(info.nearest_m)}</span>`;
+}
+
+function stayNearList(info) {
+  if (STAYS === null) return '<p class="stay-loading">가까운 숙소를 찾는 중</p>';
+  // 서버에서 못 받은 것과 "근처에 없음" 은 다릅니다. 못 받았으면 없다고 말하지 않습니다.
+  if (STAYS === "none") return '<p class="stay-none">가까운 숙소 목록을 불러오지 못했어요. Trip.com 가까운 순으로 찾아보세요.</p>';
+  if (!info || !info.items.length) return '<p class="stay-none">3km 안에 등록된 숙소가 없어요. Trip.com 가까운 순으로 꼭 확인하거나 앞뒤 인증센터에서 묵으세요.</p>';
+  return `<ol class="stay-near">${info.items.slice(0, 3).map((h) => `
+    <li><a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${enc(h.name)},${h.lat},${h.lng}">
+      <span>${h.name}</span><b>${meters(h.dist_m)}</b></a></li>`).join("")}</ol>`;
+}
 
 function renderStays() {
-  const tags = ["전체", ...new Set(CHECKPOINTS.flatMap((c) => c.tags))];
-  $("stay-filter").innerHTML = tags.map((t) => `<button class="${t === stayTag ? "on" : ""}">#${t}</button>`).join("");
-  $("stay-filter").querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => { stayTag = b.textContent.slice(1); renderStays(); }));
-  $("stay-current").textContent = stayTag === "전체" ? "인증센터 10곳" : `#${stayTag}`;
+  const info = (k) => (STAYS && STAYS !== "none" ? STAYS[k] : null);
+  // 근처 숙소가 드문 인증센터를 한 줄로: 그곳에서 하루를 끝내지 않게
+  const scarce = CHECKPOINTS.filter((c, k) => info(k) && info(k).scarce).map((c) => c.name);
+  $("stay-scarce").textContent = scarce.length
+    ? `1.5km 안에 등록 숙소가 없는 곳: ${scarce.join(" · ")}. 여기서 하루를 끝낼 거라면 예약 전에 Trip.com 가까운 순으로 인증센터와의 거리를 꼭 확인하고, 멀면 앞이나 뒤 인증센터에서 묵는 일정을 짜세요.`
+    : "";
 
-  const list = CHECKPOINTS.map((c, k) => ({ ...c, k })).filter((c) => stayTag === "전체" || c.tags.includes(stayTag));
-  $("stay-list").innerHTML = list.length ? list.map((c) => `
-    <div class="stay-card" id="stay-${c.k}">
+  $("stay-list").innerHTML = CHECKPOINTS.map((c, k) => `
+    <div class="stay-card ${info(k) && info(k).scarce ? "scarce" : ""}" id="stay-${k}">
       <div class="stay-photo">
         ${c.photo ? `<img src="${c.photo}" alt="${c.photoNote || c.name}" loading="lazy" />` : ""}
         <span class="stay-name">${c.name}</span>
@@ -678,15 +701,16 @@ function renderStays() {
           title="${c.photoNote || "근처 관광지 사진"}">${c.photoNote ? `${c.photoNote} · ` : ""}사진: ${c.credit.author} · ${c.credit.license}</a>` : ""}
       </div>
       <div class="stay-body">
-        <span class="stay-day">${c.k === 0 ? "출발·도착 · 0 / 234km" : `${segName(c.k - 1)} · 누적 ${cumKm(c.k)}km`}</span>
-        <div class="tags">${c.tags.map((t) => `<span>${t}</span>`).join("")}</div>
+        <span class="stay-day">${k === 0 ? "출발·도착 · 0 / 234km" : `${segName(k - 1)} · 누적 ${cumKm(k)}km`}</span>
+        ${stayBadge(info(k))}
+        ${stayNearList(info(k))}
         <p>${c.stay}</p>
         <div class="stay-actions">
-          <a class="btn btn-trip" target="_blank" rel="noopener" href="${tripUrl(c)}">Trip.com</a>
+          <a class="btn btn-trip" target="_blank" rel="noopener" href="${tripUrl(c)}">Trip.com 가까운 순</a>
           <a class="btn btn-line" target="_blank" rel="noopener" href="${kakaoStayUrl(c)}">지도</a>
         </div>
       </div>
-    </div>`).join("") : '<p class="empty">조건에 맞는 곳이 없어요. 다른 것을 골라 보세요.</p>';
+    </div>`).join("");
   redrawHighlights();
 }
 

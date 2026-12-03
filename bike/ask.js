@@ -137,7 +137,6 @@ function buildRefs() {
       kind: "숙소", cls: "k-stay", title: `${c.name} 근처`,
       sub: `${k === 0 ? "출발·도착" : `${segName(k - 1)} 도착 · 누적 ${cumKm(k)}km`} · ${c.tags.join(", ")}`,
       go: () => {
-        stayTag = "전체";
         renderStays();
         $(`stay-${k}`).scrollIntoView({ block: "center" });
         flash($(`stay-${k}`));
