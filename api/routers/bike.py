@@ -7,6 +7,7 @@ import random
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from deps import get_ai_limit
 from repo import get_repo
 from schemas import (
     BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend, BikeStays,
@@ -52,6 +53,7 @@ def recommend(
     segment_id: int,
     exclude: str | None = Query(default=None, max_length=30, description="방금 본 랜드마크 id (다른 곳 추천받기)"),
     repo=Depends(get_repo),
+    limit=Depends(get_ai_limit),
 ):
     """구간의 쉬어 갈 곳: 랜드마크 하나를 무작위로 + AI 가 들를 이유와 나머지 곳의 순서를 정함."""
     row = repo.get_segment(segment_id)
@@ -60,7 +62,7 @@ def recommend(
     names = {c["id"]: c["name"] for c in repo.list_checkpoints()}
     seg = build_segment(row, names)
     picked = bike_spots_ai.recommend(f"{seg['from_name']} → {seg['to_name']}", repo.list_bike_spots(segment_id=segment_id),
-                                     random.Random(), exclude)
+                                     random.Random(), exclude, limit=limit)
     return {"segment_id": segment_id, **picked}
 
 
@@ -97,14 +99,14 @@ def packing(surprise: bool | None = Query(default=None, description="true 면 �
 # ---------------------------------------------------------------- AI (키는 서버에만. 없으면 자동 답변)
 
 @router.post("/ask", response_model=BikeAskResponse)
-def ask(body: BikeAskRequest, repo=Depends(get_repo)):
+def ask(body: BikeAskRequest, repo=Depends(get_repo), limit=Depends(get_ai_limit)):
     """자전거 일주 질문 → 짧은 답 + 이어서 볼 항목. 사이트 자료는 서버가 DB 에서 모읍니다."""
     return bike_ask.answer(
-        body.question, repo.list_checkpoints(), _segments(repo), repo.list_bike_spots(), repo.list_packing(),
+        body.question, repo.list_checkpoints(), _segments(repo), repo.list_bike_spots(), repo.list_packing(), limit=limit,
     )
 
 
 @router.post("/plan", response_model=BikePlanResponse)
-def plan(body: BikePlanRequest, repo=Depends(get_repo)):
+def plan(body: BikePlanRequest, repo=Depends(get_repo), limit=Depends(get_ai_limit)):
     """AI 일정: 대화로 받은 말에 맞춰 날마다 어디까지 갈지 나누고 한마디를 붙입니다."""
-    return bike_plan_ai.make_plan(body.model_dump(), repo.list_checkpoints(), _segments(repo))
+    return bike_plan_ai.make_plan(body.model_dump(), repo.list_checkpoints(), _segments(repo), limit=limit)

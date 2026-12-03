@@ -78,6 +78,15 @@ BIKE_PACKING = [
 class FakeRepo:
     def __init__(self):
         self.spots = [dict(spot) for spot in SPOTS]
+        self.quota_answer = "ok"   # take_ai_quota 가 돌려줄 답 (테스트에서 'day' 등으로 바꿈)
+        self.quota_calls = []      # 누구(who)로 몇 번 셌는지
+
+    # ---------- AI 사용량 ----------
+    def take_ai_quota(self, who, per_minute, per_day, total_day):
+        self.quota_calls.append(who)
+        if self.quota_answer == "error":
+            raise RuntimeError("DB 꺼짐")
+        return self.quota_answer
 
     def list_spots(self, page=1, size=20):
         start = (page - 1) * size

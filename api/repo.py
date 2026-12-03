@@ -13,6 +13,8 @@
   list_bike_spots(segment_id=None, kind=None) → 쉬어 가기 좋은 곳 목록
   get_bike_spot(spot_id) → 한 곳 또는 None
   list_packing(surprise=None) → 준비물 목록 (id 순)
+  AI 사용량
+  take_ai_quota(who, per_minute, per_day, total_day) → 'ok' · 'minute' · 'day' · 'total'
 """
 
 from functools import lru_cache
@@ -74,6 +76,12 @@ class SupabaseRepo:
         if surprise is not None:
             query = query.eq("surprise", surprise)
         return query.order("id").execute().data
+
+    # ---------- AI 사용량 ----------
+    def take_ai_quota(self, who: str, per_minute: int, per_day: int, total_day: int) -> str:
+        """AI 를 한 번 쓴다고 DB 에 적고, 한도 안인지 답을 받습니다. (supabase/migrations/005_ai_usage.sql 의 ai_take)"""
+        params = {"who": who, "per_minute": per_minute, "per_day": per_day, "total_day": total_day}
+        return self.db.rpc("ai_take", params).execute().data
 
 
 def get_repo() -> SupabaseRepo:

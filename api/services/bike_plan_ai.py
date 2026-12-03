@@ -63,10 +63,11 @@ def build_facts(stops, segments, checkpoints, plan, days, start_name) -> str:
     ])
 
 
-def make_plan(req: dict, checkpoints: list[dict], segments: list[dict]) -> dict:
+def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit) -> dict:
     """req: {message, days, start, current: [{to_id, tip}], history: [{role, text}], auto}.
+    limit: AI 사용량 확인 함수. 한도면 거리로만 나누고 notice(까닭)를 붙입니다.
 
-    돌려주는 값: {reply, summary, notes, source, model, start, trip_name, days: [...]}
+    돌려주는 값: {reply, summary, notes, source, model, notice, start, trip_name, days: [...]}
     """
     message = str(req.get("message", "")).strip()[:MAX_MESSAGE]
     auto = bool(req.get("auto"))  # 화면이 저절로 보낸 말(처음 열 때·조건 바꿀 때) — 사용자의 말로 읽지 않음
@@ -87,14 +88,16 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict]) -> dict:
     facts = build_facts(stops, segments, checkpoints, current, len(current), stops[0]["name"])
 
     try:
-        data, model = gemini.ask_json(SYSTEM_PROMPT, f"FACTS:\n{facts}\n\n앞 대화:\n{talk or '(없음)'}\n\n사용자: {message}", timeout=PLAN_TIMEOUT)
-        source = "ai"
+        data, model = gemini.ask_json(SYSTEM_PROMPT, f"FACTS:\n{facts}\n\n앞 대화:\n{talk or '(없음)'}\n\n사용자: {message}",
+                                      timeout=PLAN_TIMEOUT, limit=limit)
+        source, notice = "ai", None
         action = data.get("action") if data.get("action") in ("keep", "rebalance", "custom") else "custom"
         count = data.get("days_count") if isinstance(data.get("days_count"), int) else None
         ai_days = data.get("days") if isinstance(data.get("days"), list) else []
         ai_reply = str(data.get("reply", "")).strip()[:500]
-    except gemini.AiUnavailable:
+    except gemini.AiUnavailable as e:
         data, model, source, ai_days, ai_reply = None, None, "local", [], ""
+        notice = getattr(e, "notice", None)  # 사용량 한도면 까닭, 아니면 None
         count = None if auto else parse_days(message, len(current))
         action = "rebalance" if count else "keep"
     ai_choice = (action, count)
@@ -153,7 +156,7 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict]) -> dict:
 
     overridden = (action, count) != ai_choice
     if source == "local":
-        reply = "지금은 AI 와 연결이 안 돼서 거리로만 나눴어요. " + (cap_reply or (f"{trip_name(len(plan))}로 가장 고르게 나눴어요." if action == "rebalance" else "일정은 그대로예요."))
+        reply = (f"{notice} 그동안은 거리로만 나눴어요. " if notice else "지금은 AI 와 연결이 안 돼서 거리로만 나눴어요. ") + (cap_reply or (f"{trip_name(len(plan))}로 가장 고르게 나눴어요." if action == "rebalance" else "일정은 그대로예요."))
     elif cap_reply:
         reply = cap_reply
     elif overridden:
@@ -164,6 +167,6 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict]) -> dict:
     same = [d["to_id"] for d in plan] == [d["to_id"] for d in current]
     summary = " · ".join(f"{d['day']}일차 {d['km']:g}km" for d in plan) + ("  (하루 나누기는 그대로예요)" if same and not auto else "")
     return {
-        "reply": reply, "summary": summary, "notes": notes, "source": source, "model": model,
+        "reply": reply, "summary": summary, "notes": notes, "source": source, "model": model, "notice": notice,
         "start": start_id, "trip_name": trip_name(len(plan)), "days": public(plan),
     }

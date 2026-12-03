@@ -146,6 +146,7 @@ class BikeAskResponse(BaseModel):
     refs: list[BikeAskRef] = []
     source: str                       # ai: Gemini 답 · local: AI 없이 자료로 계산한 자동 답변
     model: str | None = None
+    notice: str | None = None         # AI 사용량 한도에 걸렸으면 화면에 보여 줄 까닭 (그때 source 는 local)
 
 
 class BikePlanCurrent(BaseModel):
@@ -185,6 +186,7 @@ class BikePlanResponse(BaseModel):
     notes: list[str] = []
     source: str
     model: str | None = None
+    notice: str | None = None         # AI 사용량 한도에 걸렸으면 까닭 (그때 source 는 local, 거리로만 나눔)
     start: int
     trip_name: str
     days: list[BikePlanDay]
@@ -201,6 +203,7 @@ class BikeRecommend(BaseModel):
     more: list[BikeSpotPick] = []
     source: str                       # ai · local
     model: str | None = None
+    notice: str | None = None         # AI 사용량 한도에 걸렸으면 까닭 (그때 이유는 라이더 한마디)
 
 
 # ---------------------------------------------------------------- 인증센터 근처 숙소

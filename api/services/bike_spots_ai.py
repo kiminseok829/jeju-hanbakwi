@@ -46,19 +46,20 @@ def _line(s: dict) -> str:
     return f"{s['id']} {s['name']}[{s['kind']}] {s['detour']}, 약 {s['stay_min']}분 — {s.get('description', '')} / 라이더 한마디: {s.get('rider_tip', '')}"
 
 
-def recommend(segment_name: str, spots: list[dict], rng: random.Random, exclude: str | None = None) -> dict:
-    """{landmark, more, source, model}. landmark·more 의 곳마다 reason(들를 이유 한 줄)이 붙습니다."""
+def recommend(segment_name: str, spots: list[dict], rng: random.Random, exclude: str | None = None, *, limit) -> dict:
+    """{landmark, more, source, model, notice}. landmark·more 의 곳마다 reason(들를 이유 한 줄)이 붙습니다.
+    limit: AI 사용량 확인 함수. 한도면 라이더 한마디로 대신하고 notice(까닭)를 붙입니다."""
     landmark = pick_landmark(spots, rng, exclude)
     if landmark is None:
         return {"landmark": None, "more": [], "source": "local", "model": None}
     others = [s for s in spots if s["id"] != landmark["id"]]
     rng.shuffle(others)  # AI 가 없을 때의 순서도 매번 달라지게
 
-    reason, order, reasons, source, model = _fallback_reason(landmark), [s["id"] for s in others], {}, "local", None
+    reason, order, reasons, source, model, notice = _fallback_reason(landmark), [s["id"] for s in others], {}, "local", None, None
     try:
         text = (f"구간: {segment_name}\n랜드마크(무작위로 뽑힘): {_line(landmark)}\n나머지 곳:\n"
                 + "\n".join(_line(s) for s in others))
-        got, model = gemini.ask_json(SYSTEM_PROMPT, text)
+        got, model = gemini.ask_json(SYSTEM_PROMPT, text, limit=limit)
         ai_reason = str(got.get("reason", "")).strip()
         if not ai_reason:
             raise gemini.AiUnavailable("empty")
@@ -69,11 +70,11 @@ def recommend(segment_name: str, spots: list[dict], rng: random.Random, exclude:
                 reasons[str(m["id"])] = str(m.get("reason", "")).strip()[:MAX_REASON]
         # AI 가 고른 순서 + AI 가 빠뜨린 곳은 뒤에 (지어낸 id 는 위에서 이미 버림)
         order = list(reasons) + [i for i in order if i not in reasons]
-    except gemini.AiUnavailable:
-        model = None
+    except gemini.AiUnavailable as e:
+        model, notice = None, getattr(e, "notice", None)
 
     by_id = {s["id"]: s for s in others}
     more = [{**by_id[i], "reason": reasons.get(i) or _fallback_reason(by_id[i])} for i in order]
     # 가게는 AI 가 어떤 순서를 주든 맨 뒤로 (sorted 는 같은 값끼리의 순서를 지킴)
     more = sorted(more, key=is_shop)
-    return {"landmark": {**landmark, "reason": reason}, "more": more, "source": source, "model": model}
+    return {"landmark": {**landmark, "reason": reason}, "more": more, "source": source, "model": model, "notice": notice}

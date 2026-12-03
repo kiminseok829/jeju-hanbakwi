@@ -675,4 +675,20 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 배포: Supabase 에 005 실행 · Vercel bike 에 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` | ✅ Vercel 설정 화면·SQL Editor 로 확인 (처음엔 이름 칸에 키를 넣어 `no_settings`, 다음엔 주소에 `/rest/v1` 이 붙어 404 → 코드가 둘 다 받게 고침) |
 | 배포 사이트(jeju-hanbakwi-bike)에서 AI 정상 + 1분 6번째 429 | ✅ 1~5번째 200(AI 답), 6번째 429 `minute` |
 | 웹 배포(Next rewrites)를 거쳐 와도 IP 가 사람마다 나뉨 | ⏳ 웹 배포 주소로 아직 시험 안 함 |
-| 서버(FastAPI)의 AI 주소 `/bike/ask`·`/bike/plan`·구간 추천 | ⏳ 아직 제한 없음 — 다음 작업 |
+| 서버(FastAPI)의 AI 주소 `/bike/ask`·`/bike/plan`·구간 추천 | ✅ 아래 "서버: AI 사용량 제한" |
+
+## 서버: AI 사용량 제한 — `/bike/ask` · `/bike/plan` · 구간 추천 (2026-12-03)
+
+웹(bike 서버)과 같은 한도·같은 DB 함수(`ai_take`)라 두 서버를 합쳐 셉니다. 한도에 걸리면 200 + 자동 답변 + `notice`(까닭).
+층: 주소(`routers/bike.py`) → `deps.get_ai_limit`(IP) → `services/gemini.ask_json(limit=)` → `services/ai_limit.check` → `repo.take_ai_quota`.
+
+| 항목 | 확인 |
+|---|---|
+| 한도 안이면 AI 답, 한 번 셈 | ✅ pytest + 내 PC 서버(8099)·DB: all=1 d=1 m=1 |
+| 하루 한도 뒤: 질문·일정·추천 모두 AI 를 안 부르고 자동 답변 + `notice` | ✅ pytest(Gemini 호출 0번) + 내 PC 서버 |
+| 다른 IP 는 따로 셈 (AI 답) | ✅ 내 PC 서버 |
+| DB 가 답하지 않으면 막음 · AI 키 없음/422 는 안 셈 · IP 는 해시로만 | ✅ pytest |
+| `pytest` 53건 (새 9건) | ✅ |
+| `docs/api.md` 에 `notice` 와 한도 | ✅ |
+| 앱이 `notice` 를 화면에 보여 주기 | ⏳ 앱 작업 따로 (지금은 모르는 필드라 무시하고 "자동 답변" 으로 보임) |
+| 배포(jeju-hanbakwi-api)에서 동작 | ⏳ 푸시 뒤 확인 |

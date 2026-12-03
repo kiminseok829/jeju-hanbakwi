@@ -138,13 +138,14 @@ def local_answer(question: str, checkpoints: list[dict], segments: list[dict], s
             "refs": ["section-days", "section-profile"]}
 
 
-def answer(question: str, checkpoints: list[dict], segments: list[dict], spots: list[dict], packing: list[dict]) -> dict:
-    """질문 → {answer, refs: [{id, kind, title, sub, segment_id?}], source: ai|local, model}."""
+def answer(question: str, checkpoints: list[dict], segments: list[dict], spots: list[dict], packing: list[dict], *, limit) -> dict:
+    """질문 → {answer, refs: [{id, kind, title, sub, segment_id?}], source: ai|local, model, notice}.
+    limit: AI 사용량 확인 함수. 한도면 자동 답변 + notice(까닭)."""
     q = question.strip()[:MAX_QUESTION]
     items = build_items(checkpoints, segments, spots, packing)
     local = local_answer(q, checkpoints, segments, spots, packing)
     try:
-        got, model = gemini.ask_json(SYSTEM_PROMPT, f"FACTS:\n{facts_text(items)}\n\n질문: {q}")
+        got, model = gemini.ask_json(SYSTEM_PROMPT, f"FACTS:\n{facts_text(items)}\n\n질문: {q}", limit=limit)
         text = str(got.get("answer", "")).strip()
         if not text:
             raise gemini.AiUnavailable("empty")
@@ -152,8 +153,8 @@ def answer(question: str, checkpoints: list[dict], segments: list[dict], spots: 
         if not any(r in items for r in refs):
             refs = local["refs"]  # AI 가 관련 항목을 못 고르면 자료로 고른 목록을 붙임
         result = {"answer": text, "refs": refs, "source": "ai", "model": model}
-    except gemini.AiUnavailable:
-        result = {**local, "source": "local", "model": None}
+    except gemini.AiUnavailable as e:
+        result = {**local, "source": "local", "model": None, "notice": getattr(e, "notice", None)}
     # 있는 항목만, 겹치지 않게, 다섯 개까지 (AI 가 지어낸 id 는 여기서 버려짐)
     ids = list(dict.fromkeys(r for r in result["refs"] if r in items))[:5]
     result["refs"] = [{"id": i, **{k: v for k, v in items[i].items() if k != "fact"}} for i in ids]

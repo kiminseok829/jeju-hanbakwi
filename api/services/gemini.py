@@ -9,6 +9,7 @@ import json
 import httpx
 
 from config import settings
+from services import ai_limit
 
 # 2026-11-30 bike/ 에서 확인: 3.5-flash-lite 가 3~5초로 가장 빨라 먼저 씁니다.
 MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
@@ -19,15 +20,30 @@ class AiUnavailable(Exception):
     """키가 없거나 모든 모델이 실패함 → 부르는 쪽이 "자동 답변" 으로 바꿉니다."""
 
 
+class AiLimited(AiUnavailable):
+    """사용량 한도에 걸림. notice 는 화면에 보여 줄 까닭입니다. (자동 답변은 그대로 줌)"""
+
+    def __init__(self, notice: str):
+        super().__init__("limit")
+        self.notice = notice
+
+
 def models_to_try() -> list[str]:
     first = settings.bike_gemini_model
     return ([first] if first else []) + [m for m in MODELS if m != first]
 
 
-def ask_json(system: str, text: str, timeout: float = 10) -> tuple[dict, str]:
-    """(답 dict, 답한 모델 이름). 실패하면 AiUnavailable."""
+def ask_json(system: str, text: str, timeout: float = 10, *, limit) -> tuple[dict, str]:
+    """(답 dict, 답한 모델 이름). 실패하면 AiUnavailable, 사용량 한도면 AiLimited.
+
+    limit: "써도 되나?" 를 묻는 함수 (deps.get_ai_limit). 일부러 기본값을 두지 않았습니다 — 빠뜨리면 바로 오류가 나게.
+    키가 없을 때는 AI 를 안 부르니 세지 않습니다.
+    """
     if not settings.gemini_api_key:
         raise AiUnavailable("no_key")
+    reason = limit()
+    if reason != "ok":
+        raise AiLimited(ai_limit.MESSAGES[reason])
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": text}]}],

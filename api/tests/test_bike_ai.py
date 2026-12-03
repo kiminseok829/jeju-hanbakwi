@@ -10,7 +10,7 @@ def fake_ai(monkeypatch):
     """ai(답) 을 정하면 Gemini 대신 그 답을 돌려줍니다."""
     box = {}
 
-    def ask_json(system, text, timeout=10):
+    def ask_json(system, text, timeout=10, **_):  # limit 등은 받기만 함 (사용량 제한은 test_ai_limit.py 에서)
         box["text"] = text
         return box["answer"], "가짜-모델"
 

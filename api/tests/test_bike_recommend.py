@@ -40,7 +40,7 @@ def test_키가_없으면_라이더_한마디로_추천하고_가게는_맨_뒤(
 
 
 def test_AI_가_이유와_순서를_정하고_지어낸_곳은_버린다(client, with_cafe, monkeypatch):
-    def fake(system, text, timeout=10):
+    def fake(system, text, timeout=10, **_):  # limit 등은 받기만 함
         assert "무작위로 뽑힘" in text and "카페 바당" in text
         # 카페를 맨 앞에, 없는 곳(S777)까지 넣어 봄
         return {"reason": "바람을 피해 쉬기 좋아요", "more": [
