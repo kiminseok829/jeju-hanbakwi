@@ -48,17 +48,15 @@ void main() {
     expect(stayDayText(segments, 9), ''); // 구간보다 많은 번호는 빈 글
   });
 
-  test('숙소 거리 글: 1km 안 수·가장 가까운 거리, 1.5km 안에 없으면 ⚠, 드문 인증센터 이름', () {
+  test('숙소 거리 글: 두 줄(1km 안 수 / 가장 가까운 숙소), 1.5km 안에 없으면 ⚠', () {
     expect(metersText(683), '683m');
     expect(metersText(2190), '2.2km');
     const near = CheckpointStays(checkpointId: 2, nearCount: 6, nearestM: 191, scarce: false);
     const far = CheckpointStays(checkpointId: 3, nearCount: 0, nearestM: 2190, scarce: true);
     const none = CheckpointStays(checkpointId: 1, nearCount: 0, scarce: true);
-    expect(stayBadgeText(near), '1km 안 숙소 6곳 · 가장 가까운 191m');
-    expect(stayBadgeText(far), '⚠ 1.5km 안 등록 숙소 없음 · 가장 가까운 2.2km');
+    expect(stayBadgeText(near), '1km 안 숙소 6곳\n가장 가까운 숙소 191m');
+    expect(stayBadgeText(far), '⚠ 1.5km 안 등록 숙소 없음\n가장 가까운 숙소 2.2km');
     expect(stayBadgeText(none), '⚠ 1.5km 안 등록 숙소 없음');
-    expect(scarceStayNames(checkpoints, {2: near, 3: far}), ['송악산']); // 인증센터 순서대로, 자료 없는 곳은 빼고
-    expect(kakaoPointUrl('a b', 33.5, 126.5), 'https://map.kakao.com/link/map/a%20b,33.5,126.5');
   });
 
   test('packingGroups: 분류별로 묶고, 의외로만 거른다', () {
