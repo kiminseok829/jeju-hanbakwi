@@ -41,10 +41,10 @@ void main() {
     expect(steepText(segments[1].steepest), '4~5km 지점 +26m (평균 3.5%)');
   });
 
-  test('cumulativeKm · stayDayText: 누적 거리와 숙소 카드 한 줄', () {
+  test('cumulativeKm · stayDayText: 누적 거리, 숙소 카드 한 줄(구간 거리)', () {
     expect(cumulativeKm(segments, 2), 51);
     expect(stayDayText(segments, 0), '출발·도착 · 0 / 234km');
-    expect(stayDayText(segments, 2), '다락쉼터 → 송악산 · 누적 51km');
+    expect(stayDayText(segments, 2), '다락쉼터 → 송악산 · 30km'); // 누적이 아니라 그 구간 거리
     expect(stayDayText(segments, 9), ''); // 구간보다 많은 번호는 빈 글
   });
 

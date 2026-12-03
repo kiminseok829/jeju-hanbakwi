@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../brand.dart';
 import '../theme.dart';
 
 /// 첫 화면 슬라이드의 위쪽을 꽉 채우는 그림. 웹 bike/images/ 의 그림과 같습니다.

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/screens/plan_screen.dart';
-import 'package:jeju_hanbakwi/theme.dart';
 import 'package:jeju_hanbakwi/widgets/ai_bits.dart';
 import 'package:jeju_hanbakwi/widgets/bookmark.dart';
 import 'package:jeju_hanbakwi/widgets/elevation_chart.dart';
@@ -402,7 +401,7 @@ void main() {
     expect(find.textContaining('등록 숙소 없음', skipOffstage: false), findsNothing);
     expect(find.text('애월해안누리', skipOffstage: false), findsNothing); // 숙소 이름 목록도 없음 (각자 찾기)
     expect(find.text('Trip.com 가까운 순', skipOffstage: false), findsWidgets);
-    expect(find.text('용두암 → 다락쉼터 · 누적 21km', skipOffstage: false), findsOneWidget);
+    expect(find.text('용두암 → 다락쉼터 · 21km', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('넓은 화면(크롬)에서도 같은 책갈피 막대', (tester) async {

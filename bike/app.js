@@ -672,7 +672,7 @@ function renderStays() {
           title="${c.photoNote || "근처 관광지 사진"}">${c.photoNote ? `${c.photoNote} · ` : ""}사진: ${c.credit.author} · ${c.credit.license}</a>` : ""}
       </div>
       <div class="stay-body">
-        <span class="stay-day">${k === 0 ? "출발·도착 · 0 / 234km" : `${segName(k - 1)} · 누적 ${cumKm(k)}km`}</span>
+        <span class="stay-day">${k === 0 ? "출발·도착 · 0 / 234km" : `${segName(k - 1)} · ${SEGMENTS[k - 1].km}km`}</span>
         <!-- 숙소 이름 목록은 뺐어요: 숙소는 Trip.com·지도에서 직접 고르시니까 (2026-12-03) -->
         <p>${c.stay}</p>
         <div class="stay-actions">

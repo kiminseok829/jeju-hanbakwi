@@ -46,11 +46,13 @@ double cumulativeKm(List<Segment> segments, int count) =>
 
 /// 숙소 카드 위의 한 줄. 첫 인증센터는 출발·도착점이라 따로 적습니다.
 /// [index] 는 인증센터 순서(0부터). index 번째 인증센터는 (index-1) 번째 구간의 도착점입니다.
+/// 누적 거리 대신 앞 인증센터에서 온 거리를 적어요: 묵을 곳을 고를 땐 "오늘 얼마나 더 가나"가 궁금해서 (웹과 같음)
 String stayDayText(List<Segment> segments, int index) {
   final total = kmText(cumulativeKm(segments, segments.length));
   if (index == 0) return '출발·도착 · 0 / ${total}km';
   if (index - 1 >= segments.length) return '';
-  return '${segments[index - 1].name} · 누적 ${kmText(cumulativeKm(segments, index))}km';
+  final s = segments[index - 1];
+  return '${s.name} · ${kmText(s.km)}km';
 }
 
 /// 준비물을 분류별로 묶습니다(서버가 준 순서 그대로). [onlySurprise] 면 "의외로" 만.
