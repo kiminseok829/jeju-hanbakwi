@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jeju_hanbakwi/models/ai.dart';
 import 'package:jeju_hanbakwi/models/bike.dart';
 
 import 'support.dart';
@@ -27,5 +28,12 @@ void main() {
     expect(spot.imageUrl, isNull);
     expect(spot.featured, false);
     expect(spot.lat, isNull);
+  });
+
+  test('AI 응답의 notice: 한도에 걸리면 까닭 글, 아니면 null (docs/api.md)', () {
+    expect(AskAnswer.fromJson({'answer': 'a', 'source': 'local', 'notice': '1분 뒤 다시'}).notice, '1분 뒤 다시');
+    expect(AskAnswer.fromJson({'answer': 'a', 'source': 'ai', 'notice': null}).notice, isNull);
+    expect(SpotPick.fromJson({'source': 'local', 'notice': '오늘은 끝'}).notice, '오늘은 끝');
+    expect(SpotPick.fromJson({'source': 'ai'}).notice, isNull);
   });
 }

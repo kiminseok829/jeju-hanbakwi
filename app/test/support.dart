@@ -149,6 +149,7 @@ class FakeApi extends ApiClient {
   // ---- AI ----
   final List<(int, String?)> recommendCalls = []; // 받은 추천 요청 (구간, exclude)
   bool recommendFail = false; // 추천만 실패시키기 (자동 추천 시험)
+  String? limitNotice; // 정하면 AI 사용량 한도에 걸린 것처럼: 자동 답변 + 까닭(notice)
 
   /// 1구간: 애월 한담을 랜드마크로, 나머지는 AI 이유와 함께. "다른 곳" 이면 곽지해수욕장.
   @override
@@ -157,6 +158,9 @@ class FakeApi extends ApiClient {
     if (recommendFail) return Future.error(const ApiException('서버에 연결할 수 없어요.'));
     final list = spots.where((s) => s.segmentId == segmentId).toList();
     final landmark = list.firstWhere((s) => s.name == (exclude == null ? '애월 한담' : '곽지해수욕장'), orElse: () => list.first);
+    if (limitNotice != null) {
+      return _answer(SpotPick(landmark: PickedSpot(landmark, landmark.riderTip), notice: limitNotice));
+    }
     return _answer(SpotPick(
       landmark: PickedSpot(landmark, '${landmark.name} AI 이유'),
       more: [for (final s in list.where((s) => s != landmark)) PickedSpot(s, '${s.name} AI 이유')],
@@ -170,6 +174,9 @@ class FakeApi extends ApiClient {
   @override
   Future<AskAnswer> postAsk(String question) {
     asked.add(question);
+    if (limitNotice != null) {
+      return _answer(AskAnswer.fromJson({'answer': '자료로 계산한 답이에요.', 'source': 'local', 'notice': limitNotice}));
+    }
     return _answer(AskAnswer.fromJson(askJson(question)));
   }
 

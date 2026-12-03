@@ -140,10 +140,14 @@ class _AskSheetState extends State<_AskSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              a.fromAi ? 'AI 답변 · ${a.model ?? 'Gemini'} · 틀릴 수 있으니 중요한 건 출발 전 확인하세요' : '자동 답변 · AI 연결 전이라 자료로 계산했어요',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
+            // 한도에 걸렸으면 "연결 전" 이 아니라 서버가 준 까닭을 그대로 보여 줍니다 (docs/api.md 의 notice)
+            if (a.notice != null)
+              Text(a.notice!, style: const TextStyle(fontSize: 13, color: AppColors.primaryDark, fontWeight: FontWeight.w700))
+            else
+              Text(
+                a.fromAi ? 'AI 답변 · ${a.model ?? 'Gemini'} · 틀릴 수 있으니 중요한 건 출발 전 확인하세요' : '자동 답변 · AI 연결 전이라 자료로 계산했어요',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
             const SizedBox(height: 6),
             Text(a.answer, style: const TextStyle(height: 1.55)),
             if (a.refs.isNotEmpty) ...[

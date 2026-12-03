@@ -26,14 +26,16 @@ class AskAnswer {
   final List<AskRef> refs;
   final bool fromAi; // false 면 AI 없이 자료로 계산한 "자동 답변"
   final String? model;
+  final String? notice; // AI 사용량 한도에 걸린 까닭 (걸리지 않았으면 null). docs/api.md
 
-  const AskAnswer({required this.answer, this.refs = const [], this.fromAi = true, this.model});
+  const AskAnswer({required this.answer, this.refs = const [], this.fromAi = true, this.model, this.notice});
 
   factory AskAnswer.fromJson(Map<String, dynamic> j) => AskAnswer(
         answer: j['answer'] as String? ?? '',
         refs: [for (final r in (j['refs'] as List? ?? const [])) AskRef.fromJson(r as Map<String, dynamic>)],
         fromAi: j['source'] == 'ai',
         model: j['model'] as String?,
+        notice: j['notice'] as String?,
       );
 }
 
@@ -116,12 +118,14 @@ class SpotPick {
   final PickedSpot? landmark;
   final List<PickedSpot> more;
   final bool fromAi;
+  final String? notice; // AI 사용량 한도에 걸린 까닭 (걸리지 않았으면 null)
 
-  const SpotPick({this.landmark, this.more = const [], this.fromAi = false});
+  const SpotPick({this.landmark, this.more = const [], this.fromAi = false, this.notice});
 
   factory SpotPick.fromJson(Map<String, dynamic> j) => SpotPick(
         landmark: j['landmark'] == null ? null : PickedSpot.fromJson(j['landmark'] as Map<String, dynamic>),
         more: [for (final m in (j['more'] as List? ?? const [])) PickedSpot.fromJson(m as Map<String, dynamic>)],
         fromAi: j['source'] == 'ai',
+        notice: j['notice'] as String?,
       );
 }

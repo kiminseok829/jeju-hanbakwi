@@ -97,6 +97,14 @@ class _SpotsSectionState extends State<SpotsSection> {
               if (loading)
                 const _PickLoading()
               else ...[
+                if (pick?.notice != null) // AI 사용량 한도에 걸린 까닭
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Text(
+                      pick!.notice!,
+                      style: const TextStyle(fontSize: 13, color: AppColors.primaryDark, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: BikeSpotCard(

@@ -345,6 +345,24 @@ void main() {
     expect(find.textContaining('AI 이유'), findsNothing);
   });
 
+  testWidgets('AI 사용량 한도: 자동 답변·자동 추천과 함께 서버가 준 까닭(notice)을 보여 준다', (tester) async {
+    const notice = '오늘 AI 를 쓸 수 있는 횟수를 다 썼어요. 내일 다시 이용해 주세요.';
+    final api = await pumpApp(tester);
+    api.limitNotice = notice;
+    await tester.enterText(find.descendant(of: find.byType(AiSearchBar), matching: find.byType(TextField)), '바람?');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('자료로 계산한 답이에요.'), findsOneWidget);
+    expect(find.text(notice), findsOneWidget);
+    expect(find.textContaining('AI 연결 전이라'), findsNothing); // 한도 때문인데 "연결 전" 이라고 하지 않음
+
+    Navigator.of(tester.element(find.text(notice))).pop();
+    await tester.pumpAndSettle();
+    await tapBookmark(tester, '쉼터');
+    expect(find.text('자동 추천'), findsOneWidget);
+    expect(find.text(notice), findsOneWidget);
+  });
+
   testWidgets('쉼터: 등록된 곳이 없는 구간은 고를 수 없다', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '쉼터');
