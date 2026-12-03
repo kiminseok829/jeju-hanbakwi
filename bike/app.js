@@ -664,33 +664,21 @@ function showSpotsOf(i) {
 let STAYS = null;
 const meters = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`);
 
-// 숙소까지 거리 한 줄: "1km 안 숙소 6곳 · 가장 가까운 191m" / "⚠ 1.5km 안 등록 숙소 없음 · 가장 가까운 2.2km"
+// 숙소까지 거리 두 줄: "1km 안 숙소 6곳 / 가장 가까운 숙소 191m" · "⚠ 1.5km 안 등록 숙소 없음 / 가장 가까운 숙소 2.2km"
 // TourAPI 에는 등록된 숙소만 있어 "없다" 고 단정하지 않고 "등록 숙소" 라고 씁니다.
 function stayBadge(info) {
   if (!info) return "";
   if (info.scarce) {
-    return `<span class="stay-badge scarce">⚠ 1.5km 안 등록 숙소 없음${info.nearest_m != null ? ` · 가장 가까운 ${meters(info.nearest_m)}` : ""}</span>`;
+    return `<span class="stay-badge scarce">⚠ 1.5km 안 등록 숙소 없음${info.nearest_m != null ? `<br>가장 가까운 숙소 ${meters(info.nearest_m)}` : ""}</span>`;
   }
-  return `<span class="stay-badge">1km 안 숙소 ${info.near_count}곳 · 가장 가까운 ${meters(info.nearest_m)}</span>`;
+  // 한 줄에 몰아 쓰면 읽기 어려워 두 줄로 나눕니다 (2026-12-03)
+  return `<span class="stay-badge">1km 안 숙소 ${info.near_count}곳<br>가장 가까운 숙소 ${meters(info.nearest_m)}</span>`;
 }
 
-function stayNearList(info) {
-  if (STAYS === null) return '<p class="stay-loading">가까운 숙소를 찾는 중</p>';
-  // 서버에서 못 받은 것과 "근처에 없음" 은 다릅니다. 못 받았으면 없다고 말하지 않습니다.
-  if (STAYS === "none") return '<p class="stay-none">가까운 숙소 목록을 불러오지 못했어요. Trip.com 가까운 순으로 찾아보세요.</p>';
-  if (!info || !info.items.length) return '<p class="stay-none">3km 안에 등록된 숙소가 없어요. Trip.com 가까운 순으로 꼭 확인하거나 앞뒤 인증센터에서 묵으세요.</p>';
-  return `<ol class="stay-near">${info.items.slice(0, 3).map((h) => `
-    <li><a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${enc(h.name)},${h.lat},${h.lng}">
-      <span>${h.name}</span><b>${meters(h.dist_m)}</b></a></li>`).join("")}</ol>`;
-}
 
 function renderStays() {
   const info = (k) => (STAYS && STAYS !== "none" ? STAYS[k] : null);
-  // 근처 숙소가 드문 인증센터를 한 줄로: 그곳에서 하루를 끝내지 않게
-  const scarce = CHECKPOINTS.filter((c, k) => info(k) && info(k).scarce).map((c) => c.name);
-  $("stay-scarce").textContent = scarce.length
-    ? `1.5km 안에 등록 숙소가 없는 곳: ${scarce.join(" · ")}. 여기서 하루를 끝낼 거라면 예약 전에 Trip.com 가까운 순으로 인증센터와의 거리를 꼭 확인하고, 멀면 앞이나 뒤 인증센터에서 묵는 일정을 짜세요.`
-    : "";
+  // 숙소가 드문 인증센터는 카드의 빨간 표시로만 알립니다 (긴 안내 문단은 읽기 어려워 2026-12-03 뺌)
 
   $("stay-list").innerHTML = CHECKPOINTS.map((c, k) => `
     <div class="stay-card ${info(k) && info(k).scarce ? "scarce" : ""}" id="stay-${k}">
@@ -703,7 +691,7 @@ function renderStays() {
       <div class="stay-body">
         <span class="stay-day">${k === 0 ? "출발·도착 · 0 / 234km" : `${segName(k - 1)} · 누적 ${cumKm(k)}km`}</span>
         ${stayBadge(info(k))}
-        ${stayNearList(info(k))}
+        <!-- 숙소 이름 목록은 뺐어요: 숙소는 Trip.com·지도에서 직접 고르시니까 (2026-12-03) -->
         <p>${c.stay}</p>
         <div class="stay-actions">
           <a class="btn btn-trip" target="_blank" rel="noopener" href="${tripUrl(c)}">Trip.com 가까운 순</a>
