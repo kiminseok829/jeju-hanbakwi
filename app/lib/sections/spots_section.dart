@@ -191,7 +191,6 @@ class _PickHead extends StatelessWidget {
               ),
             ],
           ),
-          const Text(Brand.spotsPickNote, style: TextStyle(color: AppColors.muted, fontSize: 12)),
         ],
       ),
     );
