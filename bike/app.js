@@ -632,7 +632,6 @@ function renderSpots() {
       <b>🎲 이 구간 랜드마크</b> ${badge}
       <button class="pick-reroll" id="pick-reroll" ${loading ? "disabled" : ""}>↻ 다른 곳 추천받기</button>
     </div>
-    <p class="pick-note">특정 가게를 밀어 주지 않도록 랜드마크는 매번 무작위로 뽑고, AI 는 들를 이유와 둘러볼 순서만 정해요. 카페는 맨 뒤에 둬요.</p>
     ${loading ? '<p class="pick-loading">AI 가 이 구간에서 들를 곳을 고르는 중</p>' : spotCard(p.landmark, true, p.reasons[p.landmark.id])}`;
   if (!loading) $("pick-reroll").addEventListener("click", () => { spotMore = false; requestPick(spotSeg, p.landmark.id); });
 
