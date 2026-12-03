@@ -691,4 +691,4 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | `pytest` 53건 (새 9건) | ✅ |
 | `docs/api.md` 에 `notice` 와 한도 | ✅ |
 | 앱이 `notice` 를 화면에 보여 주기 | ⏳ 앱 작업 따로 (지금은 모르는 필드라 무시하고 "자동 답변" 으로 보임) |
-| 배포(jeju-hanbakwi-api)에서 동작 | ⏳ 푸시 뒤 확인 |
+| 배포(jeju-hanbakwi-api)에서 동작 | ✅ 1~5번째 AI 답(notice 없음), 6번째 자동 답변 + notice "너무 빨리" |
