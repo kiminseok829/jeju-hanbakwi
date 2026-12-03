@@ -87,6 +87,10 @@ class LimitHelpers(unittest.TestCase):
         self.assertEqual(who, _limit.who_of("1.2.3.4", "secret"))  # 같은 사람은 늘 같은 칸
         self.assertNotEqual(who, _limit.who_of("1.2.3.5", "secret"))
 
+    def test_base_url_accepts_rest_v1(self):
+        for url in ("https://a.supabase.co", "https://a.supabase.co/", "https://a.supabase.co/rest/v1/", " https://a.supabase.co/rest/v1 "):
+            self.assertEqual(_limit.base_url(url), "https://a.supabase.co")
+
     def test_client_ip(self):
         self.assertEqual(_limit.client_ip({"x-forwarded-for": "9.9.9.9, 10.0.0.1"}, "127.0.0.1"), "9.9.9.9")
         self.assertEqual(_limit.client_ip({}, "127.0.0.1"), "127.0.0.1")

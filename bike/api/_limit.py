@@ -43,6 +43,12 @@ def who_of(ip: str, secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), ip.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
 
 
+def base_url(url: str) -> str:
+    """https://xxxx.supabase.co 만 남깁니다. 대시보드의 "API URL"(…/rest/v1/)을 넣어도 되게. (2026-12-03 배포에서 404)"""
+    url = url.strip().rstrip("/")
+    return url[: -len("/rest/v1")] if url.endswith("/rest/v1") else url
+
+
 def check(ip: str, supabase_url: str, service_key: str, timeout: float = 5) -> str:
     """'ok' 면 AI 를 불러도 됩니다. 아니면 막은 까닭('minute'·'day'·'total'·'unavailable').
 
@@ -59,7 +65,7 @@ def check(ip: str, supabase_url: str, service_key: str, timeout: float = 5) -> s
     if service_key.startswith("eyJ"):
         headers["Authorization"] = f"Bearer {service_key}"
     request = urllib.request.Request(
-        f"{supabase_url.rstrip('/')}/rest/v1/rpc/ai_take", data=json.dumps(body).encode("utf-8"), headers=headers, method="POST",
+        f"{base_url(supabase_url)}/rest/v1/rpc/ai_take", data=json.dumps(body).encode("utf-8"), headers=headers, method="POST",
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
