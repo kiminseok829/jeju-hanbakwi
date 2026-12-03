@@ -297,7 +297,7 @@ function makeGpx(days, loop, title) {
   const wpts = days.map((d) => `  ${pt("wpt", pointAt(loop, d.fromKm), `<name>${xmlEsc(`${d.day}일차 출발 · ${d.from.name}`)}</name>`)}`);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="제주 자전거 한 바퀴" xmlns="http://www.topografix.com/GPX/1/1">',
+    '<gpx version="1.1" creator="자전거 탄 제주" xmlns="http://www.topografix.com/GPX/1/1">',
     `  <metadata><name>${xmlEsc(title)}</name></metadata>`,
     ...wpts,
     ...trks,

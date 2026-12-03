@@ -56,10 +56,9 @@ button { font: inherit; cursor: pointer; }
 }
 .topbar.solid { background: #fff; color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
 .logo { font-weight: 900; font-size: 20px; letter-spacing: -0.5px; display: flex; align-items: center; gap: 6px; }
-.logo-mark {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--orange); font-size: 17px;
-}
+/* 로고 그림(logo.svg): 제주 지구본 위에서 자전거를 타며 섬을 굴리는 모습 (2026-12-03 "자전거 탄 제주") */
+/* 흰 동그라미 바탕: 첫 화면의 주황 머리글 위에서도 주황 화살표가 묻히지 않게 */
+.logo-mark { width: 42px; height: 42px; flex: none; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 .menu { display: flex; gap: 22px; font-weight: 500; margin-left: auto; }
 .menu a:hover { color: var(--orange); }
 .top-icons { display: flex; gap: 8px; }

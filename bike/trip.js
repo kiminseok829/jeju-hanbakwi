@@ -170,7 +170,7 @@ function sheetSvg() {
 
 // ── 화면 그리기 ───────────────────────────────────────
 function render() {
-  document.title = `${TITLE} — 제주 자전거 한 바퀴`;
+  document.title = `${TITLE} — 자전거 탄 제주`;
   $("trip-title").textContent = TITLE;
   $("trip-back").href = `plan.html?days=${days.length}`;
   $("trip-sheet").innerHTML = sheetSvg();

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="자전거 탄 제주 로고">
+  <!--
+    "자전거 탄 제주" 로고: 제주 섬이 그려진 지구본 위에서 자전거를 탑니다.
+    자전거가 앞(오른쪽)으로 나아가면 발밑의 지구본은 거꾸로(시계 반대 방향) 굴러갑니다 — "내 페달이 제주를 굴린다".
+    섬 윤곽은 route.js 의 실제 자전거길 좌표로 만들었습니다. 색은 style.css 의 sea · orange · ink 토큰과 같은 값입니다.
+    (img 로 넣는 SVG 는 CSS 변수를 못 읽어서 값을 직접 적었습니다)
+  -->
+  <!-- 지구본이 굴러가는 방향 화살표 (시계 반대 방향) -->
+  <g fill="none" stroke="#f07a1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M56.5 49 A25 25 0 0 0 57 33"/>
+    <path d="M53.6 35.4 L57 33 L59.4 36.6"/>
+    <path d="M7.5 33 A25 25 0 0 0 7 49"/>
+    <path d="M10.4 46.6 L7 49 L4.6 45.4"/>
+  </g>
+
+  <!-- 지구본: 바다 + 위도·경도 선 -->
+  <circle cx="32" cy="41" r="21" fill="#1a8ca8"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1">
+    <ellipse cx="32" cy="41" rx="9" ry="21"/>
+    <path d="M11.6 36h40.8M11.6 46h40.8"/>
+  </g>
+
+  <!-- 제주 섬 (실제 자전거길 모양) + 한라산 -->
+  <path fill="#8fd16a" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"
+        d="M30.4 33.9L28.6 34.3L27.0 35.0L25.1 35.5L23.4 36.2L21.7 36.7L20.3 37.8L19.4 39.1L18.1 40.7L16.6 41.9L15.2 43.1L15.6 44.7L15.0 46.0L16.2 47.7L18.1 48.4L19.2 50.0L20.6 50.3L21.3 48.5L23.0 47.7L25.2 47.2L26.7 48.5L28.7 48.6L30.5 48.8L32.1 48.1L34.0 48.5L35.3 47.9L36.8 46.6L39.1 46.3L40.7 46.4L42.1 45.0L44.1 44.9L44.9 44.0L46.0 42.2L47.3 40.7L48.1 39.0L48.7 37.1L48.0 35.9L48.0 34.3L46.7 33.2L44.9 33.0L43.9 31.6L42.1 31.4L41.0 32.1L38.8 32.0L37.1 32.4L36.3 32.7L34.4 33.6L32.6 33.3L31.7 33.7Z"/>
+  <path fill="#4e8f3a" d="M29.5 42.5 L32 38.6 L34.5 42.5 Z"/>
+
+  <!-- 지구본 꼭대기의 자전거 -->
+  <g fill="none" stroke="#1d2329" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0.9)">
+    <circle cx="25" cy="15.2" r="5.4" fill="#fff"/>
+    <circle cx="39" cy="15.2" r="5.4" fill="#fff"/>
+    <path d="M25 15.2 L31 15.2 L36.4 8.6 L28.2 8.6 Z" stroke="#f07a1f"/>
+    <path d="M31 15.2 L27.4 6.4 M25.5 6.4 L29.4 6.4"/>
+    <path d="M39 15.2 L35.6 5.2 L38.6 4.6"/>
+    <path d="M31 15.2 L33 17.4"/>
+  </g>
+</svg>
