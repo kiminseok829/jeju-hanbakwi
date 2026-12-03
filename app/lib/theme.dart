@@ -19,6 +19,13 @@ class AppColors {
   static const kakao = Color(0xFFFEE500); // 카카오맵 버튼
   static const trip = Color(0xFF287DFA); // Trip.com 버튼
 
+  // 로고 "귤 바퀴" (웹 bike/logo.svg 와 같은 값)
+  static const logoPeel = Color(0xFFF39A2B); // 귤 껍질
+  static const logoRim = Color(0xFFD9781A); // 귤 테두리
+  static const logoPulp = Color(0xFFFFD08A); // 귤 속 조각(바큇살)
+  static const logoLeaf = Color(0xFF4E8F3A); // 귤 잎
+  static const logoInk = Color(0xFF1D2329); // 자전거 뼈대
+
   /// 서버가 주는 난이도 이름(평지 · 언덕 · 오르막) → 색.
   static Color level(String level) => switch (level) {
         '오르막' => hard,

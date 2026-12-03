@@ -1,6 +1,6 @@
 /// 서비스 이름과 화면 문구. 웹(bike/index.html, bike/data.js)과 같은 글을 씁니다. 바꿀 때 여기만 고치면 됩니다.
 class Brand {
-  static const String name = '제주 자전거 한 바퀴';
+  static const String name = '자전거 탄 제주';
   static const String footer = '학습용 화면 구성 예시 · 거리와 높이는 대략적인 값이니 출발 전 실제 길과 날씨를 확인하세요.';
 
   /// 첫 화면 슬라이드 4장 (웹 data.js 의 SLIDES 와 같은 글). 2026-12-02 사용자와 함께 고름.

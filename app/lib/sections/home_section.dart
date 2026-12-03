@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/ai_bits.dart';
 import '../widgets/slide_art.dart';
 import '../widgets/links.dart';
+import '../widgets/logo_mark.dart';
 import '../widgets/section.dart';
 
 /// 01 홈: 웹 첫 화면(bike/index.html)처럼 AI 검색창 · 큰 슬라이드 · 일주 요약 · "며칠 동안 달려 볼까요?"(AI로 일정 짜기) · 함께 쓰면 좋은 곳.
@@ -26,7 +27,13 @@ class HomeSection extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Text('🚲 ${Brand.name}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          child: Row(
+            children: [
+              LogoMark(size: 34),
+              SizedBox(width: 8),
+              Text(Brand.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ],
+          ),
         ),
         const AiSearchBar(),
         const SizedBox(height: 12),
