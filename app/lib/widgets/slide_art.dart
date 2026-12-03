@@ -17,6 +17,10 @@ class SlideArt extends StatelessWidget {
   // 지도 그림의 바탕색과 같은 색 (남는 곳이 그림과 이어져 보이게)
   static const mapBackground = Color(0xFFF2F4F3);
 
+  /// 밝은 지도 그림인지. 이런 슬라이드는 제목 칸도 같은 밝은 바탕 + 검은 글씨로 칠해
+  /// 그림과 제목 사이가 끊기지 않게 합니다 (2026-12-03 사용자 요청).
+  static bool isLight(String kind) => kind == 'map' || kind == 'plan';
+
   @override
   Widget build(BuildContext context) {
     return switch (kind) {

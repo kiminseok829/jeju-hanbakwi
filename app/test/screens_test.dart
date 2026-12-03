@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/app.dart';
 import 'package:jeju_hanbakwi/brand.dart';
 import 'package:jeju_hanbakwi/screens/plan_screen.dart';
+import 'package:jeju_hanbakwi/theme.dart';
 import 'package:jeju_hanbakwi/widgets/ai_bits.dart';
 import 'package:jeju_hanbakwi/widgets/bookmark.dart';
 import 'package:jeju_hanbakwi/widgets/elevation_chart.dart';
@@ -181,6 +182,13 @@ void main() {
     );
     expect(find.text('코스 안내도: 제주특별자치도'), findsOneWidget);
     expect(find.text('바다를 끼고 달리는 234km'), findsOneWidget);
+    // 밝은 지도 슬라이드는 제목 칸도 같은 밝은 바탕에 검은 글씨 (그림과 끊기지 않게)
+    final title = tester.widget<Text>(find.text('바다를 끼고 달리는 234km'));
+    expect(title.style!.color, AppColors.ink);
+  });
+
+  test('밝은 바탕 슬라이드는 지도 두 장(map · plan)뿐', () {
+    expect([for (final s in Brand.slides) SlideArt.isLight(s.art)], [true, true, false, false]);
   });
 
   testWidgets('홈 슬라이드: 넘기면 AI 일정 예시 → 바람 → 귤, AI 일정 슬라이드를 누르면 3박 4일로 AI 일정 창', (tester) async {

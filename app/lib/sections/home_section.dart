@@ -130,6 +130,9 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
     }
   }
 
+  /// 아래 "1/4" 와 멈춤 단추 색: 밝은 슬라이드 위에서는 검게.
+  Color get _controlColor => SlideArt.isLight(Brand.slides[_index].art) ? AppColors.ink : Colors.white;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -149,15 +152,21 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                 },
                 itemBuilder: (context, i) {
                   final s = Brand.slides[i];
+                  final light = SlideArt.isLight(s.art);
+                  final textColor = light ? AppColors.ink : Colors.white;
                   return GestureDetector(
                     onTap: () => _open(s.go),
                     child: Container(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [for (final c in s.sky) Color(c)],
-                        ),
+                        // 밝은 지도는 그림과 같은 바탕 한 가지 색, 나머지는 하늘 그라데이션
+                        color: light ? SlideArt.mapBackground : null,
+                        gradient: light
+                            ? null
+                            : LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [for (final c in s.sky) Color(c)],
+                              ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,8 +182,8 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                               children: [
                                 Text(
                                   s.title,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: textColor,
                                     fontSize: 21,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -184,7 +193,7 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                                   s.sub,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
+                                  style: TextStyle(color: light ? AppColors.muted : Colors.white, fontSize: 13, height: 1.35),
                                 ),
                               ],
                             ),
@@ -201,11 +210,11 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                 bottom: 2,
                 child: Row(
                   children: [
-                    Text('${_index + 1}/${Brand.slides.length}', style: const TextStyle(color: Colors.white)),
+                    Text('${_index + 1}/${Brand.slides.length}', style: TextStyle(color: _controlColor)),
                     const Spacer(),
                     IconButton(
                       tooltip: _auto ? '자동 넘김 멈춤' : '자동 넘김 켜기',
-                      color: Colors.white,
+                      color: _controlColor,
                       icon: Icon(_auto ? Icons.pause : Icons.play_arrow),
                       onPressed: () {
                         setState(() => _auto = !_auto);
