@@ -661,29 +661,10 @@ function showSpotsOf(i) {
 }
 
 // ── ⑥ 인증센터 근처 숙소 ───────────────────────────────
-// 인증센터 근처 숙소: 서버(remote.js 의 loadStaysFromServer → TourAPI)에서 받아 STAYS 에 둡니다.
-// STAYS: null(받는 중) · { 인증센터 번호(0~9): { near_count, nearest_m, scarce, items } } · "none"(못 받음)
-let STAYS = null;
-const meters = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`);
-
-// 숙소까지 거리 두 줄: "1km 안 숙소 6곳 / 가장 가까운 숙소 191m" · "⚠ 1.5km 안 등록 숙소 없음 / 가장 가까운 숙소 2.2km"
-// TourAPI 에는 등록된 숙소만 있어 "없다" 고 단정하지 않고 "등록 숙소" 라고 씁니다.
-function stayBadge(info) {
-  if (!info) return "";
-  if (info.scarce) {
-    return `<span class="stay-badge scarce">⚠ 1.5km 안 등록 숙소 없음${info.nearest_m != null ? `<br>가장 가까운 숙소 ${meters(info.nearest_m)}` : ""}</span>`;
-  }
-  // 한 줄에 몰아 쓰면 읽기 어려워 두 줄로 나눕니다 (2026-12-03)
-  return `<span class="stay-badge">1km 안 숙소 ${info.near_count}곳<br>가장 가까운 숙소 ${meters(info.nearest_m)}</span>`;
-}
-
-
+// 숙소 거리 글씨(1km 안 숙소 N곳 · 가장 가까운 숙소)는 뺐어요: 사진과 Trip.com 가까운 순으로 충분해서 (2026-12-03)
 function renderStays() {
-  const info = (k) => (STAYS && STAYS !== "none" ? STAYS[k] : null);
-  // 숙소가 드문 인증센터는 카드의 빨간 표시로만 알립니다 (긴 안내 문단은 읽기 어려워 2026-12-03 뺌)
-
   $("stay-list").innerHTML = CHECKPOINTS.map((c, k) => `
-    <div class="stay-card ${info(k) && info(k).scarce ? "scarce" : ""}" id="stay-${k}">
+    <div class="stay-card" id="stay-${k}">
       <div class="stay-photo">
         ${c.photo ? `<img src="${c.photo}" alt="${c.photoNote || c.name}" loading="lazy" />` : ""}
         <span class="stay-name">${c.name}</span>
@@ -692,7 +673,6 @@ function renderStays() {
       </div>
       <div class="stay-body">
         <span class="stay-day">${k === 0 ? "출발·도착 · 0 / 234km" : `${segName(k - 1)} · 누적 ${cumKm(k)}km`}</span>
-        ${stayBadge(info(k))}
         <!-- 숙소 이름 목록은 뺐어요: 숙소는 Trip.com·지도에서 직접 고르시니까 (2026-12-03) -->
         <p>${c.stay}</p>
         <div class="stay-actions">

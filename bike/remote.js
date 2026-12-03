@@ -87,21 +87,4 @@ async function fetchRecommend(seg, exclude) {
   return { landmark: toScreenSpot(data.landmark), more: data.more.map(toScreenSpot), reasons, source: data.source };
 }
 
-// 인증센터 근처 숙소 (TourAPI, 가까운 순) — app.js 의 renderStays 가 STAYS 로 그립니다.
-// 서버는 인증센터 번호를 1부터, 화면은 0부터 셉니다.
-async function loadStaysFromServer() {
-  try {
-    const res = await apiGet("/bike/stays", 15000);
-    if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
-    const data = await res.json();
-    if (data.source !== "tourapi") throw new Error("숙소 목록 없음(키가 없거나 TourAPI 실패)");
-    STAYS = Object.fromEntries(data.items.map((r) => [r.checkpoint_id - 1, r]));
-  } catch (e) {
-    console.warn("근처 숙소를 서버에서 못 받았어요:", e.message);
-    STAYS = "none";
-  }
-  renderStays();
-}
-
 loadSpotsFromServer();
-loadStaysFromServer();

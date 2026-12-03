@@ -482,9 +482,6 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .stay-tip p { margin: 0 0 6px; font-size: 14px; line-height: 1.55; }
 .stay-tip p:empty { display: none; }
 /* 인증센터 카드: 숙소까지 거리 */
-.stay-badge { align-self: flex-start; font-size: 13px; font-weight: 700; line-height: 1.6; border-radius: 10px; padding: 6px 12px; background: #e6f6ee; color: #1f7a4d; }
-.stay-badge.scarce { background: #fdecea; color: #c0392b; }
-.stay-card.scarce { outline: 2px solid #f5b7b1; }
 .stay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .stay-card { background: #fff; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
 .stay-photo {
