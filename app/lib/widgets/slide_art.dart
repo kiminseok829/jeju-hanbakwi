@@ -17,8 +17,8 @@ class SlideArt extends StatelessWidget {
   // 지도 그림의 바탕색과 같은 색 (남는 곳이 그림과 이어져 보이게)
   static const mapBackground = Color(0xFFF2F4F3);
 
-  /// 밝은 지도 그림인지. 이런 슬라이드는 제목 칸도 같은 밝은 바탕 + 검은 글씨로 칠해
-  /// 그림과 제목 사이가 끊기지 않게 합니다 (2026-12-03 사용자 요청).
+  /// 밝은 지도 그림인지. 이런 슬라이드는 지도 색이 아래 제목 칸 색으로 천천히 물들게 칠해
+  /// 그림과 제목 사이가 끊기지 않게 합니다 (웹과 같은 방식, 2026-12-03 사용자 요청).
   static bool isLight(String kind) => kind == 'map' || kind == 'plan';
 
   @override
@@ -45,13 +45,23 @@ class _Light extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: SlideArt.mapBackground,
+    // 바탕은 슬라이드가 칠합니다(지도 색 → 아래 제목 칸 색으로 물듦). 그림도 아래쪽이 흐려지게 해
+    // 그림 테두리에서 끊겨 보이지 않게 합니다. (웹 bike/style.css 의 .slide.light 와 같은 방식)
+    return Padding(
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
       child: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(asset, fit: BoxFit.contain, semanticLabel: label),
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, 0.8, 1],
+              ).createShader(rect),
+              child: Image.asset(asset, fit: BoxFit.contain, semanticLabel: label),
+            ),
           ),
           if (credit != null)
             Positioned(

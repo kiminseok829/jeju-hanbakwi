@@ -182,9 +182,16 @@ void main() {
     );
     expect(find.text('코스 안내도: 제주특별자치도'), findsOneWidget);
     expect(find.text('바다를 끼고 달리는 234km'), findsOneWidget);
-    // 밝은 지도 슬라이드는 제목 칸도 같은 밝은 바탕에 검은 글씨 (그림과 끊기지 않게)
+    // 밝은 지도 슬라이드: 바탕이 지도 색 → 제목 칸 색으로 물들고(웹과 같음), 지도 그림 아래쪽이 흐려짐, 제목은 흰 글씨
     final title = tester.widget<Text>(find.text('바다를 끼고 달리는 234km'));
-    expect(title.style!.color, AppColors.ink);
+    expect(title.style!.color, Colors.white);
+    final slide = tester.widget<Container>(
+      find.ancestor(of: find.text('바다를 끼고 달리는 234km'), matching: find.byType(Container)).first,
+    );
+    final colors = ((slide.decoration! as BoxDecoration).gradient! as LinearGradient).colors;
+    expect(colors.first, SlideArt.mapBackground);
+    expect(colors.last, Color(Brand.slides[0].sky[2]));
+    expect(find.ancestor(of: find.byType(Image).first, matching: find.byType(ShaderMask)), findsOneWidget);
   });
 
   test('밝은 바탕 슬라이드는 지도 두 장(map · plan)뿐', () {

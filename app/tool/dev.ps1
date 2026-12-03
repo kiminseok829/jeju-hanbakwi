@@ -26,15 +26,23 @@ $psi.RedirectStandardInput = $true
 $run = [System.Diagnostics.Process]::Start($psi)
 
 # 3) lib/ 의 .dart 파일이 바뀌면 "r"(hot reload) 을 보냅니다.
-$watch = New-Object System.IO.FileSystemWatcher (Join-Path $app 'lib'), '*.dart'
-$watch.IncludeSubdirectories = $true
-$any = [System.IO.WatcherChangeTypes]::All
+# 파일 바뀜 알림(FileSystemWatcher)은 "새 파일에 쓰고 바꿔치기" 하는 저장을 놓쳐서,
+# 0.5초마다 .dart 파일들의 이름·저장 시각을 훑어 달라졌는지 봅니다. (파일이 적어 가볍습니다)
+$lib = Join-Path $app 'lib'
+function Get-LibStamp {
+    (Get-ChildItem $lib -Recurse -Filter *.dart | ForEach-Object { "$($_.FullName)|$($_.LastWriteTimeUtc.Ticks)" }) -join ';'
+}
+function Get-NewestDart {
+    (Get-ChildItem $lib -Recurse -Filter *.dart | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).Name
+}
+$stamp = Get-LibStamp
 while (-not $run.HasExited) {
-    $got = $watch.WaitForChanged($any, 300)
-    if (-not $got.TimedOut) {
-        # 한 번 저장할 때 바뀜 알림이 여러 번 와서, 조용해질 때까지 기다렸다가 한 번만 보냅니다.
-        while (-not $watch.WaitForChanged($any, 400).TimedOut) { }
-        Write-Host "`n[자동] $($got.Name) 바뀜 → 다시 그리기(hot reload)" -ForegroundColor Yellow
+    Start-Sleep -Milliseconds 500
+    $now = Get-LibStamp
+    if ($now -ne $stamp) {
+        # 여러 파일을 잇달아 저장하는 중일 수 있어, 1초 조용해질 때까지 기다렸다가 한 번만 보냅니다.
+        do { $stamp = $now; Start-Sleep -Seconds 1; $now = Get-LibStamp } while ($now -ne $stamp)
+        Write-Host "`n[자동] $(Get-NewestDart) 바뀜 → 다시 그리기(hot reload)" -ForegroundColor Yellow
         $run.StandardInput.WriteLine('r')
     }
     # 이 창에서 누른 키(r · R · q 등)는 그대로 flutter run 에 전달
