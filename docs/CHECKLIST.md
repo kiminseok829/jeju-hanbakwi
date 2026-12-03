@@ -672,6 +672,7 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 화면: 검색창은 자동 답변 + 까닭, 일정 창은 말풍선 안내 + 일정 그대로 | ✅ 브라우저(5599) |
 | `server.py` 가 `Cache-Control: no-cache` 를 보냄 — 브라우저가 옛 파일을 몇 시간씩 쓰던 문제 | ✅ 5500·3000 머리글 확인 |
 | `python -m unittest discover -s bike/tests` 9건, `node --test` 24건 | ✅ |
-| 배포: Supabase 에 005 실행 · Vercel bike 에 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` | ✅ 사용자가 넣음 → 아래 배포 확인 |
-| 배포 사이트에서 AI 정상 + 한도 동작, 웹(3000 배포)을 거쳐도 IP 가 사람마다 나뉨 | ⏳ 배포 뒤 확인 |
+| 배포: Supabase 에 005 실행 · Vercel bike 에 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` | ✅ Vercel 설정 화면·SQL Editor 로 확인 (처음엔 이름 칸에 키를 넣어 `no_settings`, 다음엔 주소에 `/rest/v1` 이 붙어 404 → 코드가 둘 다 받게 고침) |
+| 배포 사이트(jeju-hanbakwi-bike)에서 AI 정상 + 1분 6번째 429 | ✅ 1~5번째 200(AI 답), 6번째 429 `minute` |
+| 웹 배포(Next rewrites)를 거쳐 와도 IP 가 사람마다 나뉨 | ⏳ 웹 배포 주소로 아직 시험 안 함 |
 | 서버(FastAPI)의 AI 주소 `/bike/ask`·`/bike/plan`·구간 추천 | ⏳ 아직 제한 없음 — 다음 작업 |
