@@ -90,7 +90,11 @@ button { font: inherit; cursor: pointer; }
 /* 슬라이드 그림: 머리글(60px) 아래부터 글자 자리(--cap) 위까지 꽉 채움 */
 .hero { --cap: 190px; }
 .slide-art { position: absolute; left: 0; right: 0; top: 60px; bottom: var(--cap); margin: 0; }
-.slide-art.light { background: #f2f4f3; } /* 지도 그림 바탕색과 같게 해서 남는 곳이 이어져 보이게 */
+/* 지도 그림 바탕색과 같게 해서 남는 곳이 이어져 보이게.
+   머리글 뒤(맨 위)까지 같은 색으로 채워, 3·4번처럼 머리글과 그림이 끊기지 않게 함 */
+.slide-art.light { background: #f2f4f3; top: 0; padding-top: 60px; box-sizing: border-box; }
+/* 밝은 슬라이드 위에서는 머리글 글씨를 진하게 (흰 글씨가 묻히지 않게) */
+.topbar.on-light:not(.solid) { color: var(--ink); }
 .slide-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .slide-art figcaption { position: absolute; right: 14px; bottom: 6px; font-size: 11px; color: #6b7280; }
 .slide > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 70%; }

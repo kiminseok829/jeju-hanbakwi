@@ -139,6 +139,7 @@ function showSlide(i) {
   slideIndex = (i + SLIDES.length) % SLIDES.length;
   document.querySelectorAll(".slide").forEach((el) => el.classList.toggle("on", Number(el.dataset.i) === slideIndex));
   const s = SLIDES[slideIndex];
+  $("topbar").classList.toggle("on-light", !!s.light);
   $("caption-title").textContent = s.title;
   $("caption-sub").textContent = s.sub;
   $("caption-link").href = s.link;
