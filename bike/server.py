@@ -13,6 +13,7 @@ import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from api._limit import check, client_ip
 from api.ask import handle_ask, send_json
 from api.plan import handle_plan
 
@@ -52,6 +53,13 @@ class Handler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
+    def end_headers(self):
+        # 브라우저가 옛 파일을 몇 시간씩 그냥 쓰지 않게, 매번 "바뀌었나?" 묻게 합니다.
+        # (이 줄이 없으면 오래 안 고친 파일은 브라우저가 묻지도 않고 옛것을 보여 줘서
+        #  bike/ 를 고쳐도 5500·3000 화면이 안 바뀐 것처럼 보였어요. 2026-12-03)
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def do_POST(self):
         # /api/ask: 검색창 AI 답변, /api/plan: 일정 만들기 창의 AI 대화
         handlers = {"/api/ask": handle_ask, "/api/plan": handle_plan}
@@ -59,7 +67,11 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        status, body = handlers[self.path](raw, *get_key_and_model())
+        # 사용량 제한: 배포와 똑같이 DB(api/.env 의 SUPABASE_URL)에서 셉니다. 3000번(웹)을 거쳐 오면 x-forwarded-for 에 IP 가 옵니다.
+        env = read_env()
+        ip = client_ip(self.headers, self.client_address[0])
+        limit = lambda: check(ip, env.get("SUPABASE_URL", ""), env.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+        status, body = handlers[self.path](raw, *get_key_and_model(), limit)
         send_json(self, status, body)
 
 

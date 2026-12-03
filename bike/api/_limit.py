@@ -1,0 +1,69 @@
+"""AI 사용량 제한 — /api/ask·/api/plan 이 AI 를 부르기 직전에 "써도 되나?" 를 묻습니다.
+
+왜 필요한가?
+  누군가 AI 주소를 수천 번 부르면 AI 할당량·요금이 바닥나 다른 사람이 못 씁니다.
+  보통 이용자는 느끼지 못하게 넉넉히 두고, 짧은 시간에 몰아 부르는 것만 막습니다.
+
+어떻게 세나?
+  Vercel 서버는 요청마다 새로 켜져 메모리에 숫자를 기억하지 못합니다.
+  그래서 Supabase 의 ai_take() 함수(supabase/migrations/005_ai_usage.sql)가 DB 에서 셉니다.
+
+이름이 _ 로 시작하는 까닭: Vercel 은 api/ 의 .py 를 주소로 만드는데, _ 로 시작하는 파일은 주소로 만들지 않습니다.
+"""
+
+import hashlib
+import hmac
+import json
+import urllib.request
+
+PER_MINUTE = 5      # 한 사람(IP)당 1분에
+PER_DAY = 30        # 한 사람(IP)당 하루에
+TOTAL_PER_DAY = 500  # 사이트 전체 하루에 — 여러 IP 로 공격해도 피해가 이 선을 넘지 않게
+
+# 한도를 넘었을 때 화면에 보여 줄 말 (화면은 이 글을 그대로 씁니다)
+MESSAGES = {
+    "minute": "AI 에게 너무 빨리 물어봤어요. 1분쯤 뒤에 다시 해 주세요.",
+    "day": "오늘 AI 를 쓸 수 있는 횟수를 다 썼어요. 내일 다시 이용해 주세요.",
+    "total": "오늘 사이트 전체 AI 사용량이 다 찼어요. 내일 다시 이용해 주세요.",
+    "unavailable": "지금은 AI 사용량을 확인할 수 없어 AI 를 잠시 쉬어요. 잠시 뒤 다시 해 주세요.",
+}
+
+
+def client_ip(headers, fallback: str) -> str:
+    """요청한 사람의 IP. Vercel 은 진짜 IP 를 x-forwarded-for 맨 앞에 넣어 줍니다."""
+    forwarded = (headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    return forwarded or (headers.get("x-real-ip") or "").strip() or fallback
+
+
+def who_of(ip: str, secret: str) -> str:
+    """IP 를 그대로 저장하지 않고, 비밀 키를 섞어 알아볼 수 없는 글자로 바꿉니다. (개인정보 보호)"""
+    return hmac.new(secret.encode("utf-8"), ip.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+
+
+def check(ip: str, supabase_url: str, service_key: str, timeout: float = 5) -> str:
+    """'ok' 면 AI 를 불러도 됩니다. 아니면 막은 까닭('minute'·'day'·'total'·'unavailable').
+
+    DB 가 없거나 답하지 않으면 'unavailable' 로 막습니다. (확인 못 한 채 AI 를 열어 두면 공격을 못 막으니까)
+    """
+    if not supabase_url or not service_key:
+        return "unavailable"
+    body = {"who": who_of(ip, service_key), "per_minute": PER_MINUTE, "per_day": PER_DAY, "total_day": TOTAL_PER_DAY}
+    request = urllib.request.Request(
+        f"{supabase_url.rstrip('/')}/rest/v1/rpc/ai_take",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "apikey": service_key, "Authorization": f"Bearer {service_key}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except Exception as e:  # 꺼짐·시간 초과·표 없음 등
+        print(f"[사용량] 확인 실패: {type(e).__name__}", flush=True)  # 키가 섞일 수 있어 종류만 남깁니다.
+        return "unavailable"
+    return result if result in ("ok", "minute", "day", "total") else "unavailable"
+
+
+def blocked(reason: str) -> tuple[int, dict]:
+    """막았을 때 돌려줄 (상태 코드, 내용). 429 = "너무 많이 불렀어요" 라는 약속된 번호."""
+    status = 503 if reason == "unavailable" else 429
+    return status, {"error": "limit", "reason": reason, "message": MESSAGES[reason]}

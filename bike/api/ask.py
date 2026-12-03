@@ -14,6 +14,11 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
 
+try:  # 내 컴퓨터(server.py)에서는 bike 폴더 기준으로, Vercel 에서는 같은 폴더의 파일로 불러옵니다.
+    from api._limit import blocked, check, client_ip
+except ImportError:
+    from _limit import blocked, check, client_ip
+
 # 앞에서부터 차례로 써 보고, 바쁘거나(503) 느리면 다음 모델로 넘어갑니다.
 # 2026-11-30 확인: gemini-3.8-flash 는 60초 동안 답이 없었음. 배포 주소에서는 3.5-flash 가 자주 10초를 넘겼고,
 # 3.5-flash-lite 는 3~5초에 사이트 자료를 잘 반영해 답해서 lite 를 먼저 씁니다.
@@ -68,8 +73,12 @@ def ask_gemini(question: str, facts: str, key: str, model: str) -> dict:
     return {"answer": answer, "refs": refs, "source": "ai", "model": model}
 
 
-def handle_ask(raw: bytes, key: str, model: str) -> tuple[int, dict]:
-    """요청 본문을 받아 (상태 코드, 돌려줄 내용) 을 만듭니다. 키가 없으면 503 — 화면이 자동 답변으로 바꿉니다."""
+def handle_ask(raw: bytes, key: str, model: str, limit) -> tuple[int, dict]:
+    """요청 본문을 받아 (상태 코드, 돌려줄 내용) 을 만듭니다. 키가 없으면 503 — 화면이 자동 답변으로 바꿉니다.
+
+    limit: AI 를 부르기 직전에 "써도 되나?" 를 묻는 함수. 'ok' 가 아니면 AI 를 부르지 않고 막습니다.
+    (잘못된 요청은 먼저 걸러서, 한도를 쓰지 않게 합니다)
+    """
     if len(raw) > MAX_FACTS + 2_000:
         return 413, {"error": "too_large"}
     try:
@@ -82,6 +91,9 @@ def handle_ask(raw: bytes, key: str, model: str) -> tuple[int, dict]:
         return 400, {"error": "empty_question"}
     if not key:
         return 503, {"error": "no_key"}
+    reason = limit()
+    if reason != "ok":
+        return blocked(reason)
     for m in models_to_try(model):
         try:
             return 200, ask_gemini(question, facts, key, m)
@@ -92,6 +104,12 @@ def handle_ask(raw: bytes, key: str, model: str) -> tuple[int, dict]:
         except Exception as e:  # 시간 초과, 네트워크 끊김, 형식이 틀린 답 등 → 다음 모델
             print(f"[AI] {m} 실패: {type(e).__name__}", flush=True)
     return 502, {"error": "ai_failed"}
+
+
+def vercel_limit(h: BaseHTTPRequestHandler):
+    """Vercel 에서 쓰는 사용량 확인 함수. (DB 주소·키는 Vercel 프로젝트 환경 변수에서)"""
+    ip = client_ip(h.headers, h.client_address[0] if h.client_address else "")
+    return lambda: check(ip, os.getenv("SUPABASE_URL", ""), os.getenv("SUPABASE_SERVICE_ROLE_KEY", ""))
 
 
 def send_json(h: BaseHTTPRequestHandler, status: int, body: dict) -> None:
@@ -108,5 +126,5 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        status, body = handle_ask(raw, os.getenv("GEMINI_API_KEY", ""), os.getenv("BIKE_GEMINI_MODEL", ""))
+        status, body = handle_ask(raw, os.getenv("GEMINI_API_KEY", ""), os.getenv("BIKE_GEMINI_MODEL", ""), vercel_limit(self))
         send_json(self, status, body)

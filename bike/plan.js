@@ -198,7 +198,16 @@ async function askAi(message, { quiet = false, fillingTips = false } = {}) {
       body: JSON.stringify({ message, facts: buildFacts(), history: state.history }),
       signal: AbortSignal.timeout(AI_TIMEOUT),
     });
-    if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
+    if (!res.ok) {
+      // 사용량 한도면 서버가 적어 보낸 까닭을 그대로 보여 줍니다. (연결 오류와 다르게)
+      const err = await res.json().catch(() => ({}));
+      if (err.error === "limit") {
+        waiting.remove();
+        addBubble("ai", `${err.message} 오른쪽 일정은 그대로 쓸 수 있어요.`, "error");
+        return;
+      }
+      throw new Error(`서버 응답 ${res.status}`);
+    }
     const data = await res.json();
 
     // 하루 나누기는 화면이 정합니다. AI 는 말의 종류(action)와 한마디만:

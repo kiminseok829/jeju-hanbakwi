@@ -13,9 +13,11 @@ import urllib.error
 from http.server import BaseHTTPRequestHandler
 
 try:  # 내 컴퓨터(server.py)에서는 bike 폴더 기준으로 불러옵니다.
-    from api.ask import gemini_json, models_to_try, send_json
+    from api._limit import blocked
+    from api.ask import gemini_json, models_to_try, send_json, vercel_limit
 except ImportError:  # Vercel 에서는 같은 폴더의 파일로 불러옵니다.
-    from ask import gemini_json, models_to_try, send_json
+    from _limit import blocked
+    from ask import gemini_json, models_to_try, send_json, vercel_limit
 
 PLAN_TIMEOUT = 20      # 일정은 답이 길어 질문보다 조금 더 기다립니다(초)
 MAX_MESSAGE = 300      # 사용자 말 글자 수 제한
@@ -50,8 +52,9 @@ reply 는 무엇을 왜 바꿨는지(또는 왜 못 바꾸는지) 한국어 1~3�
 반드시 JSON 한 개로만 답한다: {"reply": "...", "action": "keep|rebalance|custom", "days_count": 7, "fine": false, "days": [{"to": "C3", "tip": "..."}]}"""
 
 
-def handle_plan(raw: bytes, key: str, model: str) -> tuple[int, dict]:
-    """요청 본문 → (상태 코드, 돌려줄 내용). 키가 없으면 503, AI 가 모두 실패하면 502."""
+def handle_plan(raw: bytes, key: str, model: str, limit) -> tuple[int, dict]:
+    """요청 본문 → (상태 코드, 돌려줄 내용). 키가 없으면 503, AI 가 모두 실패하면 502.
+    limit: AI 를 부르기 직전에 "써도 되나?" 를 묻는 함수 (ask.py 의 handle_ask 와 같음). 한도를 넘으면 429."""
     if len(raw) > MAX_FACTS + 6_000:
         return 413, {"error": "too_large"}
     try:
@@ -65,6 +68,9 @@ def handle_plan(raw: bytes, key: str, model: str) -> tuple[int, dict]:
         return 400, {"error": "empty_message"}
     if not key:
         return 503, {"error": "no_key"}
+    reason = limit()
+    if reason != "ok":
+        return blocked(reason)
 
     talk = "\n".join(
         f"{'사용자' if h.get('role') == 'user' else '도우미'}: {str(h.get('text', ''))[:MAX_MESSAGE]}"
@@ -100,5 +106,5 @@ class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        status, body = handle_plan(raw, os.getenv("GEMINI_API_KEY", ""), os.getenv("BIKE_GEMINI_MODEL", ""))
+        status, body = handle_plan(raw, os.getenv("GEMINI_API_KEY", ""), os.getenv("BIKE_GEMINI_MODEL", ""), vercel_limit(self))
         send_json(self, status, body)

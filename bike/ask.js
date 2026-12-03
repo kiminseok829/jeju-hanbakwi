@@ -291,13 +291,13 @@ function localAnswer(question) {
 }
 
 // ── 화면 그리기 ─────────────────────────────────────────
-function renderAnswer({ answer, refs, source, model }) {
+function renderAnswer({ answer, refs, source, model, note }) {
   const box = $("search-result");
   // AI 가 준 id 중 사이트에 실제로 있는 것만 씁니다.
   const valid = [...new Set(refs)].filter((id) => REFS[id]).slice(0, 5);
   const head = source === "ai"
     ? `<span class="ai-badge">AI</span><b>AI 답변</b><span>· ${esc(model || "Gemini")} · 틀릴 수 있으니 중요한 건 출발 전 확인하세요</span>`
-    : `<span class="ai-badge" style="background:#8d959c">자동</span><b>자동 답변</b><span>· AI 연결 전이라 사이트 자료로 계산했어요</span>`;
+    : `<span class="ai-badge" style="background:#8d959c">자동</span><b>자동 답변</b><span>· ${note ? `${esc(note)} 그동안은 사이트 자료로 답해요` : "AI 연결 전이라 사이트 자료로 계산했어요"}</span>`;
   box.innerHTML = `
     <div class="answer-head">${head}</div>
     <p class="answer-text"></p>
@@ -341,14 +341,18 @@ async function ask(question) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: q, facts: buildFacts() }),
     });
-    if (!res.ok) throw new Error(res.status);
+    if (!res.ok) {
+      // 사용량 한도에 걸리면 서버가 까닭을 적어 보냅니다. 자동 답변을 주면서 그 까닭도 알려 줍니다.
+      const err = await res.json().catch(() => ({}));
+      throw Object.assign(new Error(res.status), { note: err.error === "limit" ? err.message : "" });
+    }
     const data = await res.json();
     // AI 가 관련 항목을 못 고르면 사이트 자료로 고른 목록을 대신 붙입니다.
     if (!data.refs || data.refs.filter((id) => REFS[id]).length === 0) data.refs = localAnswer(q).refs;
     renderAnswer(data);
-  } catch {
-    // 서버가 없거나(파일로 직접 연 경우), 키가 없거나, AI 가 실패하면 자동 답변
-    renderAnswer({ ...localAnswer(q), source: "local" });
+  } catch (e) {
+    // 서버가 없거나(파일로 직접 연 경우), 키가 없거나, AI 가 실패하거나, 사용량 한도면 자동 답변
+    renderAnswer({ ...localAnswer(q), source: "local", note: e.note });
   }
 }
 
