@@ -19,6 +19,8 @@ flutter run -d chrome --dart-define-from-file=env.json          # 크롬
 
 실행 중 터미널에서 `r` 은 바로 다시 그리기(hot reload), `R` 은 처음부터 다시, `q` 는 끝내기입니다.
 
+**더 쉽게: `app\dev.cmd` 더블클릭** — 에뮬레이터가 꺼져 있으면 켜고, 앱을 띄운 뒤 `lib/` 의 `.dart` 파일을 저장할 때마다 자동으로 `r`(다시 그리기)을 눌러 줍니다. 그 창에서도 `R` · `q` 는 그대로 쓸 수 있어요. (`main.dart` 처음 시작 부분이나 새 패키지처럼 hot reload 로 안 바뀌는 것은 `R` 을 누르세요.)
+
 처음 안드로이드로 빌드할 때 필요한 것:
 - Gradle 9.5.0 (Android Studio 에 들어 있는 JDK 25 를 쓰려면 9.1 이상이어야 합니다)
 - Android NDK 28.2.13676358 — 없으면 빌드가 멈춥니다. `%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\android.exe sdk install ndk/28.2.13676358`
