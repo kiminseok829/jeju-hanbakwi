@@ -24,10 +24,9 @@ class SlideArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (kind) {
-      'map' => _Light(
+      'map' => const _Light(
         asset: 'assets/course_map.png',
         label: '제주 환상자전거길 코스 안내도 — 인증센터 10곳과 구간별 거리',
-        credit: Brand.courseMapCredit,
       ),
       'plan' => const _Light(asset: 'assets/slide_plan_example.png', label: 'AI 일정 예시 — 3박 4일을 날마다 다른 색으로 나눈 지도'),
       'wind' => _Wind(clock: clock),
@@ -38,39 +37,17 @@ class SlideArt extends StatelessWidget {
 }
 
 class _Light extends StatelessWidget {
-  const _Light({required this.asset, required this.label, this.credit});
+  const _Light({required this.asset, required this.label});
   final String asset;
   final String label;
-  final String? credit;
 
   @override
   Widget build(BuildContext context) {
-    // 바탕은 슬라이드가 칠합니다(지도 색 → 아래 제목 칸 색으로 물듦). 그림도 아래쪽이 흐려지게 해
-    // 그림 테두리에서 끊겨 보이지 않게 합니다. (웹 bike/style.css 의 .slide.light 와 같은 방식)
-    return Padding(
+    // 아래쪽이 제목 칸 색으로 물드는 것은 홈 슬라이드가 그림 위에 덮어 칠합니다 (home_section.dart).
+    return Container(
+      color: SlideArt.mapBackground,
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (rect) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black, Colors.black, Colors.transparent],
-                stops: [0, 0.8, 1],
-              ).createShader(rect),
-              child: Image.asset(asset, fit: BoxFit.contain, semanticLabel: label),
-            ),
-          ),
-          if (credit != null)
-            Positioned(
-              right: 2,
-              bottom: 0,
-              child: Text(credit!, style: const TextStyle(fontSize: 10, color: AppColors.muted)),
-            ),
-        ],
-      ),
+      child: Image.asset(asset, fit: BoxFit.contain, semanticLabel: label),
     );
   }
 }

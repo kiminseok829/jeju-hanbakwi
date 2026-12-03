@@ -182,16 +182,16 @@ void main() {
     );
     expect(find.text('코스 안내도: 제주특별자치도'), findsOneWidget);
     expect(find.text('바다를 끼고 달리는 234km'), findsOneWidget);
-    // 밝은 지도 슬라이드: 바탕이 지도 색 → 제목 칸 색으로 물들고(웹과 같음), 지도 그림 아래쪽이 흐려짐, 제목은 흰 글씨
+    // 밝은 지도 슬라이드: 지도 위에 투명 → 아래 색 그라데이션을 덮어 제목 칸 색으로 물들게(웹과 같음), 제목은 흰 글씨
     final title = tester.widget<Text>(find.text('바다를 끼고 달리는 234km'));
     expect(title.style!.color, Colors.white);
-    final slide = tester.widget<Container>(
-      find.ancestor(of: find.text('바다를 끼고 달리는 234km'), matching: find.byType(Container)).first,
-    );
-    final colors = ((slide.decoration! as BoxDecoration).gradient! as LinearGradient).colors;
-    expect(colors.first, SlideArt.mapBackground);
-    expect(colors.last, Color(Brand.slides[0].sky[2]));
-    expect(find.ancestor(of: find.byType(Image).first, matching: find.byType(ShaderMask)), findsOneWidget);
+    final bottom = Color(Brand.slides[0].sky[2]);
+    final cover = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox)).where((d) {
+      final g = (d.decoration as BoxDecoration).gradient;
+      return g is LinearGradient && g.colors.last == bottom && g.colors.first.a == 0;
+    });
+    expect(cover, isNotEmpty);
+    expect(Brand.slides[0].sky[2], Brand.slides[2].sky[2]); // 1·2·3번 아래 색이 같은 청록
   });
 
   test('밝은 바탕 슬라이드는 지도 두 장(map · plan)뿐', () {

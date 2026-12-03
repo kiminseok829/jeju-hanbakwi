@@ -9,14 +9,14 @@ class Brand {
     (
       title: '바다를 끼고 달리는 234km',
       sub: '제주 환상자전거길 · 인증센터 10곳',
-      sky: [0xFFFFB35C, 0xFFF26B1D, 0xFF8A3F5C],
+      sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E],
       art: 'map',
       go: 'course',
     ),
     (
       title: '3박 4일이면, AI가 이렇게 나눠요',
       sub: '며칠 갈지만 고르면 날마다 멈출 곳과 한마디까지 · AI로 일정 짜기 →',
-      sky: [0xFFFFD29A, 0xFFF58A4B, 0xFF5A4A7A],
+      sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E],
       art: 'plan',
       go: 'plan4',
     ),

@@ -149,31 +149,48 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                 },
                 itemBuilder: (context, i) {
                   final s = Brand.slides[i];
+                  final light = SlideArt.isLight(s.art);
+                  final bottom = Color(s.sky[2]);
                   return GestureDetector(
                     onTap: () => _open(s.go),
                     child: Container(
-                      decoration: BoxDecoration(
-                        // 밝은 지도는 지도 색 → 아래 제목 칸 색(sky 마지막)으로 천천히 물들게 (웹과 같음),
-                        // 나머지는 하늘 그라데이션
-                        gradient: SlideArt.isLight(s.art)
-                            ? LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [SlideArt.mapBackground, SlideArt.mapBackground, Color(s.sky[2]), Color(s.sky[2])],
-                                stops: const [0, 0.45, 0.75, 1],
-                              )
-                            : LinearGradient(
+                      // 밝은 지도: 제목 칸은 아래 색(sky 마지막) 한 가지, 나머지는 하늘 그라데이션
+                      decoration: light
+                          ? BoxDecoration(color: bottom)
+                          : BoxDecoration(
+                              gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [for (final c in s.sky) Color(c)],
                               ),
-                      ),
+                            ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // 위쪽: 그림이 가장자리까지 꽉 차게
                           Expanded(
-                            child: SlideArt(kind: s.art, clock: _clock),
+                            child: light
+                                // 그림 "위에" 투명 → 아래 색 그라데이션을 덮어, 지도와 바탕이 같은 비율로 물들게 합니다.
+                                // (바탕만 물들이면 지도 그림의 회색 네모 테두리가 드러나 보였음)
+                                ? Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      SlideArt(kind: s.art, clock: _clock),
+                                      IgnorePointer(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [bottom.withAlpha(0), bottom.withAlpha(0), bottom],
+                                              stops: const [0, 0.6, 1],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : SlideArt(kind: s.art, clock: _clock),
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
@@ -195,6 +212,9 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
                                 ),
+                                // 코스 안내도 출처: 그림 아래쪽은 물들어 안 보여서 제목 칸에 적습니다
+                                if (s.art == 'map')
+                                  const Text(Brand.courseMapCredit, style: TextStyle(color: Colors.white70, fontSize: 10)),
                               ],
                             ),
                           ),
