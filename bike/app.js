@@ -130,7 +130,9 @@ function renderSlides() {
     const art = s.art
       ? `<figure class="slide-art ${s.light ? "light" : ""}"><img src="${s.art}" alt="${s.alt || ""}" />${s.credit ? `<figcaption>${s.credit}</figcaption>` : ""}</figure>`
       : landscapeSvg(s.sky[2]);
-    return `<div class="slide" data-i="${i}" style="background:${sky}">${art}</div>`;
+    // 밝은 지도 슬라이드는 바탕을 CSS(.slide.light)가 칠합니다: 지도 색 → 아래 제목 칸 색으로 천천히 물들게
+    const bg = s.light ? `--sky-end:${s.sky[2]}` : `background:${sky}`;
+    return `<div class="slide ${s.light ? "light" : ""}" data-i="${i}" style="${bg}">${art}</div>`;
   }).join("");
   showSlide(0);
 }

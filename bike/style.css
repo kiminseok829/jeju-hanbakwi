@@ -92,7 +92,15 @@ button { font: inherit; cursor: pointer; }
 .slide-art { position: absolute; left: 0; right: 0; top: 60px; bottom: var(--cap); margin: 0; }
 /* 지도 그림 바탕색과 같게 해서 남는 곳이 이어져 보이게.
    머리글 뒤(맨 위)까지 같은 색으로 채워, 3·4번처럼 머리글과 그림이 끊기지 않게 함 */
-.slide-art.light { background: #f2f4f3; top: 0; padding-top: 60px; box-sizing: border-box; }
+.slide-art.light { top: 0; padding-top: 60px; box-sizing: border-box; }
+/* 지도 아래가 제목 칸과 딱 끊기지 않게: 지도 색(#f2f4f3)이 제목 칸 위 100px 부터 아래 색(--sky-end)으로 물듦.
+   3·4번은 그림 아래쪽 색이 제목 칸까지 이어져 자연스러운데, 1·2번은 회색 지도 밑에 보라 띠가 붙어 있었음 */
+.slide.light {
+  background: linear-gradient(180deg, #f2f4f3 0, #f2f4f3 calc(100% - var(--cap) - 100px),
+    var(--sky-end) calc(100% - var(--cap) + 40px), var(--sky-end));
+}
+/* 지도 그림 자체의 회색 바탕도 아래쪽에서 사라지게 (안 그러면 그림 테두리에서 다시 끊겨 보임) */
+.slide-art.light img { -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
 /* 밝은 슬라이드 위에서는 머리글 글씨를 진하게 (흰 글씨가 묻히지 않게) */
 .topbar.on-light:not(.solid) { color: var(--ink); }
 .slide-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
