@@ -66,7 +66,7 @@ class Brand {
   static const String spotsTitle = '달리다 쉬어 가기 좋은 곳';
   static const String spotsSource = '39곳은 한국관광공사 관광정보(TourAPI)에서, 20곳은 샘플 관광지에서 골랐습니다. 라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다.';
   static const String stayTitle = '인증센터 근처에서 묵기';
-  static const String stayBody = '인증센터마다 가장 가까운 숙소가 몇 m 에 있는지 보여 드려요. Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나와요.';
+  static const String stayBody = 'Trip.com 을 누르면 그 인증센터에서 가까운 순서로 숙소가 나와요.';
   // 해시태그 대신, 하루를 마칠 곳을 고를 때 실제로 도움이 되는 기준 (2026-12-03 사용자 경험)
   static const String stayTipTitle = '숙소가 인증센터와 가까우면 하루 끝이 편해요';
   static const String stayTipBody = '지친 몸으로 숙소까지 더 달리는 게 가장 힘들어요. 오늘의 체크포인트와 가까운 곳에서 묵어보세요.';

@@ -53,18 +53,6 @@ String stayDayText(List<Segment> segments, int index) {
   return '${segments[index - 1].name} · 누적 ${kmText(cumulativeKm(segments, index))}km';
 }
 
-/// 거리: 683 → "683m", 2190 → "2.2km".
-String metersText(int m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(1)}km' : '${m}m';
-
-/// 숙소 카드의 거리 글: "1km 안 숙소 6곳\n가장 가까운 숙소 191m" / "⚠ 1.5km 안 등록 숙소 없음\n가장 가까운 숙소 2.2km".
-/// 한 줄에 몰아 쓰면 읽기 어려워 두 줄로 나눕니다 (웹과 같음, 2026-12-03).
-/// TourAPI 에는 등록된 숙소만 있어 "없다" 고 단정하지 않고 "등록 숙소" 라고 씁니다.
-String stayBadgeText(CheckpointStays s) {
-  final nearest = s.nearestM == null ? '' : '\n가장 가까운 숙소 ${metersText(s.nearestM!)}';
-  if (s.scarce) return '⚠ 1.5km 안 등록 숙소 없음$nearest';
-  return '1km 안 숙소 ${s.nearCount}곳$nearest';
-}
-
 /// 준비물을 분류별로 묶습니다(서버가 준 순서 그대로). [onlySurprise] 면 "의외로" 만.
 List<(String, String, List<PackingItem>)> packingGroups(List<PackingItem> items, {bool onlySurprise = false}) {
   final groups = <String, (String, List<PackingItem>)>{};

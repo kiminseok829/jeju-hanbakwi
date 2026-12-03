@@ -391,25 +391,18 @@ void main() {
     expect(chip.onSelected, isNull);
   });
 
-  testWidgets('숙소: 해시태그 대신 인증센터에서 숙소까지 거리(두 줄), 숙소 이름 목록·긴 안내는 없음', (tester) async {
+  testWidgets('숙소: 안내 + 인증센터 카드와 Trip.com 버튼만 (해시태그·숙소 거리 글씨·숙소 이름 목록 없음)', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '숙소');
     expect(find.textContaining('#', skipOffstage: false), findsNothing); // 해시태그는 없앰
     expect(find.text('숙소가 인증센터와 가까우면 하루 끝이 편해요'), findsOneWidget);
     expect(find.textContaining('1.5km 안에 등록 숙소가 없는 곳'), findsNothing); // 긴 안내 문단은 뺌
     expect(find.text('출발·도착 · 0 / 234km', skipOffstage: false), findsOneWidget);
-    expect(find.text('1km 안 숙소 2곳\n가장 가까운 숙소 191m', skipOffstage: false), findsOneWidget);
-    expect(find.text('애월해안누리', skipOffstage: false), findsNothing); // 숙소 이름 목록은 뺌 (각자 찾기)
-    expect(find.text('⚠ 1.5km 안 등록 숙소 없음\n가장 가까운 숙소 1.9km', skipOffstage: false), findsOneWidget);
-    expect(find.text('용두암 → 다락쉼터 · 누적 21km', skipOffstage: false), findsOneWidget);
-  });
-
-  testWidgets('숙소: 근처 숙소를 못 받으면 "없다" 가 아니라 "불러오지 못했어요"', (tester) async {
-    final api = await pumpApp(tester);
-    api.staysFail = true;
-    await tapBookmark(tester, '숙소');
-    expect(find.textContaining('불러오지 못했어요', skipOffstage: false), findsNWidgets(3));
+    expect(find.textContaining('가장 가까운 숙소', skipOffstage: false), findsNothing); // 숙소 거리 글씨는 뺌
     expect(find.textContaining('등록 숙소 없음', skipOffstage: false), findsNothing);
+    expect(find.text('애월해안누리', skipOffstage: false), findsNothing); // 숙소 이름 목록도 없음 (각자 찾기)
+    expect(find.text('Trip.com 가까운 순', skipOffstage: false), findsWidgets);
+    expect(find.text('용두암 → 다락쉼터 · 누적 21km', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('넓은 화면(크롬)에서도 같은 책갈피 막대', (tester) async {
