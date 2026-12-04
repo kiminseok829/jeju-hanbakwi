@@ -88,6 +88,23 @@
 git checkout my-jeju
 ```
 
+### 한 번에 켜고 끄기 (Windows)
+
+`api\.env` 를 채워 두었다면, 저장소 맨 위 폴더에서 명령 하나로 전부 켜고 끕니다. (파일을 더블클릭해도 됩니다)
+
+```bash
+.\start.cmd    # 켜기  (PowerShell · cmd 모두)
+.\stop.cmd     # 끄기
+```
+
+| 명령 | 하는 일 |
+|---|---|
+| `start.cmd` | 설치가 안 돼 있으면 처음 한 번 설치 → Docker Desktop 켜고 기다리기 → DB(54321) → 서버(8000) · 자전거 페이지(5500) · 웹(3000)을 창 하나씩 띄움 |
+| `stop.cmd` | 그 창들과 8000 · 5500 · 3000 번을 쥔 프로그램을 끄고 DB 를 멈춤 (DB 자료는 남음) |
+
+켠 뒤 10초쯤 지나 `http://localhost:5500` 을 엽니다. 앱은 따로 `app\dev.cmd` 로 켭니다.
+아래 1 ~ 5번은 하나씩 직접 켜는 방법입니다.
+
 ### 1. DB 만들기
 
 Supabase 대시보드 > SQL Editor 에 [`supabase/migrations/`](supabase/migrations) 의 SQL 파일을 **번호 순서대로**(001 → 005) 붙여 넣고 실행한 뒤, [`supabase/seed_bike.sql`](supabase/seed_bike.sql) 을 실행해 자전거 데이터를 넣습니다.
