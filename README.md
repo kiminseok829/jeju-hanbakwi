@@ -39,14 +39,14 @@
 
 ## 제출물 — 영상 · 포트폴리오 · 배포 주소
 
-최종 프로젝트에서 내는 묶음입니다. 파일은 `portfolio/` 폴더에 넣을 예정입니다.
+최종 프로젝트에서 내는 묶음입니다. 파일은 `portfolio/` 폴더에 넣습니다.
 
 | 번호 | 무엇 | 어디 |
 |---|---|---|
 | 1 | 기능 구현 · 소개 영상 | 준비 중 |
 | 2 | 포트폴리오 (PDF) | 준비 중 |
 | 3 | Vercel 배포 주소와 QR 코드 | 웹 <https://jeju-hanbakwi-bike.vercel.app> · 서버 <https://jeju-hanbakwi-api-psi.vercel.app/docs> · QR 그림 준비 중 |
-| 4 | 포트폴리오 pptx | 준비 중 |
+| 4 | 포트폴리오 pptx (발표 자료 33장) | [portfolio/bike_portfolio.pptx](portfolio/bike_portfolio.pptx) — 누르면 내려받기 |
 
 ## 문서
 
