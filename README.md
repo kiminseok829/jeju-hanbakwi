@@ -45,7 +45,7 @@
 |---|---|---|
 | 1 | 기능 구현 · 소개 영상 (1분 51초) | [portfolio/자전거_탄_제주_소개영상.mp4](portfolio/자전거_탄_제주_소개영상.mp4) — 웹 · 앱 실제 화면 |
 | 2 | 포트폴리오 (PDF) | 준비 중 |
-| 3 | Vercel 배포 주소와 QR 코드 | 웹 <https://jeju-hanbakwi-bike.vercel.app> · 서버 <https://jeju-hanbakwi-api-psi.vercel.app/docs> · QR [웹](portfolio/qr_web.png) · [서버](portfolio/qr_server.png) |
+| 3 | Vercel 배포 주소와 QR 코드 | 웹 <https://jeju-hanbakwi-bike.vercel.app> · 서버 <https://jeju-hanbakwi-api-psi.vercel.app/docs> · QR [웹](portfolio/qr_bike_web.png) · [서버](portfolio/qr_bike_server.png) |
 | 4 | 포트폴리오 pptx (발표 자료 33장) | [portfolio/자전거_탄_제주_포트폴리오.pptx](portfolio/자전거_탄_제주_포트폴리오.pptx) — 누르면 내려받기 |
 
 ## 문서
