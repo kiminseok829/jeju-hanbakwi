@@ -676,6 +676,9 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .wind-pick select { min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--pill); font: inherit; font-weight: 500; background: #fff; }
 .wind-map { position: relative; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-gray); padding: 8px; }
 .wind-map svg { display: block; width: 100%; height: auto; }
+/* 구간 위 투명한 굵은 선: 가는 길 선을 정확히 겨누지 않아도 마우스가 걸리게 */
+.wind-hit { fill: none; stroke: transparent; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; cursor: pointer; }
+.wind-hit:hover { stroke: rgba(240, 140, 40, 0.25); }
 /* 말풍선: 고른 구간의 가운데 점에서 섬 안쪽으로 띄움. 긴 꼬리가 그 점을 가리킴 (구간 선·인증센터 이름을 가리지 않게) */
 .wind-bubble {
   position: absolute; transform: translate(-50%, calc(-100% - 38px)); width: max-content; max-width: min(300px, 80vw);
