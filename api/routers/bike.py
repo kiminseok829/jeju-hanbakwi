@@ -10,10 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from deps import get_ai_limit
 from repo import get_repo
 from schemas import (
-    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend, BikeStays,
+    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend, BikeStays, BikeWind,
     BikeSpot, BikeSpotList, BikeSummary, Checkpoint, PackingList, Segment, SegmentDetail,
 )
-from services import bike_ask, bike_plan_ai, bike_spots_ai, bike_stays
+from services import bike_ask, bike_plan_ai, bike_spots_ai, bike_stays, bike_wind
 from services.bike import build_segment, summarize
 
 router = APIRouter(prefix="/bike", tags=["자전거 일주"])
@@ -88,6 +88,32 @@ def spot_detail(spot_id: str, repo=Depends(get_repo)):
 def stays(repo=Depends(get_repo)):
     """인증센터마다 근처 숙소(TourAPI 등록 숙소, 가까운 순)와 1km 안 숙소 수·가장 가까운 거리."""
     return bike_stays.nearby_stays(repo.list_checkpoints())
+
+
+@router.get("/wind", response_model=BikeWind)
+def wind(
+    segment_id: int = Query(description="구간 번호"),
+    date: str = Query(max_length=10, description="YYYY-MM-DD (오늘 ~ 6일 뒤)"),
+    repo=Depends(get_repo),
+):
+    """고른 날·고른 구간의 낮(09~18시) 바람과 맞바람·옆바람·뒷바람. 계산은 services/bike_wind.py."""
+    try:
+        day = bike_wind.parse_date(date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="날짜는 YYYY-MM-DD 로 보내 주세요.")
+    seg = repo.get_segment(segment_id)
+    if seg is None:
+        raise HTTPException(status_code=404, detail="구간을 찾을 수 없습니다.")
+    cps = {c["id"]: c for c in repo.list_checkpoints()}
+    try:
+        return bike_wind.segment_wind(seg, cps[seg["from_checkpoint"]], cps[seg["to_checkpoint"]], day)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:  # 날씨 서비스 실패. 화면은 멈추지 않고 안내 글을 보여 줌
+        print(f"[Open-Meteo] 실패: {type(e).__name__}", flush=True)
+        raise HTTPException(status_code=503, detail="날씨 서비스를 불러오지 못했습니다.")
 
 
 @router.get("/packing", response_model=PackingList)

@@ -80,6 +80,7 @@
 | GET | `/bike/spots/{id}` | - | 쉬어 가기 좋은 곳 한 곳 (없으면 404) |
 | GET | `/bike/packing` | - | 준비물 목록 |
 | GET | `/bike/stays` | - | 인증센터마다 근처 숙소(가까운 순)와 1km 안 숙소 수 |
+| GET | `/bike/wind` | - | 고른 날·고른 구간의 낮 바람과 맞바람·옆바람·뒷바람 |
 | POST | `/bike/ask` | - | 자전거 일주 AI 질문 (짧은 답 + 이어서 볼 항목) |
 | POST | `/bike/plan` | - | 자전거 AI 일정 짜기·대화로 고치기 |
 
@@ -202,6 +203,29 @@
 - `near_count`: 1km 안 숙소 수. `scarce`: 가장 가까운 숙소가 1.5km 넘게 떨어졌거나 없음 → 화면은 "근처 숙소 드묾" 으로 알립니다.
 - TourAPI 에 등록된 숙소만 나와 실제보다 적을 수 있습니다. 서버는 6시간 동안 결과를 기억합니다.
 - `source` 가 `none` 이면(키가 없거나 TourAPI 실패) `items` 는 빈 목록입니다. 키는 `api/.env` 의 `TOUR_API_KEY`.
+
+### GET /bike/wind
+
+고른 날 고른 구간의 낮(09~18시) 바람을 요약합니다. 일정을 바꾸라는 것이 아니라 "맞바람에 대비하라" 를 미리 알려 주려는 것입니다.
+
+| 인자 | 기본값 | 설명 |
+|---|---|---|
+| `segment_id` | (필수) | 구간 번호 |
+| `date` | (필수) | `YYYY-MM-DD`. 오늘(한국 시각) ~ 6일 뒤 |
+
+```json
+{ "segment_id": 1, "from_name": "용두암", "to_name": "다락쉼터", "date": "2026-12-03", "hours": "09~18시",
+  "speed_ms": 6.2, "gust_ms": 9.1, "direction_deg": 45, "direction_name": "북동풍", "heading_deg": 250,
+  "relative": "뒷바람", "strength": "꽤 센 바람", "source": "open-meteo-kma" }
+```
+
+- 자료: Open-Meteo 의 기상청 KMA 모델 예보(`models=kma_seamless`, 키 없음). 기상청 공식 발표값은 아닙니다.
+  KMA 값이 비어 있으면 Open-Meteo 기본 모델(`best_match`)로 받고 `source` 를 `open-meteo` 로 돌려줍니다. 화면은 `source` 에 맞춰 출처를 적습니다.
+- 바람 위치는 두 인증센터의 가운데 점, `heading_deg` 는 출발 → 도착 직선 방위(해안선 굽이는 무시한 대략값).
+- `speed_ms`: 09~18시 평균 풍속, `gust_ms`: 최대 돌풍(자료가 없으면 `null`), `direction_deg`: 바람이 불어오는 방향의 벡터 평균.
+- `relative`: 바람이 불어오는 방향과 달리는 방향의 차이가 45° 이하 `맞바람`, 135° 이상 `뒷바람`, 그 사이 `옆바람`.
+- `strength`: 4m/s 미만 `약한 바람`, 8m/s 미만 `꽤 센 바람`, 그 이상 `강한 바람`.
+- 오류: 없는 구간 404, 날짜 형식이 틀리거나 범위 밖 400, 그날 예보가 아직 없음 404, 날씨 서비스 실패 503. 같은 (구간, 날짜) 는 1시간 기억합니다.
 
 ### POST /bike/ask
 

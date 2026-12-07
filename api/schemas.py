@@ -230,3 +230,19 @@ class BikeStays(BaseModel):
     radius_m: int
     near_m: int
     items: list[CheckpointStays] = []
+
+
+class BikeWind(BaseModel):
+    segment_id: int
+    from_name: str
+    to_name: str
+    date: str                         # YYYY-MM-DD
+    hours: str                        # 요약한 시간대 (09~18시)
+    speed_ms: float                   # 평균 풍속(m/s)
+    gust_ms: float | None = None      # 최대 돌풍(m/s). 자료가 없으면 null
+    direction_deg: int                # 바람이 불어오는 방향(0=북)
+    direction_name: str               # 북동풍 등 8방위
+    heading_deg: int                  # 구간 출발 → 도착 직선 방위
+    relative: str                     # 맞바람 · 옆바람 · 뒷바람
+    strength: str                     # 약한 바람 · 꽤 센 바람 · 강한 바람
+    source: str                       # open-meteo-kma · open-meteo(KMA 값이 비어 기본 모델로 받음)

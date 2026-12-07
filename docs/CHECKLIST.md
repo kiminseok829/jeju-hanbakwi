@@ -820,3 +820,13 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 앱: 같은 글 | ✅ 에뮬레이터 화면 캡처 |
 | 쓰지 않는 import 2곳 정리(slide_art, screens_test) → analyze 경고 0 | ✅ |
 | `node --test` 24건 · `flutter test` 75건 | ✅ |
+### 구간 바람 `/bike/wind` 서버 (2026-12-07)
+
+| 항목 | 확인 |
+|---|---|
+| `GET /bike/wind?segment_id=&date=` — 09~18시 평균 풍속·최대 돌풍·벡터 평균 풍향, 맞바람·옆바람·뒷바람, 세기 말 | ✅ 로컬 8000번: 송악산→법환바당 오늘 "동풍 8.2m/s 맞바람", 함덕→용두암(도착이 첫 인증센터) 6일 뒤 정상 |
+| 오류: 날짜 밖·형식 틀림 400, 없는 구간 404, 예보 없음 404, 날씨 서비스 실패 503 | ✅ 로컬 curl(400·400·404) + pytest(503) |
+| Open-Meteo KMA 모델(`kma_seamless`) 값이 지난 7일·앞 7일 전부 null → 비면 기본 모델(`best_match`)로 다시 받고 `source: open-meteo` | ✅ 직접 호출로 null 확인, 대비책 테스트 추가. KMA 가 살아나면 저절로 `open-meteo-kma` |
+| 같은 (구간, 날짜) 1시간 기억 | ⏳ 코드만 (테스트는 가짜 fetch 라 기억하지 않음) |
+| `pytest` 64건 | ✅ |
+| 화면(`wind.html`) | ⏳ 다음 커밋 |
