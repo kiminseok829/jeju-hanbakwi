@@ -1,13 +1,16 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../file_share.dart';
+import '../trip_export.dart';
 import '../bike_format.dart';
-import '../config.dart';
 import '../controllers/trip_controller.dart';
 import '../models/ai.dart';
 import '../theme.dart';
 import '../wind_format.dart';
-import '../widgets/links.dart';
 import '../widgets/state_views.dart';
 
 /// "이 일정으로 도전!" → 전체 루트 지도 (웹 bike/trip.html 의 폰 모양: 제목 → 섬 지도 → 날짜별 상자)
@@ -15,10 +18,11 @@ Future<void> openTrip(BuildContext context, {required int start, required List<P
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripScreen(start: start, days: days, date: date)));
 
 class TripScreen extends StatefulWidget {
-  const TripScreen({super.key, required this.start, required this.days, this.date});
+  const TripScreen({super.key, required this.start, required this.days, this.date, this.sharer = const PhoneSharer()});
   final int start; // 출발 인증센터 id (1~10)
   final List<PlanDay> days;
   final DateTime? date;
+  final FileSharer sharer; // 저장한 파일을 내보내는 곳 (테스트에서는 가짜)
 
   @override
   State<TripScreen> createState() => _TripScreenState();
@@ -41,6 +45,33 @@ class _TripScreenState extends State<TripScreen> {
   void dispose() {
     _trip.dispose();
     super.dispose();
+  }
+
+  // ---- 저장 (웹 trip.js 의 이미지·PDF·GPX 와 같은 일, 내려받기 대신 폰 공유창으로) ----
+  bool _busy = false;
+  String _note = '';
+
+  String get _title => '제주환상자전거길 · ${tripName(widget.days.length)}';
+
+  Future<void> _share(Uint8List bytes, String ext, String mime, String done) async {
+    setState(() => _busy = true);
+    final ok = await widget.sharer.share(bytes, '${tripFileBase(widget.days.length)}.$ext', mime);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = ok ? done : '공유창을 열지 못했어요. 잠시 뒤 다시 해 주세요.';
+    });
+  }
+
+  Future<void> _saveGpx() async {
+    final route = _trip.route;
+    if (route == null) {
+      setState(() => _note = '지도 자료를 아직 못 받아서 GPX 를 만들 수 없어요. "다시 시도" 를 눌러 주세요.');
+      return;
+    }
+    final gpx = tripGpx(widget.days, route.segments, _title);
+    await _share(Uint8List.fromList(utf8.encode(gpx)), 'gpx', 'application/gpx+xml',
+        "🧭 GPX 파일을 만들었어요. 자전거 내비나 운동 앱에서 '경로 가져오기' 로 열어 보세요.");
   }
 
   @override
@@ -96,12 +127,22 @@ class _TripScreenState extends State<TripScreen> {
           const SizedBox(height: 12),
           for (var n = 0; n < days.length; n++) _DayBox(n: n, day: days[n], label: planDayLabel(n, widget.date)),
           const SizedBox(height: 8),
-          // 이미지·PDF·GPX 저장은 아직 웹에서만 (앱에 패키지를 더하지 않으려고)
-          OutlinedButton(
-            onPressed: () => openLink(context, tripPageUrl(bikeSiteUrl, start: widget.start, days: days, date: widget.date)),
-            child: const Text('💾 이미지·PDF·GPX 저장 (웹에서)'),
-          ),
+          // 저장: 만든 파일을 폰 공유창으로 ("파일에 저장" · 드라이브 · 자전거 앱)
+          const Text('💾 저장하기', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(onPressed: _busy ? null : _saveGpx, child: const Text('🧭 GPX')),
+            ],
+          ),
+          if (_note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(_note, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            ),
+          const SizedBox(height: 10),
           const Text('지도 © OpenStreetMap 기여자. 거리는 공식 코스 안내 기준이에요.', style: TextStyle(fontSize: 11, color: AppColors.muted)),
         ],
       ),

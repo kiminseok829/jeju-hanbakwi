@@ -6,7 +6,12 @@ import 'package:jeju_hanbakwi/controllers/ask_controller.dart';
 import 'package:jeju_hanbakwi/controllers/bike_controller.dart';
 import 'package:jeju_hanbakwi/controllers/packing_controller.dart';
 import 'package:jeju_hanbakwi/models/ai.dart';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:jeju_hanbakwi/file_share.dart';
 import 'package:jeju_hanbakwi/screens/trip_screen.dart';
+import 'package:jeju_hanbakwi/trip_export.dart';
 
 import 'support.dart';
 
@@ -14,6 +19,17 @@ const _days = [
   PlanDay(day: 1, fromId: 'C1', fromName: '용두암', toId: 'C2', toName: '송악산', km: 21, maxHeight: 24, level: '평지', tip: '몸 풀기'),
   PlanDay(day: 2, fromId: 'C2', fromName: '송악산', toId: 'C1', toName: '용두암', km: 40, maxHeight: 120, level: '오르막'),
 ];
+
+/// 가짜 공유창: 무엇을 내보냈는지 적어 둠
+class _FakeSharer implements FileSharer {
+  final shared = <(String, String, Uint8List)>[];
+  bool ok = true;
+  @override
+  Future<bool> share(Uint8List bytes, String name, String mime) async {
+    shared.add((name, mime, bytes));
+    return ok;
+  }
+}
 
 Widget _app(FakeApi api, Widget child) {
   final bike = BikeController(api: api);
@@ -35,7 +51,47 @@ void main() {
     expect(daySegments('S033', 'C2'), isEmpty);
   });
 
-  testWidgets('전체 루트: 제목 · 지도 · 날짜별 상자 · 저장은 웹에서', (tester) async {
+  test('GPX: 날마다 출발 점 + 그날 길, 글자는 XML 로 바꿔 씀 (웹 makeGpx 와 같은 모양)', () {
+    final segs = {1: [(33.5, 126.5), (33.4, 126.3)], 2: [(33.3, 126.2), (33.2, 126.4)]};
+    const days = [
+      PlanDay(day: 1, fromId: 'C1', fromName: 'A&B', toId: 'C2', toName: '송악산', km: 21, maxHeight: 24, level: '평지'),
+      // 서버가 준 그날 길이 있으면 그것을 씀
+      PlanDay(day: 2, fromId: 'C2', fromName: '송악산', toId: 'C1', toName: '용두암', km: 40.5, maxHeight: 9, level: '평지',
+          points: [(33.25, 126.25), (33.5, 126.5)]),
+    ];
+    final gpx = tripGpx(days, segs, '제주 <일주>');
+    expect(gpx.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), isTrue);
+    expect(RegExp('<trk>').allMatches(gpx).length, 2);
+    expect(gpx, contains('A&amp;B'));
+    expect(gpx, contains('제주 &lt;일주&gt;'));
+    expect(gpx, contains('<wpt lat="33.50000" lon="126.50000"><name>1일차 출발 · A&amp;B</name></wpt>'));
+    expect(gpx, contains('<name>2일차 송악산 → 용두암 (40.5km)</name>'));
+    expect(gpx, contains('<trkpt lat="33.25000" lon="126.25000"></trkpt>'));
+    expect(gpx, isNot(contains('lat="33.30000"'))); // 2일차는 구간 길 대신 서버가 준 길
+    expect(tripFileBase(3), '자전거탄제주_2박3일');
+  });
+
+  testWidgets('저장: GPX 를 누르면 폰 공유창으로 파일을 넘기고 안내 글', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sharer = _FakeSharer();
+    await tester.pumpWidget(_app(FakeApi(), TripScreen(start: 1, days: _days, sharer: sharer)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🧭 GPX'));
+    await tester.pumpAndSettle();
+    expect(sharer.shared.single.$1, '자전거탄제주_1박2일.gpx');
+    expect(sharer.shared.single.$2, 'application/gpx+xml');
+    expect(utf8.decode(sharer.shared.single.$3), contains('<gpx version="1.1"'));
+    expect(find.textContaining('GPX 파일을 만들었어요'), findsOneWidget);
+
+    sharer.ok = false; // 공유창을 못 띄우면 안내
+    await tester.tap(find.text('🧭 GPX'));
+    await tester.pumpAndSettle();
+    expect(find.text('공유창을 열지 못했어요. 잠시 뒤 다시 해 주세요.'), findsOneWidget);
+  });
+
+  testWidgets('전체 루트: 제목 · 지도 · 날짜별 상자 · 저장 버튼', (tester) async {
     tester.view.physicalSize = const Size(400, 1400); // 폰처럼 세로로 긴 화면 (상자까지 한 번에)
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -47,7 +103,7 @@ void main() {
     expect(find.text('용두암 → 송악산'), findsOneWidget);
     expect(find.text('40km · 최고 120m · 오르막'), findsOneWidget);
     expect(find.text('몸 풀기'), findsOneWidget);
-    expect(find.text('💾 이미지·PDF·GPX 저장 (웹에서)'), findsOneWidget);
+    expect(find.text('💾 저장하기'), findsOneWidget);
   });
 
   test('서버가 준 그날 길(points)과 쉼터에서 끝나는 날', () {
