@@ -755,15 +755,25 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 }
 @keyframes snow-fall { to { background-position: 30px 280px, 60px 200px; } }
 
-/* ── 흐르는 바람 줄기: 바람이 가는 쪽으로 돌린 판 위를 가는 선이 지나감 ── */
+/* ── 흐르는 바람: 끝이 말린 바람 곡선이 그려지면서(앞) 지나가고 지워짐(뒤) ── */
 .wind-flow { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .flow-board { position: absolute; left: 50%; top: 50%; width: 160%; height: 160%; }
-.flow-board i {
-  position: absolute; left: -20%; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
-  animation: wind-flow var(--flow-dur, 4s) linear infinite;
+.flow-board .gust {
+  position: absolute; left: -20%; height: auto; overflow: visible;
+  animation: gust-move calc(var(--flow-dur, 4s) * 2) linear infinite;
 }
-@keyframes wind-flow { from { left: -20%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { left: 110%; opacity: 0; } }
+.flow-board .gust path {
+  fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 100 100; animation: gust-draw calc(var(--flow-dur, 4s) * 2) ease-in-out infinite;
+}
+@keyframes gust-move { from { left: -15%; } to { left: 105%; } }
+@keyframes gust-draw {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  15% { opacity: 1; }
+  50% { stroke-dashoffset: 0; }
+  85% { opacity: 1; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
 
 /* ── 바람 나침반 (지도 오른쪽 위) ── */
 .wind-compass {
@@ -779,7 +789,7 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .wind-compass .txt b { font-size: 15px; }
 .wind-compass .txt small { font-size: 11px; color: var(--wind-ice); }
 @media (prefers-reduced-motion: reduce) {
-  .wind-sky *, .flow-board i { animation: none !important; }
+  .wind-sky *, .flow-board * { animation: none !important; }
   .flow-board { display: none; }
 }
 .wind-head { font-size: 18px; font-weight: 900; color: var(--wind-night); }

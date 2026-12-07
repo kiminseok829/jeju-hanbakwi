@@ -57,16 +57,18 @@ function drawMap(i, w) {
 }
 
 // 날씨 배경·바람 줄기·나침반. 서버 답이 올 때만 바꿔서, 불러오는 동안 배경이 깜빡이지 않게 합니다.
-// 바람 줄기: 바람이 가는 쪽으로 돌린 큰 판 위에서 가는 선들이 흐름 (셀수록 빨리)
-const STREAKS = Array.from({ length: 26 }, (_, k) => ({
-  top: ((k * 37) % 100) + Math.random() * 3, delay: -Math.random() * 6, len: 60 + Math.random() * 110,
+// 바람 줄기: 바람이 가는 쪽으로 돌린 큰 판 위에서, 끝이 돌돌 말린 "바람 기호" 곡선이 그려지며 지나감 (셀수록 빨리).
+// 가는 점선만 흐르면 별똥별·은하수처럼 보여서(2026-12-07 사용자), 누구나 바람으로 읽는 말린 곡선으로 바꿈.
+const GUST_PATH = "M2 30 C40 30 60 16 104 22 S158 34 176 20 C188 10 180 0 170 4 C162 8 166 18 176 16";
+const STREAKS = Array.from({ length: 11 }, (_, k) => ({
+  top: ((k * 41) % 92) + 2, delay: -Math.random() * 8, len: 110 + Math.random() * 90,
 }));
 function setWeather(w) {
   $("wind-sky").className = `wind-sky ${skyClass(w.sky)}`;
   const to = windToDeg(w.direction_deg);
   $("wind-flow").style.setProperty("--flow-dur", `${flowSeconds(w.speed_ms)}s`);
   $("wind-flow").innerHTML = `<div class="flow-board" style="transform:translate(-50%,-50%) rotate(${to - 90}deg)">${
-    STREAKS.map((s) => `<i style="top:${s.top.toFixed(1)}%;width:${s.len.toFixed(0)}px;animation-delay:${s.delay.toFixed(2)}s"></i>`).join("")}</div>`;
+    STREAKS.map((s) => `<svg class="gust" viewBox="0 0 180 40" style="top:${s.top.toFixed(1)}%;width:${s.len.toFixed(0)}px;animation-delay:${s.delay.toFixed(2)}s"><path d="${GUST_PATH}" pathLength="100" style="animation-delay:${s.delay.toFixed(2)}s"/></svg>`).join("")}</div>`;
   $("wind-compass").hidden = false;
   $("wind-compass").innerHTML = `<span class="dial"><b>N</b><svg viewBox="-20 -20 40 40" style="transform:rotate(${to}deg)"><path d="M0 -14 L7 8 L0 3 L-7 8 Z"/></svg></span>`
     + `<span class="txt"><b>${w.direction_name} ${w.speed_ms}m/s</b><small>화살표 = 바람이 가는 쪽</small></span>`;
