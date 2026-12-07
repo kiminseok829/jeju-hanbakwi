@@ -145,7 +145,13 @@ def test_낮_요약에_하늘과_강수량():
     assert got["sky"] == "비" and got["rain_mm"] == 4.5
 
 
+def test_낮_평균_기온():
+    h = hourly("2026-12-03", speed=lambda h: 5, direction=lambda h: 90, gust=lambda h: 9)
+    h["temperature_2m"] = [10 if x < 14 else 14 for x in range(24)]  # 09~13시 10도(5칸), 14~18시 14도(5칸)
+    assert bike_wind.summarize_day(h, "2026-12-03")["temp_c"] == 12.0
+
+
 def test_날씨_코드가_없으면_하늘은_null():
     h = hourly("2026-12-03", speed=lambda h: 5, direction=lambda h: 90, gust=lambda h: 9)
     got = bike_wind.summarize_day(h, "2026-12-03")
-    assert got["sky"] is None and got["rain_mm"] is None
+    assert got["sky"] is None and got["rain_mm"] is None and got["temp_c"] is None

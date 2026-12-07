@@ -87,6 +87,7 @@ def summarize_day(hourly: dict, day: str) -> dict | None:
     speeds, dirs, gusts = [], [], []
     codes = [(hourly.get("weather_code") or [None] * (i + 1))[i] for i in rows]
     rains = [r for r in ((hourly.get("precipitation") or [None] * (i + 1))[i] for i in rows) if r is not None]
+    temps = [t for t in ((hourly.get("temperature_2m") or [None] * (i + 1))[i] for i in rows) if t is not None]
     for i in rows:
         s = hourly["wind_speed_10m"][i]
         d = hourly["wind_direction_10m"][i]
@@ -108,6 +109,8 @@ def summarize_day(hourly: dict, day: str) -> dict | None:
         "direction_deg": direction,
         "sky": sky_of(codes),
         "rain_mm": round(sum(rains), 1) if rains else None,
+        # 앱 첫 화면 "오늘 날씨" 카드용 (웹 카드처럼 "맑음 14°C · 바람 6m/s")
+        "temp_c": round(sum(temps) / len(temps), 1) if temps else None,
     }
 
 
@@ -119,7 +122,7 @@ def parse_date(text: str) -> str:
 def _fetch(lat: float, lng: float, day: str, model: str = "kma_seamless") -> dict:
     params = {
         "latitude": f"{lat:.4f}", "longitude": f"{lng:.4f}", "models": model,
-        "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation", "wind_speed_unit": "ms",
+        "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation,temperature_2m", "wind_speed_unit": "ms",
         "timezone": "Asia/Seoul", "start_date": day, "end_date": day,
     }
     res = httpx.get(URL, params=params, timeout=8)

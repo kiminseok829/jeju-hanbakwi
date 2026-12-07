@@ -1057,3 +1057,9 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 웹 `bike/route.js` 와 같은 길인지 | ✅ 테스트가 route.js 와 직접 비교 |
 | `make_route.py` 가 `api/data/bike_route.json` 도 함께 씀 | ✅ 문법 확인 (다시 돌리려면 TourAPI 키·OSM 필요해서 실행은 안 함) |
 | 배포 서버(Vercel)가 `api/data` 파일을 함께 올리는지 | ⏳ 배포 횟수 초과로 내일 배포 뒤 확인 |
+
+### 5. 구간 바람 보기 화면 + 오늘 날씨 카드 (앱)
+
+| 항목 | 확인 |
+|---|---|
+| 서버 `/bike/wind` 에 `temp_c`(09~18시 평균 기온) — 앱 날씨 카드가 웹처럼 "비 20°C · 바람 8m/s" 를 보이려고. `docs/api.md` 먼저 고침 | ✅ pytest 130건, 실제 서버에서 `temp_c: 20.2` |

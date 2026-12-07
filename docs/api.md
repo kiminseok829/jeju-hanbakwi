@@ -264,7 +264,7 @@
 ```json
 { "segment_id": 1, "from_name": "용두암", "to_name": "다락쉼터", "date": "2026-12-03", "hours": "09~18시",
   "speed_ms": 6.2, "gust_ms": 9.1, "direction_deg": 45, "direction_name": "북동풍", "heading_deg": 250,
-  "relative": "뒷바람", "strength": "꽤 센 바람", "sky": "맑음", "rain_mm": 0.0, "source": "open-meteo-kma" }
+  "relative": "뒷바람", "strength": "꽤 센 바람", "sky": "맑음", "rain_mm": 0.0, "temp_c": 13.4, "source": "open-meteo-kma" }
 ```
 
 - 자료: Open-Meteo 의 기상청 KMA 모델 예보(`models=kma_seamless`, 키 없음). 기상청 공식 발표값은 아닙니다.
@@ -276,6 +276,7 @@
 - `sky`: 그날 09~18시 하늘 — `맑음` · `구름` · `흐림` · `비` · `눈`. 날씨 코드(WMO)로 비·눈이 2시간 이상이면 `비`/`눈`, 아니면 가장 많은 하늘.
   날씨 코드가 없으면 `null`. 화면은 이것으로 지도 배경(해·구름·비·눈)을 바꿉니다.
 - `rain_mm`: 09~18시 강수량 합(mm). 자료가 없으면 `null`.
+- `temp_c`: 09~18시 평균 기온(°C). 자료가 없으면 `null`. 앱 첫 화면 "오늘 날씨" 카드가 씁니다.
 - 오류: 없는 구간 404, 날짜 형식이 틀리거나 범위 밖 400, 그날 예보가 아직 없음 404, 날씨 서비스 실패 503. 같은 (구간, 날짜) 는 1시간 기억합니다.
 
 ### POST /bike/ask
