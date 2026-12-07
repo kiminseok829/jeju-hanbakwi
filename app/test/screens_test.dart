@@ -85,6 +85,30 @@ void main() {
     expect(tester.getTopLeft(find.text('예비 튜브')).dy, y);
   });
 
+  testWidgets('퀵메뉴(＋): 펼쳐서 고르면 그 장으로, "맨 위로" 는 지금 장을 맨 위로', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('📸 쉼터'), findsNothing); // 처음에는 접혀 있음
+    await tester.tap(find.text('＋'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('📸 쉼터'));
+    await tester.pumpAndSettle();
+    expect(raisedBookmark(tester), '쉼터');
+    expect(find.text('📸 쉼터'), findsNothing); // 고르면 닫힘
+
+    // 시험 자료로 충분히 긴 장: 코스·경사 (그래프 + 표 + 구간 카드)
+    await tapBookmark(tester, '코스·경사');
+    final title = find.text(Brand.profileTitle);
+    final top = tester.getTopLeft(title).dy;
+    await tester.dragFrom(const Offset(200, 500), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(title).dy, lessThan(top));
+    await tester.tap(find.text('＋'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('⬆ 맨 위로'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(title).dy, top);
+  });
+
   testWidgets('AI 버튼은 어느 장에서나 떠 있다', (tester) async {
     await pumpApp(tester);
     for (final label in ['홈', '준비물', '코스·경사', '쉼터', '숙소']) {

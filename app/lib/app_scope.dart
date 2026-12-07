@@ -43,6 +43,14 @@ class ShellController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 퀵메뉴 "맨 위로": 지금 펼친 장을 맨 위로 올려 달라는 부탁 횟수. (실제로 올리는 것은 bike_page.dart 의 장)
+  int topCount = 0;
+
+  void scrollTop() {
+    topCount++;
+    notifyListeners();
+  }
+
   void goSpots(int segmentId) {
     spotSegment = segmentId;
     goTo(Sections.spots);

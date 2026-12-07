@@ -13,6 +13,7 @@ import '../widgets/ai_ask_sheet.dart';
 import '../widgets/ai_bits.dart';
 import '../widgets/bike_data_view.dart';
 import '../widgets/bookmark.dart';
+import '../widgets/quick_menu.dart';
 import '../widgets/state_views.dart';
 
 /// 앱의 첫 화면: 다섯 장짜리 책.
@@ -72,14 +73,20 @@ class _BikePageState extends State<BikePage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: BikeDataView(
-          builder: (context, bike) => PageView(
-            controller: _pages,
-            onPageChanged: shell.reading,
-            children: [
-              for (var i = 0; i < bookmarks.length; i++) _Chapter(index: i, child: _section(i, bike)),
-            ],
-          ),
+        child: Stack(
+          children: [
+            BikeDataView(
+              builder: (context, bike) => PageView(
+                controller: _pages,
+                onPageChanged: shell.reading,
+                children: [
+                  for (var i = 0; i < bookmarks.length; i++) _Chapter(index: i, child: _section(i, bike)),
+                ],
+              ),
+            ),
+            // 웹과 같은 오른쪽 위 "＋ QUICK MENU" (2026-12-07 — 앱도 웹과 같은 모양으로)
+            Positioned(top: 8, right: 16, child: QuickMenu(onGo: shell.goTo, onTop: shell.scrollTop)),
+          ],
         ),
       ),
       floatingActionButton: AiFab(onPressed: () => showAskSheet(context)),
@@ -114,11 +121,44 @@ class _ChapterState extends State<_Chapter> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
+  final _scroll = ScrollController();
+  ShellController? _shell;
+  int _seenTop = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shell = AppScope.of(context).shell;
+    if (_shell != shell) {
+      _shell?.removeListener(_onShell);
+      _shell = shell..addListener(_onShell);
+      _seenTop = shell.topCount;
+    }
+  }
+
+  @override
+  void dispose() {
+    _shell?.removeListener(_onShell);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// 퀵메뉴 "맨 위로" 는 지금 펼친 장만 올립니다.
+  void _onShell() {
+    final shell = _shell!;
+    if (shell.topCount == _seenTop) return;
+    _seenTop = shell.topCount;
+    if (shell.section == widget.index && _scroll.hasClients) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final last = widget.index == bookmarks.length - 1;
     return SingleChildScrollView(
+      controller: _scroll,
       // 아래 여백: 떠 있는 AI 버튼에 마지막 내용이 가리지 않게
       padding: const EdgeInsets.only(bottom: 88),
       child: CenteredBody(
