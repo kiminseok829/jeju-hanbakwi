@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jeju_hanbakwi/controllers/bike_controller.dart';
 import 'package:jeju_hanbakwi/controllers/packing_controller.dart';
+import 'package:jeju_hanbakwi/packing_store.dart';
 
 import '../support.dart';
 
@@ -69,6 +70,26 @@ void main() {
       expect(c.checked, isNot(contains('물통')));
     });
 
+    test('체크는 저장소에 남고, 다시 켜면(새 컨트롤러) 그대로 불러온다', () async {
+      final store = MemoryPackingStore();
+      final c = PackingController(store: store);
+      c.toggle('귤 3~4개');
+      c.toggle('물통');
+      c.toggle('물통');
+      await Future<void>.delayed(Duration.zero);
+      expect(store.saved, {'귤 3~4개'});
+      final again = PackingController(store: store);
+      await again.restore();
+      expect(again.progressText(packing), '챙긴 것 1 / 3');
+    });
+
+    test('저장소를 읽지 못해도 빈 목록으로 계속', () async {
+      final c = PackingController(store: _BrokenStore());
+      await c.restore();
+      c.toggle('물통');
+      expect(c.checked, {'물통'});
+    });
+
     test('"의외로 필요한 것만" 을 켜면 surprise 만 묶인다', () {
       final c = PackingController();
       var notified = 0;
@@ -79,4 +100,11 @@ void main() {
       expect(notified, 1);
     });
   });
+}
+
+class _BrokenStore implements PackingStore {
+  @override
+  Future<Set<String>> load() => Future.error(Exception('저장소 없음'));
+  @override
+  Future<void> save(Set<String> checked) => Future.error(Exception('저장소 없음'));
 }

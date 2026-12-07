@@ -37,6 +37,8 @@ dependencies:
   http: ^1.6.0
   # 카카오맵 · Trip.com 같은 바깥 주소를 여는 데 씁니다.
   url_launcher: ^6.3.2
+  # 준비물 체크를 기기에 남깁니다 (웹의 localStorage 와 같은 일).
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:

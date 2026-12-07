@@ -6,6 +6,7 @@ import 'brand.dart';
 import 'controllers/ask_controller.dart';
 import 'controllers/bike_controller.dart';
 import 'controllers/packing_controller.dart';
+import 'packing_store.dart';
 import 'screens/bike_page.dart';
 import 'theme.dart';
 
@@ -20,7 +21,7 @@ class BikeApp extends StatefulWidget {
 
 class _BikeAppState extends State<BikeApp> {
   late final ShellController _shell = ShellController();
-  late final PackingController _packing = PackingController();
+  late final PackingController _packing = PackingController(store: DevicePackingStore())..restore();
   late final BikeController _bike = BikeController(api: widget.api)..load();
   late final AskController _ask = AskController(api: widget.api);
 
