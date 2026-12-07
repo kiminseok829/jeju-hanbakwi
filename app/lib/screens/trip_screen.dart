@@ -78,7 +78,12 @@ class _TripScreenState extends State<TripScreen> {
                   child: LayoutBuilder(
                     builder: (context, box) => CustomPaint(
                       painter: _TripPainter(
-                        xy: projectRoute(_trip.route!.segments, box.maxWidth - 40, box.maxHeight - 40),
+                        // 서버가 날마다 길(points)을 주면 구간 키(1~10) 옆에 -(n+1) 키로 같이 맞춰 그림 (쉼터에서 끝나는 날도)
+                        xy: projectRoute({
+                          ..._trip.route!.segments,
+                          for (var n = 0; n < days.length; n++)
+                            if (days[n].points.length >= 2) -(n + 1): days[n].points,
+                        }, box.maxWidth - 40, box.maxHeight - 40),
                         days: days,
                         start: widget.start,
                       ),
@@ -186,7 +191,7 @@ class _TripPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (xy.isEmpty) return;
-    final keys = xy.keys.toList()..sort();
+    final keys = xy.keys.where((k) => k > 0).toList()..sort(); // 구간만 (음수 키는 날마다 길)
     final island = _path([for (final k in keys) ...xy[k]!])..close();
     canvas.drawPath(island, Paint()..color = const Color(0xFFF6F3EA));
     canvas.drawPath(island, Paint()
@@ -201,7 +206,7 @@ class _TripPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     for (var n = 0; n < days.length; n++) {
-      final pts = [for (final s in daySegments(days[n].fromId, days[n].toId)) ...?xy[s]];
+      final pts = xy[-(n + 1)] ?? [for (final s in daySegments(days[n].fromId, days[n].toId)) ...?xy[s]];
       if (pts.isEmpty) continue;
       final path = _path(pts);
       canvas.drawPath(path, stroke..color = Colors.white..strokeWidth = 7);
@@ -216,10 +221,10 @@ class _TripPainter extends CustomPainter {
         _label(canvas, '${n + 1}일차 ${kmText(days[n].km)}km', out, color: Colors.white, size: 10, bg: AppColors.day(n));
       }
     }
-    // 묵는 곳 (날이 끝나는 인증센터 = 그 번호 구간의 첫 점)
+    // 묵는 곳 (그날 길의 끝 점, 없으면 끝나는 인증센터 = 그 번호 구간의 첫 점)
     for (var n = 0; n < days.length - 1; n++) {
       final id = days[n].toId.startsWith('C') ? int.tryParse(days[n].toId.substring(1)) : null;
-      final first = id == null ? null : xy[id]?.first;
+      final first = xy[-(n + 1)]?.last ?? (id == null ? null : xy[id]?.first);
       if (first == null) continue;
       final o = _o(first);
       canvas.drawCircle(o, 8, Paint()..color = Colors.white);

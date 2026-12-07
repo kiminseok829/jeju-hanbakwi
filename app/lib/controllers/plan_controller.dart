@@ -33,7 +33,7 @@ class PlanController extends ChangeNotifier with SafeNotifier {
   /// 창이 처음 열릴 때: 인사하고 지금 조건으로 일정을 받아 옵니다.
   Future<void> begin() {
     lines.add(ChatLine('ai',
-        '안녕하세요! ${tripName(days)} 일정을 짜 볼게요. 하루는 인증센터에서 마쳐요. "하루 60km 이하로", "둘째 날은 송악산에서 묵고 싶어" 처럼 말하면 맞춰 드려요.'));
+        '안녕하세요! ${tripName(days)} 일정을 짜 볼게요. 하루는 인증센터에서 마치는 게 기본이고, "하루 30km 이하로 세밀하게", "둘째 날은 위미항에서 묵고 싶어" 처럼 말하면 쉼터·포구에서도 멈추게 조절해 드려요.'));
     return _ask('이 조건으로 일정을 짜 줘.', auto: true);
   }
 
@@ -59,7 +59,7 @@ class PlanController extends ChangeNotifier with SafeNotifier {
   /// "기타": 버튼에 없는 일정(당일, 5박 6일 이상)은 말로 정하게 합니다.
   void pickOther() {
     otherMode = true;
-    lines.add(const ChatLine('ai', '원하는 일정을 말해 주세요. 예: "하루 만에 다 돌고 싶어", "일주일 동안 천천히" (인증센터 수만큼, 열흘까지 돼요)'));
+    lines.add(const ChatLine('ai', '원하는 일정을 말해 주세요. 예: "하루 만에 다 돌고 싶어", "열흘 동안 천천히", "보름 동안 하루 15km 씩만" (며칠이든 돼요)'));
     notifyListeners();
   }
 

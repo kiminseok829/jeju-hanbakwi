@@ -3,14 +3,12 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../bike_format.dart';
 import '../brand.dart';
-import '../config.dart';
 import '../controllers/plan_controller.dart';
 import '../models/ai.dart';
 import '../models/bike.dart';
 import '../theme.dart';
 import 'trip_screen.dart';
 import '../widgets/ai_bits.dart';
-import '../widgets/links.dart';
 import '../widgets/section.dart';
 import '../widgets/state_views.dart';
 
@@ -257,7 +255,7 @@ class _PlanScreenState extends State<PlanScreen> {
       '$startName 출발',
       p.date == null ? '날짜 미정' : '${p.date!.month}/${p.date!.day} 출발',
       p.fromAi ? '✨ AI 가 짠 일정' : '거리로만 나눈 일정',
-      '인증센터에서 하루 마침',
+      p.plan.reversed.skip(1).any((d) => d.endsMidway) ? '세밀하게(쉼터·포구에서도 멈춤)' : '인증센터에서 하루 마침',
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -300,8 +298,7 @@ class _PlanScreenState extends State<PlanScreen> {
               child: const Text('🚩 이 일정으로 도전!'),
             ),
             const SizedBox(height: 6),
-            const Text(Brand.planFineNote,
-                style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            const Text(Brand.planFineNote, style: TextStyle(color: AppColors.muted, fontSize: 12)),
           ],
         ),
       ),

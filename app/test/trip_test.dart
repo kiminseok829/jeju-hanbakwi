@@ -50,6 +50,32 @@ void main() {
     expect(find.text('💾 이미지·PDF·GPX 저장 (웹에서)'), findsOneWidget);
   });
 
+  test('서버가 준 그날 길(points)과 쉼터에서 끝나는 날', () {
+    final d = PlanDay.fromJson({
+      'day': 1, 'from_id': 'C1', 'from_name': '용두암', 'to_id': 'T127860', 'to_name': '금능해수욕장', 'km': 38.9,
+      'max_height': 36, 'level': '평지', 'points': [[33.51, 126.51], [33.4, 126.3]],
+    });
+    expect(d.points, [(33.51, 126.51), (33.4, 126.3)]);
+    expect(d.endsMidway, isTrue);
+    expect(_days.first.endsMidway, isFalse);
+  });
+
+  testWidgets('쉼터에서 끝나는 날이 있어도 지도와 상자가 그려진다', (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const days = [
+      PlanDay(day: 1, fromId: 'C1', fromName: '용두암', toId: 'S001', toName: '이호테우', km: 10, maxHeight: 12, level: '평지',
+          points: [(33.51, 126.51), (33.49, 126.45)]),
+      PlanDay(day: 2, fromId: 'S001', fromName: '이호테우', toId: 'C1', toName: '용두암', km: 30, maxHeight: 120, level: '오르막'),
+    ];
+    await tester.pumpWidget(_app(FakeApi(), const TripScreen(start: 1, days: days)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('용두암 → 이호테우'), findsOneWidget);
+    expect(find.text('이호테우 → 용두암'), findsOneWidget);
+  });
+
   testWidgets('서버가 꺼져 있어도 날짜별 상자는 보이고 지도 자리에 다시 시도', (tester) async {
     await tester.pumpWidget(_app(FakeApi(fail: true), const TripScreen(start: 1, days: _days)));
     await tester.pumpAndSettle();

@@ -54,7 +54,7 @@ class Brand {
   static const String planBody = 'AI 가 하루에 어디까지 갈지 짜고 날마다 한마디를 붙여 줘요. 마음에 안 들면 대화로 고쳐 보세요.';
   static const planSuggestions = ['둘째 날 좀 짧게 해줘', '하루 더 늘려줘', '오르막 있는 날은 일찍 끝내고 싶어', '처음부터 다시 짜 줘'];
   static const otherSuggestions = ['하루 만에 다 돌고 싶어', '일주일 동안 천천히 돌래', '하루 40km 이하로', '처음부터 다시 짜 줘'];
-  static const String planFineNote = '쉼터·포구에서 하루를 마치는 세밀한 조절은 아직 웹에서만 돼요.';
+  static const String planFineNote = '"하루 30km 이하로 세밀하게"처럼 말하면 쉼터·포구에서도 하루를 마치게 나눠요.';
 
   static const String daysSmall = '나만의 일주 일정 만들기';
   static const String daysTitle = '며칠 동안 달려 볼까요?';

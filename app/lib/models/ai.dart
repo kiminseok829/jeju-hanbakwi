@@ -44,12 +44,13 @@ class PlanDay {
   final int day;
   final String fromId;
   final String fromName;
-  final String toId; // C{인증센터 id}
+  final String toId; // C{인증센터 id}, 세밀한 일정이면 쉼터 id·포구 L{번호}
   final String toName;
   final double km;
   final int maxHeight;
   final String level;
   final String tip;
+  final List<(double, double)> points; // 그날 달리는 길 (위도, 경도). 서버가 줄 때만 (전체 루트 지도용)
 
   const PlanDay({
     required this.day,
@@ -61,6 +62,7 @@ class PlanDay {
     required this.maxHeight,
     required this.level,
     this.tip = '',
+    this.points = const [],
   });
 
   factory PlanDay.fromJson(Map<String, dynamic> j) => PlanDay(
@@ -73,7 +75,14 @@ class PlanDay {
         maxHeight: (j['max_height'] as num?)?.toInt() ?? 0,
         level: j['level'] as String? ?? '평지',
         tip: j['tip'] as String? ?? '',
+        points: [
+          for (final p in (j['points'] as List? ?? const []))
+            if (p is List && p.length >= 2) ((p[0] as num).toDouble(), (p[1] as num).toDouble()),
+        ],
       );
+
+  /// 인증센터가 아닌 곳(쉼터·포구)에서 끝나는 날인지
+  bool get endsMidway => !toId.startsWith('C');
 }
 
 class PlanResult {
