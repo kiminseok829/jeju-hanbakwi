@@ -1,4 +1,5 @@
 // data.js 의 내용을 읽어 화면을 그리고, 버튼이 동작하게 합니다.
+// (data.js 의 준비물·인증센터·구간은 이 파일이 읽히기 전에 live-data.js 가 서버(DB) 값으로 바꿔 둡니다)
 // 내용은 data.js, 모양은 style.css, 동작은 여기 — 셋을 나눠 두면 고칠 곳을 찾기 쉽습니다.
 
 const LEVEL_NAME = { 1: "평지", 2: "언덕", 3: "오르막" };
@@ -262,7 +263,7 @@ function renderPacking() {
             <input type="checkbox" data-name="${it.name}" ${on ? "checked" : ""} />
             <span class="c-name">${it.name}</span>
             <span class="c-why">${it.why}</span>
-            <img class="c-art" src="images/packing/${it.art}.svg" alt="" style="animation-delay:-${(gi * 5 + g.items.indexOf(it)) * 0.37}s" />
+            ${it.art ? `<img class="c-art" src="images/packing/${it.art}.svg" alt="" style="animation-delay:-${(gi * 5 + g.items.indexOf(it)) * 0.37}s" />` : ""}
           </label>
         </li>`;
     });
@@ -725,3 +726,5 @@ renderClimbTable();
 renderCourse();
 renderSpots();
 renderStays();
+// 쉼터는 서버(DB)에서 받아 다시 그립니다. (remote.js — 준비물·인증센터·구간은 live-data.js 가 이 파일보다 먼저 받아 둠)
+if (typeof loadSpotsFromServer === "function") loadSpotsFromServer();

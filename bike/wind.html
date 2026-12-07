@@ -47,7 +47,8 @@
   <script src="route.js"></script>
   <script src="map.js"></script>
   <script src="remote.js"></script>
-  <script src="wind-core.js"></script>
-  <script src="wind.js"></script>
+  <!-- 관리자 화면에서 고친 인증센터·구간을 서버(DB)에서 먼저 받은 뒤 data-then 의 화면 코드를 엽니다 -->
+  <script src="live-data-core.js"></script>
+  <script src="live-data.js" data-then="wind-core.js wind.js"></script>
 </body>
 </html>

@@ -232,9 +232,9 @@
   <script src="spots.js"></script>
   <script src="route.js"></script>
   <script src="map.js"></script>
-  <script src="app.js"></script>
   <script src="remote.js"></script>
-  <script src="ask.js"></script>
-  <script src="ai-fab.js"></script>
+  <!-- 관리자 화면에서 고친 준비물·인증센터·구간을 서버(DB)에서 먼저 받은 뒤 data-then 의 화면 코드를 엽니다 -->
+  <script src="live-data-core.js"></script>
+  <script src="live-data.js" data-then="app.js ask.js ai-fab.js"></script>
 </body>
 </html>

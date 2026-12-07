@@ -90,5 +90,6 @@ async function fetchRecommend(seg, exclude = []) {
   return { picks: picks.map(toScreenSpot), rest: data.more.filter((s) => !pickIds.has(s.id)).map(toScreenSpot), reasons, source: data.source };
 }
 
-// 쉼터 칸이 있는 첫 화면에서만. (wind.html 은 서버 주소 API_URL·DEPLOYED_API 만 쓰려고 이 파일을 불러서)
-if (document.getElementById("spots-source")) loadSpotsFromServer();
+// 쉼터 불러오기(loadSpotsFromServer)는 app.js 가 처음 그리기를 마친 뒤 부릅니다.
+// (2026-12-07 부터 이 파일은 app.js 보다 먼저 읽힙니다. live-data.js 가 apiGet 으로 준비물·인증센터·구간을 먼저 받아야 해서.
+//  여기서 바로 부르면 renderSpots 가 아직 없을 수 있어요.)

@@ -86,10 +86,12 @@
   <script src="spots.js"></script>
   <script src="route.js"></script>
   <script src="plan-core.js"></script>
+  <script src="remote.js"></script>
+  <script src="live-data-core.js"></script>
 
   <!-- 늘 떠 있는 AI 버튼: 누르면 이 화면의 AI 입력칸으로 (2026-12-02 — 숨어 있으면 AI 기능이 있는 줄 몰라서) -->
   <a class="ai-fab" href="#chat-input" data-focus="chat-input" aria-label="AI와 일정 다듬기"><span class="ai-fab-badge">AI</span><span class="ai-fab-text">AI와 일정 다듬기</span></a>
-  <script src="plan.js"></script>
-  <script src="ai-fab.js"></script>
+  <!-- 관리자 화면에서 고친 준비물·인증센터·구간을 서버(DB)에서 먼저 받은 뒤 data-then 의 화면 코드를 엽니다 -->
+  <script src="live-data.js" data-then="plan.js ai-fab.js"></script>
 </body>
 </html>
