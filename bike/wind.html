@@ -33,7 +33,13 @@
       <label>구간 <select id="wind-seg"></select></label>
     </div>
 
-    <div class="wind-map" id="wind-map"></div>
+    <!-- 층: 날씨 배경(sky) → 흐르는 바람 줄기(flow) → 코스 지도·말풍선(draw) → 바람 나침반 -->
+    <div class="wind-map" id="wind-map">
+      <div class="wind-sky sky-night" id="wind-sky" aria-hidden="true"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="fall"></i></div>
+      <div class="wind-flow" id="wind-flow" aria-hidden="true"></div>
+      <div class="wind-draw" id="wind-draw"></div>
+      <div class="wind-compass" id="wind-compass" hidden></div>
+    </div>
     <p class="wind-status" id="wind-status" role="status"></p>
     <p class="wind-source" id="wind-source"></p>
   </main>

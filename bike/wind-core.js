@@ -28,13 +28,16 @@ const ADVICE = {
   뒷바람: "이 구간은 뒷바람이에요 — 편하지만 내리막 속도 조심",
 };
 
+// 하늘 → 이모지 (말풍선 아래 줄)
+const SKY_ICON = { 맑음: "☀️", 구름: "⛅", 흐림: "☁️", 비: "🌧️", 눈: "❄️" };
+
 // 서버 응답 → 말풍선 네 줄. 돌풍 자료가 없으면 gust 는 "" (화면이 그 줄을 뺌)
 function bubbleText(w) {
   return {
     head: `💨 ${w.direction_name} ${w.speed_ms}m/s`,
     gust: w.gust_ms == null ? "" : `순간 최대 ${w.gust_ms}m/s`,
     rel: ADVICE[w.relative] || "",
-    sub: `${w.hours} 평균 · ${w.strength}`,
+    sub: `${w.hours} 평균 · ${w.strength}` + (w.sky ? ` · ${SKY_ICON[w.sky] || ""} ${w.sky}${w.rain_mm > 0 ? ` ${w.rain_mm}mm` : ""}` : ""),
   };
 }
 
@@ -50,6 +53,22 @@ function sourceNote(source) {
   return `${from} · 공식 발표값 아님 · 구간 방향은 출발→도착 직선 기준`;
 }
 
+// 바람이 가는 쪽(0=북, 시계 방향). 서버의 direction_deg 는 "불어오는" 방향이라 반대로 돌립니다.
+function windToDeg(fromDeg) {
+  return (fromDeg + 180) % 360;
+}
+
+// 지도 위 바람 줄기가 한 번 지나가는 시간(초). 바람이 셀수록 빨리 흐르게 (1.2~6초)
+function flowSeconds(speedMs) {
+  return Math.min(6, Math.max(1.2, Math.round((6 - speedMs * 0.4) * 10) / 10));
+}
+
+// 서버의 sky → 지도 배경 CSS 이름 (style.css 의 .sky-*). 모르면 지금까지의 밤바다
+const SKY_CLASS = { 맑음: "sky-sunny", 구름: "sky-cloudy", 흐림: "sky-overcast", 비: "sky-rain", 눈: "sky-snow" };
+function skyClass(sky) {
+  return SKY_CLASS[sky] || "sky-night";
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { dateChoices, bubbleText, segMid, sourceNote };
+  module.exports = { dateChoices, bubbleText, segMid, sourceNote, windToDeg, flowSeconds, skyClass };
 }

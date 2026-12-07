@@ -29,10 +29,12 @@ function fillPickers() {
   $("wind-seg").innerHTML = SEGMENTS.map((s, i) => `<option value="${i}">${segName(i)} · ${s.km}km</option>`).join("");
 }
 
-// 섬 코스 지도: 모든 구간은 옅게, 고른 구간은 빛나는 파랑, 인증센터는 점. 말풍선은 그 위에 HTML 로 띄움
-// (섬 위쪽 구간은 말풍선이 지도 밖으로 넘치지 않게 점 아래에 — below)
-function drawMap(i, bubbleHtml) {
+// 섬 코스 지도: 모든 구간은 옅게, 고른 구간은 빛나는 파랑, 인증센터는 점.
+// 말풍선은 섬 한가운데(비어 있는 곳)에 띄우고, 점선으로 고른 구간의 가운데를 가리킵니다 (구간·이름을 가리지 않게).
+// w(서버 답)가 있으면 구간 가운데에 바람이 가는 쪽 화살표도 그림.
+function drawMap(i, w) {
   const mid = PROJ.toXY(Object.values(segMid(CHECKPOINTS[i], CHECKPOINTS[(i + 1) % N])));
+  const cx = MAP_W / 2, cy = PROJ.height / 2;
   const dots = CHECKPOINTS.map((c, k) => {
     const [x, y] = PROJ.toXY([c.lat, c.lng]);
     const on = k === i || k === (i + 1) % N;
@@ -40,15 +42,34 @@ function drawMap(i, bubbleHtml) {
     return `<circle class="wind-dot${on ? " on" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 7 : 4.5}"/>`
       + (on ? `<text class="wind-label" x="${x.toFixed(1)}" y="${(y - 13).toFixed(1)}" text-anchor="middle">${c.name}</text>` : "");
   }).join("");
-  $("wind-map").innerHTML = `
+  const arrow = w ? `<g class="wind-arrow" transform="translate(${mid[0].toFixed(1)} ${mid[1].toFixed(1)}) rotate(${windToDeg(w.direction_deg)})"><circle r="15"/><path d="M0 -10 L6 6 L0 2 L-6 6 Z"/></g>` : "";
+  $("wind-draw").innerHTML = `
     <svg viewBox="0 0 ${MAP_W} ${PROJ.height}" role="img" aria-label="제주 환상자전거길 지도, ${segName(i)} 구간 표시">
       ${XY.map((seg) => `<polyline class="wind-route" points="${pts(seg)}"/>`).join("")}
       <polyline class="wind-route-glow" points="${pts(XY[i])}"/>
       <polyline class="wind-route-on" points="${pts(XY[i])}"/>
+      ${w ? `<line class="wind-link" x1="${cx}" y1="${cy}" x2="${mid[0].toFixed(1)}" y2="${mid[1].toFixed(1)}"/>` : ""}
       ${dots}
+      ${arrow}
       ${XY.map((seg, k) => `<polyline class="wind-hit" data-seg="${k}" points="${pts(seg)}"><title>${segName(k)}</title></polyline>`).join("")}
     </svg>
-    ${bubbleHtml ? `<div class="wind-bubble${mid[1] < PROJ.height * 0.45 ? " below" : ""}" style="left:${((mid[0] / MAP_W) * 100).toFixed(1)}%;top:${((mid[1] / PROJ.height) * 100).toFixed(1)}%">${bubbleHtml}</div>` : ""}`;
+    ${w ? `<div class="wind-bubble">${bubbleHtml(w)}</div>` : ""}`;
+}
+
+// 날씨 배경·바람 줄기·나침반. 서버 답이 올 때만 바꿔서, 불러오는 동안 배경이 깜빡이지 않게 합니다.
+// 바람 줄기: 바람이 가는 쪽으로 돌린 큰 판 위에서 가는 선들이 흐름 (셀수록 빨리)
+const STREAKS = Array.from({ length: 26 }, (_, k) => ({
+  top: ((k * 37) % 100) + Math.random() * 3, delay: -Math.random() * 6, len: 60 + Math.random() * 110,
+}));
+function setWeather(w) {
+  $("wind-sky").className = `wind-sky ${skyClass(w.sky)}`;
+  const to = windToDeg(w.direction_deg);
+  $("wind-flow").style.setProperty("--flow-dur", `${flowSeconds(w.speed_ms)}s`);
+  $("wind-flow").innerHTML = `<div class="flow-board" style="transform:translate(-50%,-50%) rotate(${to - 90}deg)">${
+    STREAKS.map((s) => `<i style="top:${s.top.toFixed(1)}%;width:${s.len.toFixed(0)}px;animation-delay:${s.delay.toFixed(2)}s"></i>`).join("")}</div>`;
+  $("wind-compass").hidden = false;
+  $("wind-compass").innerHTML = `<span class="dial"><b>N</b><svg viewBox="-20 -20 40 40" style="transform:rotate(${to}deg)"><path d="M0 -14 L7 8 L0 3 L-7 8 Z"/></svg></span>`
+    + `<span class="txt"><b>${w.direction_name} ${w.speed_ms}m/s</b><small>화살표 = 바람이 가는 쪽</small></span>`;
 }
 
 function bubbleHtml(w) {
@@ -62,7 +83,7 @@ function setStatus(text) { $("wind-status").textContent = text; }
 async function show() {
   const i = Number($("wind-seg").value), day = $("wind-date").value;
   const no = ++askNo;
-  drawMap(i, "");
+  drawMap(i, null);
   setStatus("바람을 불러오는 중…");
   try {
     const res = await windGet(`/bike/wind?segment_id=${i + 1}&date=${day}`);
@@ -73,7 +94,8 @@ async function show() {
       return;
     }
     if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
-    drawMap(i, bubbleHtml(body));
+    drawMap(i, body);
+    setWeather(body);
     setStatus("");
     $("wind-source").textContent = sourceNote(body.source);
   } catch (e) {
