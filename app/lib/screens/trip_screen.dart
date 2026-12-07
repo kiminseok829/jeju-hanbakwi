@@ -97,6 +97,19 @@ class _TripScreenState extends State<TripScreen> {
     await _share(png, 'png', 'image/png', '🖼️ 이미지를 만들었어요. 공유창에서 사진·파일로 저장하거나 바로 보내 보세요.');
   }
 
+  Future<void> _savePdf() async {
+    final png = await _sheetPng();
+    if (!mounted) return;
+    if (png == null) {
+      setState(() => _note = 'PDF 를 만들지 못했어요. 지도가 다 그려진 뒤 다시 눌러 주세요.');
+      return;
+    }
+    setState(() => _busy = true);
+    final pdf = await tripPdf(png, title: _title);
+    if (!mounted) return;
+    await _share(pdf, 'pdf', 'application/pdf', '📄 PDF 를 만들었어요. (A4 한 장) 공유창에서 파일로 저장하거나 인쇄해 보세요.');
+  }
+
   Future<void> _saveGpx() async {
     final route = _trip.route;
     if (route == null) {
@@ -208,7 +221,8 @@ class _TripScreenState extends State<TripScreen> {
                   runSpacing: 8,
                   children: [
                     OutlinedButton(onPressed: _busy ? null : _savePng, child: const Text('🖼️ 이미지')),
-                    OutlinedButton(onPressed: _busy ? null : _saveGpx, child: const Text('🧭 GPX')),
+                    OutlinedButton(onPressed: _busy ? null : _savePdf, child: const Text('📄 PDF')),
+              OutlinedButton(onPressed: _busy ? null : _saveGpx, child: const Text('🧭 GPX')),
                   ],
                 ),
                 if (_note.isNotEmpty)

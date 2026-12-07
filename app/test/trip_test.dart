@@ -113,6 +113,14 @@ void main() {
     expect(find.textContaining('이미지를 만들었어요'), findsOneWidget);
   });
 
+  test('PDF: 그림 한 장을 A4 한 쪽 PDF 로', () async {
+    // 1×1 투명 PNG
+    final png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+    final pdf = await tripPdf(png, title: '제주 일주');
+    expect(utf8.decode(pdf.sublist(0, 5)), '%PDF-');
+    expect(RegExp(r'/Type\s*/Page[^s]').allMatches(latin1.decode(pdf)).length, 1); // 한 쪽
+  });
+
   testWidgets('전체 루트: 제목 · 지도 · 날짜별 상자 · 저장 버튼', (tester) async {
     tester.view.physicalSize = const Size(400, 1400); // 폰처럼 세로로 긴 화면 (상자까지 한 번에)
     tester.view.devicePixelRatio = 1;

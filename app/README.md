@@ -46,6 +46,7 @@ flutter test      # 단위·위젯 테스트
 | `main.dart`, `app.dart` | 앱 시작점과 기본 틀. `app_scope.dart` 는 화면 어디서든 서버·자료·준비물 체크·책갈피 이동·AI 질문을 꺼내 쓰는 통로 |
 | `screens/bike_page.dart` | 다섯 장짜리 책. 장마다 위아래로 읽고 옆으로 밀면 다음 장, 아래 책갈피로 바로 펼침. AI 버튼은 어느 장에서나 떠 있음 |
 | `screens/plan_screen.dart` | AI 일주 일정 만들기 (웹 plan.html 과 같은 순서: 조건 → AI 대화 → 미리보기 → 이 일정으로 도전!) |
+| `screens/trip_screen.dart` | "이 일정으로 도전!" 전체 루트 한 장(섬 지도 · 날짜별 상자). 💾 이미지 · PDF · GPX 를 앱에서 바로 만들어 폰 공유창으로 (`trip_export.dart` 가 GPX·PDF·파일 이름, `file_share.dart` 가 공유창) |
 | `screens/admin_screen.dart` | 관리자 (웹 admin.html 과 같음: 로그인 → AI 에게 시키기 · 탭 · 찾기 · 목록 · 추가·고치기·지우기). 첫 화면 맨 아래 "🔒 관리자" 로 들어감. 계산은 `admin_format.dart`, 상태는 `controllers/admin_controller.dart`, 막는 일은 서버 |
 | `sections/` | 장 다섯 개의 내용: 홈(AI 검색창 · AI로 일정 짜기) · 준비물 · 코스·경사 · 쉼터 · 숙소 |
 | `controllers/` | `bike_controller`(서버 자료 다섯 가지를 한 번에 불러와 탭들이 함께 씀), `packing_controller`(체크·거르기), `ask_controller`(AI 질문), `plan_controller`(AI 일정 대화), `spot_pick_controller`(쉼터 장의 무작위 랜드마크·AI 추천) |
@@ -67,4 +68,4 @@ flutter test      # 단위·위젯 테스트
 
 ## 아직 옮기지 않은 것
 
-AI 질문 · AI 일정 만들기 · 루트 한 장 저장 · 오늘 날씨 · 구간 확대 지도. 이유는 `docs/CHECKLIST.md` 의 "앱(app/): 자전거 일주 웹(bike/)을 앱 화면으로 옮기기" 표에 있습니다.
+웹의 기능은 모두 옮겼습니다 (AI 질문 · AI 일정 · 루트 한 장 저장 · 오늘 날씨 · 구간 바람 지도 · 관리자). 다만 화면 모양은 폰에 맞게 다를 수 있어요. 옮긴 순서와 확인 내용은 `docs/CHECKLIST.md` 의 "앱(app/): 자전거 일주 웹(bike/)을 앱 화면으로 옮기기" 표에 있습니다.

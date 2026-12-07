@@ -1,5 +1,10 @@
 // 전체 루트 저장 — 화면 없이 테스트하는 순수 함수. 웹 bike/plan-core.js 의 makeGpx · trip.js 의 파일 이름과 같은 규칙.
 
+import 'dart:typed_data';
+
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
 import 'bike_format.dart';
 import 'brand.dart';
 import 'models/ai.dart';
@@ -43,4 +48,17 @@ String tripGpx(List<PlanDay> days, Map<int, List<(double, double)>> segments, St
     '</gpx>',
     '',
   ].join('\n');
+}
+
+/// PDF: 화면의 "한 장" 그림(PNG)을 A4 세로 한 쪽에 꽉 차게 (여백 1cm).
+/// 웹은 브라우저 인쇄 창의 "PDF로 저장" 을 쓰지만, 앱에는 그 창이 없어 직접 만듭니다.
+/// 글자를 PDF 글꼴로 다시 쓰지 않고 그림으로 넣어서, 한글 글꼴을 따로 넣지 않아도 화면과 똑같이 보입니다.
+Future<Uint8List> tripPdf(Uint8List sheetPng, {String title = ''}) {
+  final doc = pw.Document(title: title, author: Brand.name, creator: Brand.name);
+  doc.addPage(pw.Page(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.all(PdfPageFormat.cm),
+    build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(sheetPng), fit: pw.BoxFit.contain)),
+  ));
+  return doc.save();
 }
