@@ -17,9 +17,10 @@ import json
 import urllib.error
 import urllib.request
 
-PER_MINUTE = 5      # 한 사람(IP)당 1분에
-PER_DAY = 30        # 한 사람(IP)당 하루에
-TOTAL_PER_DAY = 500  # 사이트 전체 하루에 — 여러 IP 로 공격해도 피해가 이 선을 넘지 않게
+# (2026-12-07 사용자: 같은 IP 하루 30번에 걸려 "자동 답변" 이 자주 떠서 올림. 실제 상한은 Gemini 무료 할당량) — api/services/ai_limit.py 와 같은 값
+PER_MINUTE = 10      # 한 사람(IP)당 1분에
+PER_DAY = 300        # 한 사람(IP)당 하루에
+TOTAL_PER_DAY = 3000  # 사이트 전체 하루에 — 여러 IP 로 공격해도 피해가 이 선을 넘지 않게
 
 # 한도를 넘었을 때 화면에 보여 줄 말 (화면은 이 글을 그대로 씁니다)
 MESSAGES = {
