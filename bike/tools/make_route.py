@@ -139,6 +139,10 @@ const ROUTE = {body};
 const LANDMARKS = {json.dumps(marks, ensure_ascii=False, separators=(",", ":"))};
 """
     (REPO / "bike/route.js").write_text(text, encoding="utf-8")
+    # 앱은 서버 주소(/bike/route)로 같은 자료를 받습니다. 서버 배포에는 api/ 만 올라가서 그 안에 한 벌 둡니다.
+    route = [[[round(a, 5), round(b, 5)] for a, b in s] for s in segs]
+    (REPO / "api/data/bike_route.json").write_text(
+        json.dumps({"route": route, "landmarks": marks}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print("구간 길이", lengths, "· 점", sum(len(s) for s in segs), "· 랜드마크", len(marks))
 
 

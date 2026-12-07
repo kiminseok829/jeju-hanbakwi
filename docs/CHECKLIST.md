@@ -1048,3 +1048,12 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 사진이 없으면 자전거 그림 바탕 (쉼터 카드와 같은 `NetPhoto`) | ✅ 모델 테스트 |
 | 배포 앱에서 사진 | ⏳ 배포 서버가 새 코드를 받아야 보임 (Vercel 하루 배포 횟수 초과) |
 | `flutter analyze`(새 경고 없음) · `flutter test` 77건 | ✅ |
+
+### 4. 서버 `/bike/route` (구간 바람 보기·전체 루트 지도용)
+
+| 항목 | 확인 |
+|---|---|
+| `GET /bike/route`: 구간 10개 좌표 + 랜드마크 48곳 — `docs/api.md` 먼저 고침 | ✅ pytest 129건, 임시 8011번 서버에서 10구간·781점·48곳 |
+| 웹 `bike/route.js` 와 같은 길인지 | ✅ 테스트가 route.js 와 직접 비교 |
+| `make_route.py` 가 `api/data/bike_route.json` 도 함께 씀 | ✅ 문법 확인 (다시 돌리려면 TourAPI 키·OSM 필요해서 실행은 안 함) |
+| 배포 서버(Vercel)가 `api/data` 파일을 함께 올리는지 | ⏳ 배포 횟수 초과로 내일 배포 뒤 확인 |

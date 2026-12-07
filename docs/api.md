@@ -80,6 +80,7 @@
 | GET | `/bike/spots/{id}` | - | 쉬어 가기 좋은 곳 한 곳 (없으면 404) |
 | GET | `/bike/packing` | - | 준비물 목록 |
 | GET | `/bike/stays` | - | 인증센터마다 근처 숙소(가까운 순)와 1km 안 숙소 수 |
+| GET | `/bike/route` | - | 구간 10개의 실제 자전거길 좌표와 길가 랜드마크(포구·오름) |
 | GET | `/bike/wind` | - | 고른 날·고른 구간의 낮 바람과 맞바람·옆바람·뒷바람 |
 | POST | `/bike/ask` | - | 자전거 일주 AI 질문 (짧은 답 + 이어서 볼 항목) |
 | POST | `/bike/plan` | - | 자전거 AI 일정 짜기·대화로 고치기 |
@@ -237,6 +238,19 @@
 - `near_count`: 1km 안 숙소 수. `scarce`: 가장 가까운 숙소가 1.5km 넘게 떨어졌거나 없음 → 화면은 "근처 숙소 드묾" 으로 알립니다.
 - TourAPI 에 등록된 숙소만 나와 실제보다 적을 수 있습니다. 서버는 6시간 동안 결과를 기억합니다.
 - `source` 가 `none` 이면(키가 없거나 TourAPI 실패) `items` 는 빈 목록입니다. 키는 `api/.env` 의 `TOUR_API_KEY`.
+
+### GET /bike/route
+
+지도에 그릴 자전거길. 웹은 `bike/route.js` 를, 앱은 이 주소를 씁니다. 두 자료는 `bike/tools/make_route.py` 가 함께 만듭니다(`api/data/bike_route.json`).
+
+```json
+{ "source": "길: © OpenStreetMap 기여자 (ODbL) · 랜드마크: 한국관광공사 TourAPI",
+  "segments": [ { "id": 1, "points": [[33.51521, 126.51102], [33.51622, 126.50834]] } ],
+  "landmarks": [ { "name": "구엄포구", "kind": "port", "segment_id": 1, "lat": 33.4843, "lng": 126.3764 } ] }
+```
+
+- `points`: [위도, 경도], 약 300m 간격. `segments[].id` 는 구간 번호(1~10)와 같습니다.
+- `kind`: `port`(포구·항) · `peak`(오름·산)
 
 ### GET /bike/wind
 

@@ -242,6 +242,25 @@ class BikeStays(BaseModel):
     items: list[CheckpointStays] = []
 
 
+class RouteSegment(BaseModel):
+    id: int                           # 구간 번호 1~10
+    points: list[list[float]]         # [위도, 경도] 약 300m 간격
+
+
+class RouteLandmark(BaseModel):
+    name: str
+    kind: str                         # port(포구·항) · peak(오름·산)
+    segment_id: int
+    lat: float
+    lng: float
+
+
+class BikeRoute(BaseModel):
+    source: str
+    segments: list[RouteSegment]
+    landmarks: list[RouteLandmark] = []
+
+
 class BikeWind(BaseModel):
     segment_id: int
     from_name: str

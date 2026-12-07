@@ -10,10 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from deps import get_ai_limit
 from repo import get_repo
 from schemas import (
-    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend, BikeStays, BikeWind,
+    BikeAskRequest, BikeAskResponse, BikePlanRequest, BikePlanResponse, BikeRecommend, BikeRoute, BikeStays, BikeWind,
     BikeSpot, BikeSpotList, BikeSummary, Checkpoint, PackingList, Segment, SegmentDetail,
 )
-from services import bike_ask, bike_plan_ai, bike_spots_ai, bike_stays, bike_wind
+from services import bike_ask, bike_plan_ai, bike_route, bike_spots_ai, bike_stays, bike_wind
 from services.bike import build_segment, summarize
 from services.checkpoint_photos import with_photo
 from services.paging import MAX_LIMIT, page, spot_key
@@ -91,6 +91,11 @@ def spot_detail(spot_id: str, repo=Depends(get_repo)):
 def stays(repo=Depends(get_repo)):
     """인증센터마다 근처 숙소(TourAPI 등록 숙소, 가까운 순)와 1km 안 숙소 수·가장 가까운 거리."""
     return bike_stays.nearby_stays(repo.list_checkpoints())
+
+
+@router.get("/route", response_model=BikeRoute)
+def route():
+    return bike_route.load()
 
 
 @router.get("/wind", response_model=BikeWind)
