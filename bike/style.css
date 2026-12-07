@@ -763,7 +763,7 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   animation: gust-move calc(var(--flow-dur, 4s) * 2) linear infinite;
 }
 .flow-board .gust path {
-  fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
   stroke-dasharray: 100 100; animation: gust-draw calc(var(--flow-dur, 4s) * 2) ease-in-out infinite;
 }
 @keyframes gust-move { from { left: -15%; } to { left: 105%; } }
