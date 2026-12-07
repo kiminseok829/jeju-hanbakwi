@@ -10,6 +10,26 @@
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isText = (v) => typeof v === "string" && v.trim() !== "";
 
+// ── 서버 글을 화면에 넣기 전에 안전하게 (2026-12-07 보안 진단 1번: 저장형 XSS) ──
+// 화면 코드 여러 곳(app.js·plan.js·trip.js·wind.js)이 글을 innerHTML 로 그립니다.
+// 관리자 화면이나 "AI 적용"으로 DB 에 <img onerror=…> 같은 글이 들어가면 방문자 브라우저에서 코드로 실행돼요.
+// 그리는 곳을 하나하나 고치면 빠뜨리기 쉬워서, 서버 글이 들어오는 입구(여기와 remote.js)에서 한 번에 막습니다.
+// 지우지 않고 모양이 비슷한 전각 글자로 바꿔서, 보통 글은 그대로 보이고 태그·속성만 깨집니다.
+const SAFE_CHAR = { "<": "＜", ">": "＞", '"': "＂", "'": "＇", "`": "｀" };
+const safeText = (v) => (typeof v === "string" ? v.replace(/[<>"'`]/g, (c) => SAFE_CHAR[c]) : v);
+
+// 사진·출처 주소: http(s) 주소나 사이트 안 경로만. javascript:·data: 같은 주소와 따옴표가 든 주소는 빈 글자로.
+function safeUrl(v) {
+  if (typeof v !== "string") return "";
+  const url = v.trim();
+  if (/["'<>`\s]/.test(url)) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//") ? "" : url; // 다른 "이름:" 주소는 막고 상대 경로만
+}
+
+// 서버 한 줄의 글 칸(배열 안 글 포함)을 모두 safeText 로.
+const safeRow = (r) => Object.fromEntries(Object.entries(r || {}).map(([k, v]) => [k, Array.isArray(v) ? v.map(safeText) : safeText(v)]));
+
 // 80 → "1시간 20분", 58 → "58분", 120 → "2시간" (app.js 의 minutesOf 가 다시 읽을 수 있는 모양)
 function formatMinutes(min) {
   const h = Math.floor(min / 60);
@@ -26,7 +46,7 @@ function packingFromServer(rows, current) {
   const knownArts = new Set(current.flatMap((g) => g.items.map((it) => it.art)));
   const iconOf = new Map(current.map((g) => [g.category, g.icon]));
   const groups = [];
-  for (const row of [...rows].sort((a, b) => a.id - b.id)) {
+  for (const row of rows.map(safeRow).sort((a, b) => a.id - b.id)) {
     if (!isText(row.name) || !isText(row.category)) continue;
     let group = groups.find((g) => g.category === row.category);
     if (!group) {
@@ -43,7 +63,7 @@ function packingFromServer(rows, current) {
 // 사진·카카오맵 좌표(x, y)는 DB 에 없어서 data.js 값을 그대로 씁니다.
 function checkpointsFromServer(rows, current) {
   if (!Array.isArray(rows) || rows.length === 0) throw new Error("서버에 인증센터가 없음");
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  const byId = new Map(rows.map((r) => [r.id, safeRow(r)]));
   return current.map((c, i) => {
     const r = byId.get(i + 1);
     if (!r) return c;
@@ -62,7 +82,7 @@ function checkpointsFromServer(rows, current) {
 // 구간: 서버 id 1~10 = SEGMENTS 순서. 시간은 서버가 분(minutes)으로 주고 화면은 "1시간 20분" 글자로 씁니다.
 function segmentsFromServer(rows, current) {
   if (!Array.isArray(rows) || rows.length === 0) throw new Error("서버에 구간이 없음");
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  const byId = new Map(rows.map((r) => [r.id, safeRow(r)]));
   return current.map((s, i) => {
     const r = byId.get(i + 1);
     if (!r) return s;
@@ -81,5 +101,5 @@ function segmentsFromServer(rows, current) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer };
+  module.exports = { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl };
 }

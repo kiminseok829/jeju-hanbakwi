@@ -1,7 +1,7 @@
 // live-data-core.js 계산 확인:  node --test bike/   (저장소 맨 위 폴더에서)
 const test = require("node:test");
 const assert = require("node:assert");
-const { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer } = require("./live-data-core.js");
+const { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl } = require("./live-data-core.js");
 
 const PACKING = [
   { category: "달리면서 먹을 것", icon: "🍊", items: [
@@ -76,4 +76,36 @@ test("구간: km·시간·칼로리·메모가 서버 값으로, 시간은 글�
 test("구간: 비운 칸(null)은 내장 값 — 계산(minutesOf·climbStats)이 깨지지 않게", () => {
   const rows = [{ id: 2, km: 0, kakao_km: null, minutes: null, kcal: null, note: "", profile: [] }];
   assert.deepStrictEqual(segmentsFromServer(rows, SEGS)[1], SEGS[1]);
+});
+
+// ── 서버 글 안전하게 (저장형 XSS 막기, 2026-12-07 보안 진단 1번) ──
+test("safeText: HTML 이 될 수 있는 글자를 비슷한 모양의 안전한 글자로", () => {
+  assert.strictEqual(safeText('<img src=x onerror="alert(1)">'), "＜img src=x onerror=＂alert(1)＂＞");
+  assert.strictEqual(safeText("it's `ok` & 좋음"), "it＇s ｀ok｀ & 좋음");
+  assert.strictEqual(safeText("용두암 · 해안도로"), "용두암 · 해안도로"); // 보통 글은 그대로
+  assert.strictEqual(safeText(null), null); // 글이 아니면 손대지 않음 (빈 값 처리는 원래 함수가)
+  assert.strictEqual(safeText(15), 15);
+});
+
+test("safeUrl: http(s) 주소와 사이트 안 경로만, 나머지(javascript: 등)는 빈 글자", () => {
+  assert.strictEqual(safeUrl("https://example.com/a.jpg"), "https://example.com/a.jpg");
+  assert.strictEqual(safeUrl("images/spots/a.jpg"), "images/spots/a.jpg");
+  assert.strictEqual(safeUrl("#"), "#");
+  assert.strictEqual(safeUrl("javascript:alert(1)"), "");
+  assert.strictEqual(safeUrl(" JavaScript:alert(1)"), "");
+  assert.strictEqual(safeUrl("data:text/html,<b>"), "");
+  assert.strictEqual(safeUrl('https://a.com/" onerror="x'), ""); // 따옴표로 속성을 끊으려는 주소
+  assert.strictEqual(safeUrl(null), "");
+});
+
+test("서버 자료 바꾸기: 준비물·인증센터·구간 글에 섞인 태그가 무력해짐", () => {
+  const pack = packingFromServer([{ id: 1, name: "<b>물</b>", category: "먹을 것", why: '"x"', surprise: false }], PACKING);
+  assert.strictEqual(pack[0].items[0].name, "＜b＞물＜/b＞");
+  assert.strictEqual(pack[0].items[0].why, "＂x＂");
+  const cps = checkpointsFromServer([{ id: 1, name: "<script>", area: "a'", tags: ["<i>"], stay_note: "<img>" }], CPS);
+  assert.strictEqual(cps[0].name, "＜script＞");
+  assert.strictEqual(cps[0].area, "a＇");
+  assert.deepStrictEqual(cps[0].tags, ["＜i＞"]);
+  assert.strictEqual(cps[0].stay, "＜img＞");
+  assert.strictEqual(segmentsFromServer([{ id: 1, note: "<svg onload=x>" }], SEGS)[0].note, "＜svg onload=x＞");
 });

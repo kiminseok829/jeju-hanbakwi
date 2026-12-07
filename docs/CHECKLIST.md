@@ -1148,3 +1148,17 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 키보드가 올라오면 떠 있는 "AI와 일정 다듬기" 버튼이 보내기 버튼을 덮음 | ⏳ 원래 있던 모습. 사용자가 하나씩 보며 손볼 때 정하기로 (엔터로는 보내짐) |
 | 배포 앱 | ⏳ 서버 배포(내일) 뒤 |
 | `flutter analyze`(새 경고 없음) · `flutter test` 90건 | ✅ |
+
+## 보안 진단 고치기 (2026-12-07)
+
+웹 OWASP Top 10:2025 · 앱 Mobile Top 10:2024 진단에서 위험도 "상"은 1건(저장형 XSS)이라 그것부터 고침.
+
+### 1. 저장형 XSS — 서버(DB) 글이 innerHTML 로 그려짐 (A05 Injection)
+
+| 확인한 것 | 결과 |
+|---|---|
+| 서버 글이 들어오는 입구에서 `< > " ' \`` 를 비슷한 전각 글자로 바꿈: `live-data-core.js` 의 `safeText`·`safeRow`(준비물·인증센터·구간), `remote.js` 의 `toScreenSpot`(쉼터) | ✅ `node --test bike/` 54건 (새 3건) |
+| 사진·출처 주소는 `safeUrl`: http(s)·사이트 안 경로만, `javascript:`·`data:`·따옴표 든 주소는 빈 값 | ✅ 테스트 |
+| 진짜 `toScreenSpot` + `spotCard` 로 공격 글을 그려 비교: 고치기 전엔 `<svg>`·`<b>` 태그와 `javascript:` 링크가 생김, 고친 뒤엔 없음. 보통 쉼터 글·사진·출처 링크는 그대로 | ✅ Node 로 확인 |
+| 브라우저에서 index.html 직접 보기 | ⏳ 브라우저 창이 localhost 를 열지 못해(이동 거부) 못 봄. 사용자가 홈페이지 쉼터·준비물·숙소 칸이 전과 같은지 보기 |
+| AI 답(ask.js·plan.js)·관리자 화면(admin.js)은 원래 textContent/esc 를 써서 그대로 둠 | ✅ 코드 확인 |

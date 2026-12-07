@@ -28,7 +28,9 @@ async function apiGet(path, timeoutMs) {
 const usingDeployedFallback = () => ON_MY_PC && API_URL === DEPLOYED_API;
 
 // 서버의 모양(docs/api.md 의 BikeSpot) → 화면이 쓰는 모양(spots.js) 으로 바꿉니다.
-function toScreenSpot(s) {
+// 서버 글은 safeRow·safeUrl(live-data-core.js)로 먼저 안전하게 바꿉니다 — 화면이 innerHTML 로 그리기 때문 (저장형 XSS 막기).
+function toScreenSpot(raw) {
+  const s = safeRow(raw);
   // image_credit 은 "저작자 · 라이선스" 한 줄로 옵니다.
   const credit = (s.image_credit || "").split(" · ");
   return {
@@ -43,9 +45,9 @@ function toScreenSpot(s) {
     stayMin: s.stay_min,
     desc: s.description,
     tip: s.rider_tip,
-    photo: s.image_url,
+    photo: safeUrl(raw.image_url),
     featured: s.featured, // 구간 대표 쉼터
-    credit: { author: credit[0] || "", license: credit.slice(1).join(" · "), url: s.image_source_url || "#" },
+    credit: { author: credit[0] || "", license: credit.slice(1).join(" · "), url: safeUrl(raw.image_source_url) || "#" },
   };
 }
 
