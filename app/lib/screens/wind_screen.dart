@@ -85,7 +85,13 @@ class _WindScreenState extends State<WindScreen> {
                 key: ValueKey(_wind.segment), // 지도에서 고르면 칸도 따라 바뀌게
               ),
               const SizedBox(height: 12),
-              _WindMap(route: _wind.route, segment: _wind.segment, wind: w, onPick: _wind.pickSegment),
+              _WindMap(
+                route: _wind.route,
+                segment: _wind.segment,
+                wind: w,
+                onPick: _wind.pickSegment,
+                names: {for (final s in segments) s.id: s.fromName}, // 구간 k 의 출발 = 인증센터 k
+              ),
               if (_wind.routeError != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -114,11 +120,12 @@ class _WindScreenState extends State<WindScreen> {
 
 /// 지도 상자: 날씨 장면(뒤) → 바람 입자 → 코스 지도 → 나침반(오른쪽 위)
 class _WindMap extends StatefulWidget {
-  const _WindMap({required this.route, required this.segment, required this.wind, required this.onPick});
+  const _WindMap({required this.route, required this.segment, required this.wind, required this.onPick, this.names = const {}});
   final BikeRoute? route;
   final int segment;
   final BikeWind? wind;
   final ValueChanged<int> onPick;
+  final Map<int, String> names; // 인증센터 id → 이름 (지도 글씨)
 
   @override
   State<_WindMap> createState() => _WindMapState();
@@ -191,7 +198,7 @@ class _WindMapState extends State<_WindMap> with SingleTickerProviderStateMixin 
                 ),
                 Positioned.fill(child: CustomPaint(painter: _FlowPainter(_flow))),
                 Positioned.fill(
-                  child: CustomPaint(painter: _MapPainter(xy: shifted, selected: widget.segment, mid: mid, wind: w)),
+                  child: CustomPaint(painter: _MapPainter(xy: shifted, selected: widget.segment, mid: mid, wind: w, names: widget.names)),
                 ),
                 if (widget.route == null)
                   const Center(child: CircularProgressIndicator(color: AppColors.windIce)),
@@ -279,11 +286,12 @@ class _FlowPainter extends CustomPainter {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter({required this.xy, required this.selected, required this.mid, required this.wind});
+  _MapPainter({required this.xy, required this.selected, required this.mid, required this.wind, this.names = const {}});
   final Map<int, List<(double, double)>> xy;
   final int selected;
   final Offset? mid;
   final BikeWind? wind;
+  final Map<int, String> names;
 
   Path _path(List<(double, double)> pts) {
     final p = Path();
@@ -335,10 +343,58 @@ class _MapPainter extends CustomPainter {
       canvas.drawLine(b, b - dir * 7 + side * 5, arrow);
       canvas.drawLine(b, b - dir * 7 - side * 5, arrow);
     }
+    _checkpoints(canvas, size, keys);
+  }
+
+  /// 인증센터 점(구간 k 의 첫 점 = 인증센터 k) + 고른 구간 양 끝 이름 (웹 wind.js drawMap 과 같음)
+  void _checkpoints(Canvas canvas, Size size, List<int> keys) {
+    final next = keys.contains(selected + 1) ? selected + 1 : keys.first; // 10 다음은 1
+    for (final k in keys) {
+      final p = xy[k]!.first;
+      final o = Offset(p.$1, p.$2);
+      final on = k == selected || k == next;
+      canvas.drawCircle(o, on ? 7 : 4.5, Paint()..color = on ? Colors.white : AppColors.windNight);
+      canvas.drawCircle(
+          o,
+          on ? 7 : 4.5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = on ? 3 : 2
+            ..color = on ? AppColors.windGlow : AppColors.windIce.withValues(alpha: 0.7));
+      final name = names[k];
+      if (on && name != null && name.isNotEmpty) _label(canvas, size, name, o - const Offset(0, 16));
+    }
+  }
+
+  /// 흰 글씨 + 밤색 테두리 (웹 .wind-label). 지도 밖으로 잘리지 않게 안쪽으로 붙잡음
+  void _label(Canvas canvas, Size size, String text, Offset at) {
+    TextPainter tp(Paint? stroke) => TextPainter(
+          text: TextSpan(
+            text: text,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+              foreground: stroke,
+              color: stroke == null ? Colors.white : null,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+    final outline = tp(Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeJoin = StrokeJoin.round
+      ..color = AppColors.windNight);
+    final fill = tp(null);
+    final x = (at.dx - fill.width / 2).clamp(4.0, math.max(4.0, size.width - fill.width - 4)).toDouble();
+    final y = (at.dy - fill.height / 2).clamp(2.0, math.max(2.0, size.height - fill.height - 2)).toDouble();
+    outline.paint(canvas, Offset(x, y));
+    fill.paint(canvas, Offset(x, y));
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.xy != xy || old.selected != selected || old.wind != wind || old.mid != mid;
+  bool shouldRepaint(_MapPainter old) => old.xy != xy || old.selected != selected || old.wind != wind || old.mid != mid || old.names != names;
 }
 
 /// 오른쪽 위 바람 나침반: 바늘은 바람이 가는 쪽, 글은 "남동풍 8m/s"
