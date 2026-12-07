@@ -23,25 +23,19 @@ class CourseSection extends StatefulWidget {
 class _CourseSectionState extends State<CourseSection> {
   int? _selected; // 그래프·번호로 고른 구간(0부터). 고르기 전에는 1구간 카드를 보여 줌
   int _dir = 1; // 넘기는 방향 (카드가 들어오는 쪽)
-  final _cardKey = GlobalKey();
-
-  /// 그래프를 누르면 그 구간 카드로 바꾸고, 카드가 보이게 내려갑니다.
-  void _select(int i, {bool scroll = true}) {
+  /// 그래프·번호를 누르면 그 구간 카드로 바꿉니다.
+  /// 화면은 내리지 않습니다 — 그래프를 보던 자리에서 화면이 크게 움직이면 불편해서 (보이는 만큼만 카드가 바뀜).
+  void _select(int i) {
     setState(() {
       _dir = i >= (_selected ?? 0) ? 1 : -1;
       _selected = i;
-    });
-    if (!scroll) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _cardKey.currentContext;
-      if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 300), alignment: 0.1);
     });
   }
 
   /// 이전·다음 (옆으로 밀기도 같음). 끝에서는 그대로.
   void _step(int delta) {
     final next = (_selected ?? 0) + delta;
-    if (next >= 0 && next < widget.bike.segments.length) _select(next, scroll: false);
+    if (next >= 0 && next < widget.bike.segments.length) _select(next);
   }
 
   @override
@@ -84,9 +78,8 @@ class _CourseSectionState extends State<CourseSection> {
         ),
         const SectionHead(title: Brand.courseTitle, note: Brand.courseNote),
         const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: LevelLegend(slopes: true)),
-        _SegmentPicker(segments: bike.segments, selected: shown, onTap: (i) => _select(i, scroll: false)),
+        _SegmentPicker(segments: bike.segments, selected: shown, onTap: _select),
         Padding(
-          key: _cardKey,
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: GestureDetector(
             // 카드 높이가 구간마다 달라서 PageView(높이 고정) 대신 밀기 동작만 받아 한 장씩 바꿉니다.
