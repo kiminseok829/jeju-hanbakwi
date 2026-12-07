@@ -93,6 +93,8 @@
 | PUT | `/bike/admin/checkpoints/{id}` | 관리자 | 인증센터 고치기 |
 | GET | `/bike/admin/segments` | 관리자 | 구간 찾기(`q`) |
 | PUT | `/bike/admin/segments/{id}` | 관리자 | 구간 고치기 |
+| POST | `/bike/admin/ai/plan` | 관리자 | AI 에게 시키기 → 바꿀 것 미리보기 (DB 는 그대로) |
+| POST | `/bike/admin/ai/apply` | 관리자 | 미리보기에서 고른 것만 DB 에 반영 |
 
 ## 자전거 일주 (my-jeju 주제)
 
@@ -309,6 +311,28 @@
 - 인증센터·구간은 서로 이어져 있어(구간이 인증센터를 가리킴) **고치기만** 합니다. 추가·삭제는 코스가 끊기므로 만들지 않았습니다.
   - 인증센터 `PUT` 본문: `name`, `area`, `lat`, `lng`, `tags`, `stay_note`
   - 구간 `PUT` 본문: `km`, `kakao_km`, `minutes`, `kcal`, `note` (출발·도착·고도 자료는 고치지 않음)
+
+#### 관리자 AI 에게 시키기 (2026-12-07)
+
+사람이 칸을 하나씩 고치는 대신 "우비랑 보조배터리 준비물에 추가해 줘", "준비물 분류 정리해 줘", "용두암 설명 다듬어 줘" 처럼 말로 시킵니다.
+**AI 는 바꿀 것을 제안만 하고, 관리자가 미리보기에서 고른 것만 반영합니다.** (AI 가 잘못 알아듣고 지우거나 덮어쓰는 것을 막으려고)
+
+- 맡기는 것: 준비물은 추가·고치기·지우기 모두. 쉼터는 **글만 고치기**(`kind`·`detour`·`stay_min`·`description`·`rider_tip`).
+  쉼터 추가·지우기, 이름·좌표·사진은 AI 에게 맡기지 않습니다 (좌표·사진 출처를 지어낼 수 있어서).
+- `POST /bike/admin/ai/plan` 요청 `{ "message": "..." }` (1~500자) → 
+  ```json
+  { "summary": "우비와 보조배터리를 추가하고 ...",
+    "changes": [ { "op": "add" | "update" | "delete", "table": "packing" | "spots", "id": 31,
+                   "before": { ... } | null, "after": { ... } | null, "reason": "..." } ],
+    "skipped": ["없는 쉼터 S999 는 뺐어요"], "model": "gemini-..." }
+  ```
+  - AI 에게는 준비물 전부와, 말 속에 이름이 나온 쉼터만(최대 15곳) 보냅니다 (쉼터 231곳을 다 보내면 토큰이 많이 들어서).
+  - 서버가 AI 답을 하나씩 검사합니다: 없는 id·맡기지 않은 칸·틀린 값(길이·범위)·쉼터 추가/지우기는 빼고 `skipped` 에 까닭을 적습니다.
+  - 새 준비물의 `id` 는 서버가 정합니다(지금 가장 큰 번호 다음부터).
+  - AI 키가 없거나 AI 가 답하지 못하면 `503`, 사용량 한도면 `429` (`detail` 에 까닭).
+- `POST /bike/admin/ai/apply` 요청 `{ "changes": [ { "op", "table", "id", "after" } ] }` (최대 50개) → `{ "applied": 3, "skipped": ["..."] }`
+  - 화면이 보낸 값을 믿지 않고 **다시 같은 검사**를 한 뒤 반영합니다 (미리보기 사이에 지워졌거나 번호가 겹치면 건너뜀).
+- AI 사용량은 아래 "AI 사용량 제한" 과 같은 한도로 셉니다 (`plan` 만. `apply` 는 AI 를 부르지 않음).
 
 ### AI 사용량 제한 (`/bike/ask` · `/bike/plan` · `/bike/segments/{id}/recommend`)
 

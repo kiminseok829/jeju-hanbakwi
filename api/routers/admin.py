@@ -6,13 +6,13 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from deps import require_admin
+from deps import get_ai_limit, require_admin
 from repo import get_repo
 from schemas import (
-    AdminLogin, AdminOk, AdminSegment, AdminSegmentList, AdminSpot, AdminSpotList, AdminToken,
+    AdminAiApplied, AdminAiApply, AdminAiAsk, AdminAiPlan, AdminLogin, AdminOk, AdminSegment, AdminSegmentList, AdminSpot, AdminSpotList, AdminToken,
     BikeSpotIn, Checkpoint, CheckpointEdit, CheckpointList, PackingIn, PackingItem, PackingList, SegmentEdit,
 )
-from services import admin_auth, bike_admin
+from services import admin_ai, admin_auth, bike_admin, gemini
 from services.paging import MAX_LIMIT, id_key, page, spot_key
 
 router = APIRouter(prefix="/bike/admin", tags=["관리자"])
@@ -125,6 +125,23 @@ def update_segment(segment_id: int, body: SegmentEdit, repo=Depends(get_repo)):
     if row is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     return bike_admin.with_names([row], repo.list_checkpoints())[0]
+
+
+# ---------------------------------------------------------------- AI 에게 시키기 (제안 → 관리자가 골라 적용)
+
+@guarded.post("/ai/plan", response_model=AdminAiPlan)
+def ai_plan(body: AdminAiAsk, repo=Depends(get_repo), limit=Depends(get_ai_limit)):
+    try:
+        return admin_ai.plan(body.message, repo.list_packing(), repo.list_bike_spots(), limit=limit)
+    except gemini.AiLimited as e:
+        raise HTTPException(status_code=429, detail=e.notice) from e
+    except gemini.AiUnavailable as e:
+        raise HTTPException(status_code=503, detail="AI 가 지금 답하지 못해요. 잠시 뒤 다시 해 주세요.") from e
+
+
+@guarded.post("/ai/apply", response_model=AdminAiApplied)
+def ai_apply(body: AdminAiApply, repo=Depends(get_repo)):
+    return admin_ai.apply(repo, [c.model_dump() for c in body.changes])
 
 
 router.include_router(guarded)

@@ -741,3 +741,20 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   .admin-fields { grid-template-columns: 1fr; }
   .admin-row { flex-direction: column; align-items: stretch; }
 }
+
+/* 관리자 AI 에게 시키기 (admin-ai.js) — 미리보기에서 고른 것만 반영 */
+.admin-ai { margin: 0 0 20px; padding: 16px; border: 1px solid var(--blue); border-radius: var(--radius); background: var(--blue-soft); }
+.admin-ai label small { color: var(--gray); margin-left: 6px; }
+.admin-ai-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.admin-ai-row textarea { flex: 1 1 260px; resize: vertical; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.admin-ai-summary { font-weight: 700; margin: 4px 0 8px; }
+.admin-ai-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.admin-ai-item { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
+.admin-ai-item.op-delete { border-color: var(--hard); }
+.admin-ai-item small { color: var(--gray); }
+.ai-diff { font-size: 14px; overflow-wrap: anywhere; }
+.ai-diff .ai-field { color: var(--gray); margin-right: 6px; }
+.ai-diff del { color: var(--hard); }
+.ai-diff ins { color: var(--easy); text-decoration: none; font-weight: 500; }
+.admin-ai-skipped { margin: 8px 0 0; padding-left: 18px; color: var(--gray); font-size: 13px; }
+.admin-ai-actions { display: flex; gap: 8px; margin-top: 12px; }

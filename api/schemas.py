@@ -1,5 +1,7 @@
 """주고받는 자료의 모양. docs/api.md 와 같아야 합니다."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -341,3 +343,36 @@ class AdminSegmentList(BaseModel):
     items: list[AdminSegment]
     total: int
     next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽
+
+
+# ---------------------------------------------------------------- 관리자 AI 에게 시키기
+
+class AdminAiAsk(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+
+
+class AdminAiChange(BaseModel):
+    """바꿀 것 한 줄. before/after 는 바뀌는 칸만 (추가는 after 전부, 지우기는 before 전부)."""
+    op: Literal["add", "update", "delete"]
+    table: Literal["packing", "spots"]
+    id: int | str
+    before: dict | None = None
+    after: dict | None = None
+    reason: str = ""
+    name: str = ""
+
+
+class AdminAiPlan(BaseModel):
+    summary: str
+    changes: list[AdminAiChange]
+    skipped: list[str]
+    model: str | None = None
+
+
+class AdminAiApply(BaseModel):
+    changes: list[AdminAiChange] = Field(max_length=50)
+
+
+class AdminAiApplied(BaseModel):
+    applied: int
+    skipped: list[str]

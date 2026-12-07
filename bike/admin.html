@@ -38,6 +38,26 @@
 
     <!-- 2) 관리 (로그인 뒤) -->
     <section id="admin-panel" hidden>
+      <!-- AI 에게 시키기: AI 는 제안만, 관리자가 미리보기에서 고른 것만 반영 (docs/api.md "관리자 AI 에게 시키기") -->
+      <form class="admin-ai" id="ai-form">
+        <label for="ai-message"><b>🤖 AI 에게 시키기</b> <small>준비물 추가·고치기·지우기·정리, 쉼터 글 다듬기</small></label>
+        <div class="admin-ai-row">
+          <textarea id="ai-message" maxlength="500" rows="2" required
+            placeholder="예) 우비랑 보조배터리 준비물에 추가해 줘 / 준비물 분류 정리해 줘 / 용두암 한마디 다듬어 줘"></textarea>
+          <button class="btn admin-primary" type="submit" id="ai-ask">AI 에게 묻기</button>
+        </div>
+        <p class="admin-msg" id="ai-msg" role="status"></p>
+        <div id="ai-preview" hidden>
+          <p class="admin-ai-summary" id="ai-summary"></p>
+          <ul class="admin-ai-list" id="ai-list"></ul>
+          <ul class="admin-ai-skipped" id="ai-skipped"></ul>
+          <div class="admin-ai-actions">
+            <button class="btn admin-primary" type="button" id="ai-apply">고른 것 적용</button>
+            <button class="btn btn-line" type="button" id="ai-cancel">취소</button>
+          </div>
+        </div>
+      </form>
+
       <div class="admin-tabs" role="tablist" id="admin-tabs"></div>
 
       <form class="admin-search" id="admin-search">
@@ -70,5 +90,6 @@
   <script src="admin-core.js"></script>
   <script src="admin-api.js"></script>
   <script src="admin.js"></script>
+  <script src="admin-ai.js"></script>
 </body>
 </html>

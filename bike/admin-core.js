@@ -112,6 +112,7 @@ function statusMessage(status, detail) {
     const where = first ? ` (${(first.loc || []).slice(1).join(".")})` : "";
     return `값이 알맞지 않아요${where}. 칸을 다시 확인해 주세요.`;
   }
+  if (status === 429) return typeof detail === "string" ? detail : "AI 사용량 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.";
   if (status === 503) return typeof detail === "string" ? detail : "서버가 지금 답할 수 없어요.";
   return `서버 오류(${status})가 났어요.`;
 }
@@ -132,6 +133,31 @@ function rowSub(kind, row) {
   return [`${row.km}km`, row.minutes != null ? `${row.minutes}분` : "", row.note].filter(Boolean).join(" · ");
 }
 
+// ---------------------------------------------------------------- AI 에게 시키기 (미리보기 그리기)
+
+const AI_FIELD_LABELS = {
+  category: "분류", icon: "아이콘", name: "이름", why: "챙길 이유", surprise: "의외로 놓치기 쉬움",
+  kind: "분류", detour: "길에서", stay_min: "쉬는 시간(분)", description: "설명", rider_tip: "라이더 한마디",
+};
+const AI_OPS = { add: "➕ 추가", update: "✏️ 고치기", delete: "🗑️ 지우기" };
+
+// 미리보기 한 줄의 제목: "➕ 추가 · 준비물 · 우비"
+function aiChangeTitle(ch) {
+  return `${AI_OPS[ch.op] || ch.op} · ${ch.table === "spots" ? "쉼터" : "준비물"} · ${ch.name || ch.id}`;
+}
+
+const showValue = (v) => (v === true ? "예" : v === false ? "아니오" : v == null || v === "" ? "(비어 있음)" : String(v));
+
+// 바뀌는 칸들: [{ label, before, after }]. 추가는 after 만, 지우기는 before 만.
+function aiChangeDiff(ch) {
+  const keys = Object.keys(ch.after || ch.before || {}).filter((k) => k in AI_FIELD_LABELS);
+  return keys.map((k) => ({
+    label: AI_FIELD_LABELS[k],
+    before: ch.before ? showValue(ch.before[k]) : null,
+    after: ch.after ? showValue(ch.after[k]) : null,
+  }));
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, toBody, toForm, listQuery, statusMessage, rowTitle, rowSub };
+  module.exports = { KINDS, toBody, toForm, listQuery, statusMessage, rowTitle, rowSub, aiChangeTitle, aiChangeDiff };
 }
