@@ -426,6 +426,9 @@ void main() {
     expect(find.text('애월해안누리', skipOffstage: false), findsNothing); // 숙소 이름 목록도 없음 (각자 찾기)
     expect(find.text('Trip.com 가까운 순', skipOffstage: false), findsWidgets);
     expect(find.text('용두암 → 다락쉼터 · 21km', skipOffstage: false), findsOneWidget);
+    // 웹과 같게: 사진 위 인증센터 이름 + 사진 아래 출처
+    expect(find.text('용두암 인증센터', skipOffstage: false), findsOneWidget);
+    expect(find.text('용두암 · 사진: 한국관광공사 · 공공누리 제1유형', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('넓은 화면(크롬)에서도 같은 책갈피 막대', (tester) async {

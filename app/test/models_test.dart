@@ -24,6 +24,8 @@ void main() {
     final c = Checkpoint.fromJson({'id': 1, 'name': '용두암'});
     expect(c.tags, isEmpty);
     expect(c.stayNote, '');
+    expect(c.imageUrl, isNull); // 사진이 없어도 카드는 보임
+    expect(c.photoNote, isNull);
     final spot = BikeSpot.fromJson({'id': 'S1', 'segment_id': 1, 'name': '곳', 'kind': '해변', 'detour': '길가', 'stay_min': 10});
     expect(spot.imageUrl, isNull);
     expect(spot.featured, false);

@@ -23,7 +23,7 @@ class BikeSpotCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              _Photo(url: spot.imageUrl, height: big ? 200 : 150),
+              NetPhoto(url: spot.imageUrl, height: big ? 200 : 150),
               Positioned(left: 10, top: 10, child: _Tag(spot.kind, AppColors.secondary)),
               if (big) const Positioned(right: 10, top: 10, child: _Tag('🎲 이번 랜드마크', AppColors.primary)),
             ],
@@ -94,8 +94,9 @@ class BikeSpotCard extends StatelessWidget {
 }
 
 /// 사진. 없거나 불러오기에 실패하면 바다색 대체 그림을 보여 줍니다.
-class _Photo extends StatelessWidget {
-  const _Photo({required this.url, required this.height});
+/// 인터넷 사진 한 장. 없거나 못 불러오면 자전거 그림 바탕으로 대신합니다. (쉼터·숙소 카드가 함께 씀)
+class NetPhoto extends StatelessWidget {
+  const NetPhoto({super.key, required this.url, required this.height});
   final String? url;
   final double height;
 

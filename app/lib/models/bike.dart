@@ -54,6 +54,11 @@ class Checkpoint {
   final double lng;
   final List<String> tags;
   final String stayNote;
+  // 숙소 카드 사진(웹과 같은 사진). 없으면 null — 그래도 카드는 그림 없이 보입니다.
+  final String? imageUrl;
+  final String? imageCredit; // "저작자 · 라이선스" — 사진 아래에 반드시 보여 줍니다
+  final String? imageSourceUrl;
+  final String? photoNote; // 사진 속 장소 이름
 
   const Checkpoint({
     required this.id,
@@ -63,6 +68,10 @@ class Checkpoint {
     required this.lng,
     required this.tags,
     required this.stayNote,
+    this.imageUrl,
+    this.imageCredit,
+    this.imageSourceUrl,
+    this.photoNote,
   });
 
   factory Checkpoint.fromJson(Map<String, dynamic> j) => Checkpoint(
@@ -73,6 +82,10 @@ class Checkpoint {
         lng: _num(j['lng']),
         tags: _strings(j['tags']),
         stayNote: (j['stay_note'] ?? '') as String,
+        imageUrl: j['image_url'] as String?,
+        imageCredit: j['image_credit'] as String?,
+        imageSourceUrl: j['image_source_url'] as String?,
+        photoNote: j['photo_note'] as String?,
       );
 }
 

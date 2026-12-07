@@ -73,7 +73,7 @@ Map<String, dynamic> packingJson(int id, String category, String name, {bool sur
 
 /// 인증센터 3곳 · 구간 3개짜리 작은 일주.
 final checkpoints = [
-  Checkpoint.fromJson(checkpointJson(1, '용두암', ['호텔', '맛집'])),
+  Checkpoint.fromJson({...checkpointJson(1, '용두암', ['호텔', '맛집']), 'image_credit': '한국관광공사 · 공공누리 제1유형', 'photo_note': '용두암'}),
   Checkpoint.fromJson(checkpointJson(2, '다락쉼터', ['게스트하우스', '바다 앞'])),
   Checkpoint.fromJson(checkpointJson(3, '송악산', ['바다 앞'])),
 ];
