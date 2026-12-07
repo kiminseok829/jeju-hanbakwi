@@ -6,12 +6,13 @@ import '../brand.dart';
 import '../controllers/bike_controller.dart';
 import '../models/bike.dart';
 import '../theme.dart';
+import '../widgets/climb_table.dart';
 import '../widgets/elevation_chart.dart';
 import '../widgets/links.dart';
 import '../widgets/section.dart';
 
 /// 03 코스·경사: 웹의 "한눈에 보는 오르막"(전체 그래프 + 표)과 "구간별 코스 이야기"(카드).
-/// 좁은 폰 화면에서는 7칸짜리 표가 읽기 어려워서, 표의 값(오르는 높이·가장 가파른 곳)을 구간 카드 안에 넣었습니다.
+/// 7칸짜리 표는 폰에서 옆으로 밀어 보고, 같은 값(오르는 높이·가장 가파른 곳)을 구간 카드에도 적어 둡니다.
 class CourseSection extends StatefulWidget {
   const CourseSection({super.key, required this.bike});
   final BikeController bike;
@@ -63,10 +64,12 @@ class _CourseSectionState extends State<CourseSection> {
                   const SizedBox(height: 6),
                   Text(
                     picked == null
-                        ? '그래프를 누르면 그 구간 카드로 가요'
+                        ? '그래프나 표를 누르면 그 구간 카드로 가요'
                         : '${picked.name} · ${kmText(picked.km)}km · 최고 ${picked.maxHeight}m',
                     style: const TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
+                  const SizedBox(height: 8),
+                  ClimbTable(segments: bike.segments, selected: _selected, onTap: _select),
                 ],
               ),
             ),

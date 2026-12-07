@@ -318,7 +318,7 @@ void main() {
   testWidgets('코스: 그래프를 누르면 그 구간을 알려 준다', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '코스·경사');
-    expect(find.text('그래프를 누르면 그 구간 카드로 가요'), findsOneWidget);
+    expect(find.text('그래프나 표를 누르면 그 구간 카드로 가요'), findsOneWidget);
     final chart = tester.getRect(find.byType(LoopProfileChart));
     await tester.tapAt(Offset(chart.left + 2, chart.center.dy)); // 그래프 왼쪽 끝 = 1구간
     await tester.pumpAndSettle();
