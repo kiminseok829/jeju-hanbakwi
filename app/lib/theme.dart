@@ -26,6 +26,22 @@ class AppColors {
   static const logoLeaf = Color(0xFF4E8F3A); // 귤 잎
   static const logoInk = Color(0xFF1D2329); // 자전거 뼈대
 
+  // 구간 바람 보기 (웹 style.css 의 --wind-* 와 같은 값)
+  static const windNight = Color(0xFF0B1F3A); // 밤바다 바탕
+  static const windDeep = Color(0xFF14315C);
+  static const windGlow = Color(0xFF5FB0FF); // 고른 구간
+  static const windIce = Color(0xFFCFE4FF); // 길·글자
+
+  /// 하늘(서버 sky) → 지도 배경 그라데이션 위→아래 (웹 .sky-* 와 같은 색). 모르면 밤바다.
+  static List<Color> windSky(String? sky) => switch (sky) {
+        '맑음' => const [Color(0xFF2C6CB0), Color(0xFF4F8FD0), Color(0xFF86BBE6)],
+        '구름' => const [Color(0xFF3D6797), Color(0xFF5F86B4), Color(0xFF8EABCD)],
+        '흐림' => const [Color(0xFF34445C), Color(0xFF4F5F78), Color(0xFF74849B)],
+        '비' => const [Color(0xFF0F1C2E), Color(0xFF1C2E47), Color(0xFF2C405B)],
+        '눈' => const [Color(0xFF2C3D58), Color(0xFF53698B), Color(0xFF8A9FBD)],
+        _ => const [windDeep, windNight, windNight],
+      };
+
   /// 서버가 주는 난이도 이름(평지 · 언덕 · 오르막) → 색.
   static Color level(String level) => switch (level) {
         '오르막' => hard,

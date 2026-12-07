@@ -1,6 +1,7 @@
 import 'package:jeju_hanbakwi/api/api_client.dart';
 import 'package:jeju_hanbakwi/models/ai.dart';
 import 'package:jeju_hanbakwi/models/bike.dart';
+import 'package:jeju_hanbakwi/models/wind.dart';
 
 // 테스트에서 쓰는 서버 응답 JSON (docs/api.md 의 "자전거 일주" 모양). 값은 배포 서버의 실제 값 몇 개를 줄여 담았습니다.
 
@@ -129,6 +130,17 @@ class FakeApi extends ApiClient {
   @override
   Future<List<PackingItem>> getPacking() => _answer(packing);
 
+  final windCalls = <(int, String)>[];
+
+  @override
+  Future<BikeRoute> getRoute() => _answer(BikeRoute.fromJson(routeJson));
+
+  @override
+  Future<BikeWind> getWind(int segmentId, String date) {
+    windCalls.add((segmentId, date));
+    return _answer(BikeWind.fromJson({...windJson, 'segment_id': segmentId, 'date': date}));
+  }
+
   bool staysFail = false; // 근처 숙소만 실패시키기
 
   /// 다락쉼터(2)는 가까운 숙소가 많고, 송악산(3)은 1.5km 안에 없음, 용두암(1)은 자료 없음.
@@ -231,3 +243,20 @@ Map<String, dynamic> planJson(int n) {
     'days': days,
   };
 }
+
+/// 세 구간짜리 작은 섬 (가짜 지도)
+const routeJson = {
+  'source': '길: © OpenStreetMap 기여자 (ODbL)',
+  'segments': [
+    {'id': 1, 'points': [[33.5, 126.5], [33.45, 126.3]]},
+    {'id': 2, 'points': [[33.45, 126.3], [33.25, 126.5]]},
+    {'id': 3, 'points': [[33.25, 126.5], [33.5, 126.5]]},
+  ],
+  'landmarks': [],
+};
+
+const windJson = {
+  'segment_id': 1, 'from_name': '용두암', 'to_name': '다락쉼터', 'date': '2026-12-07', 'hours': '09~18시',
+  'speed_ms': 7.6, 'gust_ms': 14.8, 'direction_deg': 151, 'direction_name': '남동풍', 'heading_deg': 252,
+  'relative': '옆바람', 'strength': '꽤 센 바람', 'sky': '비', 'rain_mm': 9.3, 'temp_c': 20.2, 'source': 'open-meteo',
+};

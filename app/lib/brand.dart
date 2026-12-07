@@ -25,7 +25,7 @@ class Brand {
       sub: '출발 전 바람 방향 확인 · 맞바람 부는 날은 일정에 여유를',
       sky: [0xFF9FD8E8, 0xFF4FA9C4, 0xFF2D6E7E],
       art: 'wind',
-      go: 'plan3',
+      go: 'wind', // 웹 3번 배너처럼 구간 바람 보기로 (2026-12-07)
     ),
     (
       title: '귤 하나가 힘이 되는 순간',

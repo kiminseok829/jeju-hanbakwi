@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import '../models/ai.dart';
 import '../models/bike.dart';
+import '../models/wind.dart';
 
 /// 서버가 돌려준 오류(또는 서버에 닿지 못한 상황)를 한국어 메시지로 담습니다.
 class ApiException implements Exception {
@@ -61,6 +62,13 @@ class ApiClient {
         CheckpointStays.fromJson(r as Map<String, dynamic>).checkpointId: CheckpointStays.fromJson(r),
     };
   }
+
+  /// 지도에 그릴 자전거길 10구간과 길가 랜드마크 (웹 route.js 와 같은 자료).
+  Future<BikeRoute> getRoute() async => BikeRoute.fromJson(await _get('/bike/route') as Map<String, dynamic>);
+
+  /// 고른 날([date] YYYY-MM-DD) 고른 구간의 낮 바람.
+  Future<BikeWind> getWind(int segmentId, String date) async => BikeWind.fromJson(
+      await _get('/bike/wind', query: {'segment_id': '$segmentId', 'date': date}) as Map<String, dynamic>);
 
   // ---- AI (서버가 키를 들고 Gemini 에 묻습니다. 앱은 AI 를 직접 부르지 않음) ----
 

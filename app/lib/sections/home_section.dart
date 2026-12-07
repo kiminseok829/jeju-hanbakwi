@@ -6,7 +6,9 @@ import '../app_scope.dart';
 import '../bike_format.dart';
 import '../brand.dart';
 import '../controllers/bike_controller.dart';
+import '../controllers/wind_controller.dart';
 import '../screens/plan_screen.dart';
+import '../screens/wind_screen.dart';
 import '../theme.dart';
 import '../widgets/ai_bits.dart';
 import '../widgets/slide_art.dart';
@@ -38,6 +40,7 @@ class HomeSection extends StatelessWidget {
         const AiSearchBar(),
         const SizedBox(height: 12),
         const _Slides(),
+        const _TodayWeather(),
         _SummaryRow(bike: bike),
         _DaysBanner(totalKm: bike.summary!.totalKm),
         const SectionHead(title: '함께 쓰면 좋은 곳'),
@@ -53,7 +56,8 @@ class HomeSection extends StatelessWidget {
                     'https://map.kakao.com/?q=%EC%A0%9C%EC%A3%BC%20%ED%99%98%EC%83%81%EC%9E%90%EC%A0%84%EA%B1%B0%EA%B8%B8',
               ),
               LinkButton(label: 'Trip.com', url: 'https://kr.trip.com/hotels/list?city=737'),
-              LinkButton(label: '기상청', url: 'https://www.weather.go.kr/w/index.do'),
+              // 웹처럼 날씨 이야기는 구간 바람 보기 한 곳에서 (2026-12-07)
+              _WindButton(),
             ],
           ),
         ),
@@ -127,6 +131,8 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
         openPlan(context, 4);
       case 'plan3':
         openPlan(context, 3);
+      case 'wind':
+        openWind(context);
     }
   }
 
@@ -245,6 +251,78 @@ class _SlidesState extends State<_Slides> with SingleTickerProviderStateMixin {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "함께 쓰면 좋은 곳" 의 구간 바람·날씨 버튼 (웹: 기상청 링크 자리를 바람 창으로 바꿈)
+class _WindButton extends StatelessWidget {
+  const _WindButton();
+
+  @override
+  Widget build(BuildContext context) =>
+      OutlinedButton(onPressed: () => openWind(context), child: const Text('☀ 구간 바람·날씨'));
+}
+
+/// 오늘 날씨 카드 (웹 첫 화면 "오늘 제주시" 카드). 누르면 구간 바람 보기. 못 받아도 화면은 그대로.
+class _TodayWeather extends StatefulWidget {
+  const _TodayWeather();
+
+  @override
+  State<_TodayWeather> createState() => _TodayWeatherState();
+}
+
+class _TodayWeatherState extends State<_TodayWeather> {
+  late final TodayWeatherController _today = TodayWeatherController(api: AppScope.of(context).api);
+  bool _begun = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_begun) {
+      _begun = true;
+      _today.load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _today.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => openWind(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: ListenableBuilder(
+              listenable: _today,
+              builder: (context, _) => Row(
+                children: [
+                  Text(_today.icon, style: const TextStyle(fontSize: 28)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('오늘 제주시', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(_today.line, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                  const Text('구간 바람 보기 ›', style: TextStyle(fontSize: 13, color: AppColors.secondary)),
+                ],
+              ),
+            ),
           ),
         ),
       ),
