@@ -91,6 +91,28 @@ void main() {
     expect(find.text('공유창을 열지 못했어요. 잠시 뒤 다시 해 주세요.'), findsOneWidget);
   });
 
+  testWidgets('저장: 이미지 — 제목·지도·상자 한 장을 PNG 로 찍어 공유창에', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final sharer = _FakeSharer();
+    await tester.pumpWidget(_app(FakeApi(), TripScreen(start: 1, days: _days, sharer: sharer)));
+    await tester.pumpAndSettle();
+    // 그림 찍기(toImage)는 진짜 시간이 흘러야 끝나서 runAsync 안에서
+    await tester.runAsync(() async {
+      await tester.tap(find.text('🖼️ 이미지'));
+      for (var i = 0; i < 50 && sharer.shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+    final (name, mime, bytes) = sharer.shared.single;
+    expect(name, '자전거탄제주_1박2일.png');
+    expect(mime, 'image/png');
+    expect(bytes.sublist(1, 4), utf8.encode('PNG')); // PNG 파일 머리
+    expect(find.textContaining('이미지를 만들었어요'), findsOneWidget);
+  });
+
   testWidgets('전체 루트: 제목 · 지도 · 날짜별 상자 · 저장 버튼', (tester) async {
     tester.view.physicalSize = const Size(400, 1400); // 폰처럼 세로로 긴 화면 (상자까지 한 번에)
     tester.view.devicePixelRatio = 1;
