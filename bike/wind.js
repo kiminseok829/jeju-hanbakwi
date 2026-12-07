@@ -29,20 +29,22 @@ function fillPickers() {
   $("wind-seg").innerHTML = SEGMENTS.map((s, i) => `<option value="${i}">${segName(i)} · ${s.km}km</option>`).join("");
 }
 
-// 섬 코스 지도: 모든 구간은 옅게, 고른 구간은 굵은 주황, 인증센터는 점. 말풍선은 그 위에 HTML 로 띄움
+// 섬 코스 지도: 모든 구간은 옅게, 고른 구간은 빛나는 파랑, 인증센터는 점. 말풍선은 그 위에 HTML 로 띄움
 // (섬 위쪽 구간은 말풍선이 지도 밖으로 넘치지 않게 점 아래에 — below)
 function drawMap(i, bubbleHtml) {
   const mid = PROJ.toXY(Object.values(segMid(CHECKPOINTS[i], CHECKPOINTS[(i + 1) % N])));
   const dots = CHECKPOINTS.map((c, k) => {
     const [x, y] = PROJ.toXY([c.lat, c.lng]);
     const on = k === i || k === (i + 1) % N;
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 7 : 5}" fill="${on ? "var(--orange)" : "#fff"}" stroke="${on ? "#fff" : "var(--gray)"}" stroke-width="2.5"/>`
-      + (on ? `<text x="${x.toFixed(1)}" y="${(y - 12).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" stroke="#fff" stroke-width="5" paint-order="stroke">${c.name}</text>` : "");
+    // 색은 style.css 의 .wind-dot · .wind-label 에서 (색 값은 한 곳에서만 정의)
+    return `<circle class="wind-dot${on ? " on" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 7 : 4.5}"/>`
+      + (on ? `<text class="wind-label" x="${x.toFixed(1)}" y="${(y - 13).toFixed(1)}" text-anchor="middle">${c.name}</text>` : "");
   }).join("");
   $("wind-map").innerHTML = `
     <svg viewBox="0 0 ${MAP_W} ${PROJ.height}" role="img" aria-label="제주 환상자전거길 지도, ${segName(i)} 구간 표시">
-      ${XY.map((seg) => `<polyline points="${pts(seg)}" fill="none" stroke="var(--line)" stroke-width="5" stroke-linejoin="round"/>`).join("")}
-      <polyline points="${pts(XY[i])}" fill="none" stroke="var(--orange)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      ${XY.map((seg) => `<polyline class="wind-route" points="${pts(seg)}"/>`).join("")}
+      <polyline class="wind-route-glow" points="${pts(XY[i])}"/>
+      <polyline class="wind-route-on" points="${pts(XY[i])}"/>
       ${dots}
       ${XY.map((seg, k) => `<polyline class="wind-hit" data-seg="${k}" points="${pts(seg)}"><title>${segName(k)}</title></polyline>`).join("")}
     </svg>
