@@ -322,7 +322,21 @@ void main() {
   testWidgets('코스: 가파른 곳 경고, "쉬어 갈 곳" 을 누르면 쉼터 장으로 넘어간다', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '코스·경사');
+    // 카드는 한 장씩: 처음엔 1구간, 번호 2 를 누르면 2구간(오르막) 카드로
+    expect(find.text('1 / 3 · 옆으로 밀어도 넘어가요', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('⚠️ 가장 가파른 곳', skipOffstage: false), findsNothing);
+    await scrollTo(tester, find.byKey(const ValueKey('구간번호 2')));
+    await tester.tap(find.byKey(const ValueKey('구간번호 2')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('가장 가파른 곳: 4~5km 지점 +26m', skipOffstage: false), findsOneWidget);
+    // 옆으로 밀면 다음(3구간), "◀ 이전" 이면 돌아옴
+    await tester.fling(find.textContaining('⚠️ 가장 가파른 곳'), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3 · 옆으로 밀어도 넘어가요', skipOffstage: false), findsOneWidget);
+    await scrollTo(tester, find.text('◀ 이전'));
+    await tester.tap(find.text('◀ 이전'));
+    await tester.tap(find.text('◀ 이전'));
+    await tester.pumpAndSettle();
 
     await scrollTo(tester, find.text('📸 쉬어 갈 곳 3곳 보기'));
     await tester.tap(find.text('📸 쉬어 갈 곳 3곳 보기'));
@@ -342,7 +356,7 @@ void main() {
   testWidgets('코스: 그래프를 누르면 그 구간을 알려 준다', (tester) async {
     await pumpApp(tester);
     await tapBookmark(tester, '코스·경사');
-    expect(find.text('그래프나 표를 누르면 그 구간 카드로 가요'), findsOneWidget);
+    expect(find.text('그래프를 누르면 아래 카드가 그 구간으로 바뀌어요'), findsOneWidget);
     final chart = tester.getRect(find.byType(LoopProfileChart));
     await tester.tapAt(Offset(chart.left + 2, chart.center.dy)); // 그래프 왼쪽 끝 = 1구간
     await tester.pumpAndSettle();
