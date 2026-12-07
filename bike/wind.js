@@ -45,6 +45,7 @@ function drawMap(i, w) {
   const arrow = w ? `<g class="wind-arrow" transform="translate(${mid[0].toFixed(1)} ${mid[1].toFixed(1)}) rotate(${windToDeg(w.direction_deg)})"><circle r="15"/><path d="M0 -10 L6 6 L0 2 L-6 6 Z"/></g>` : "";
   $("wind-draw").innerHTML = `
     <svg viewBox="0 0 ${MAP_W} ${PROJ.height}" role="img" aria-label="제주 환상자전거길 지도, ${segName(i)} 구간 표시">
+      <polygon class="wind-island" points="${pts(XY.flat())}"/>
       ${XY.map((seg) => `<polyline class="wind-route" points="${pts(seg)}"/>`).join("")}
       <polyline class="wind-route-glow" points="${pts(XY[i])}"/>
       <polyline class="wind-route-on" points="${pts(XY[i])}"/>
@@ -54,29 +55,47 @@ function drawMap(i, w) {
       ${XY.map((seg, k) => `<polyline class="wind-hit" data-seg="${k}" points="${pts(seg)}"><title>${segName(k)}</title></polyline>`).join("")}
     </svg>
     ${w ? `<div class="wind-bubble">${bubbleHtml(w)}</div>` : ""}`;
+  placeFlow(mid);
 }
 
 // 바람 입자: 작은 점들이 짧은 꼬리를 끌며 바람이 가는 쪽으로 흐름 (셀수록 빨리).
+// 지도 전체가 아니라 고른 구간 가운데(바람을 잰 자리) 둘레에만 — "그 위치의 바람" 으로 읽히게 (2026-12-07 사용자).
 // 목적은 "바람 방향" 하나라서 점은 작고 옅게, 개수도 적게 — 지도를 거슬리지 않게 (2026-12-07 사용자가 1번 "입자 흐름" 고름).
 // 꼬리는 매 장면 캔버스를 조금씩 지워서 생김(destination-out). 움직임 줄이기 설정이면 아예 그리지 않음.
-const flow = { ctx: null, w: 0, h: 0, v: { dx: 0, dy: 0 }, pts: [] };
+const flow = { ctx: null, w: 0, h: 0, v: { dx: 0, dy: 0 }, pts: [], cx: 0, cy: 0, r: 60, mid: null };
+// 구간 가운데(SVG 좌표) → 지도 상자 안 좌표. 지도를 다시 그릴 때와 크기가 바뀔 때 부름
+function placeFlow(mid) {
+  if (mid) flow.mid = mid;
+  const svg = $("wind-draw").querySelector("svg");
+  if (!svg || !flow.mid) return;
+  const box = $("wind-map").getBoundingClientRect(), r = svg.getBoundingClientRect();
+  flow.cx = r.left - box.left + (flow.mid[0] / MAP_W) * r.width;
+  flow.cy = r.top - box.top + (flow.mid[1] / PROJ.height) * r.height;
+  flow.r = Math.max(36, r.width * 0.07);
+}
 function sizeFlow() {
   const c = flow.ctx.canvas, r = $("wind-map").getBoundingClientRect(), d = window.devicePixelRatio || 1;
   c.width = r.width * d; c.height = r.height * d;
   flow.ctx.setTransform(d, 0, 0, d, 0, 0);
   flow.w = r.width; flow.h = r.height;
+  placeFlow();
 }
-function spawn(p) { p.x = Math.random() * flow.w; p.y = Math.random() * flow.h; p.life = 40 + Math.random() * 90; return p; }
+// 구간 가운데를 중심으로 한 동그라미 안 아무 데나 (가운데에 조금 더 많이)
+function spawn(p) {
+  const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * flow.r;
+  p.x = flow.cx + Math.cos(a) * d; p.y = flow.cy + Math.sin(a) * d; p.life = 25 + Math.random() * 45;
+  return p;
+}
 function stepFlow() {
   const g = flow.ctx;
   g.globalCompositeOperation = "destination-out";
   g.fillStyle = "rgba(0, 0, 0, 0.16)";
   g.fillRect(0, 0, flow.w, flow.h);
   g.globalCompositeOperation = "source-over";
-  g.fillStyle = "rgba(225, 238, 255, 0.4)";
+  g.fillStyle = "rgba(235, 244, 255, 0.6)";
   for (const p of flow.pts) {
     p.x += flow.v.dx; p.y += flow.v.dy;
-    if (--p.life < 0 || p.x < 0 || p.x > flow.w || p.y < 0 || p.y > flow.h) spawn(p);
+    if (--p.life < 0 || Math.hypot(p.x - flow.cx, p.y - flow.cy) > flow.r * 1.5) spawn(p);
     else g.fillRect(p.x, p.y, 1.2, 1.2);
   }
   requestAnimationFrame(stepFlow);
@@ -87,7 +106,7 @@ function startFlow(w) {
   flow.ctx = $("wind-flow").appendChild(document.createElement("canvas")).getContext("2d");
   sizeFlow(); // 입자를 뿌리기 전에 크기부터
   new ResizeObserver(sizeFlow).observe($("wind-map")); // 창 크기·휴대전화 카드 때문에 지도 높이가 바뀌어도 맞춤
-  flow.pts = Array.from({ length: 45 }, () => spawn({}));
+  flow.pts = Array.from({ length: 30 }, () => spawn({}));
   requestAnimationFrame(stepFlow);
 }
 

@@ -680,12 +680,13 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .wind-pick label { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; max-width: 100%; }
 .wind-pick select { min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--pill); font: inherit; font-weight: 500; background: #fff; }
 .wind-map {
-  position: relative; overflow: hidden; border-radius: var(--radius); padding: 14px; isolation: isolate;
+  /* 위 52px 는 하늘(구름·해), 아래 108px 는 자전거 장면 — 지도는 가운데 칸이라 장면에 가려지지 않음 */
+  position: relative; overflow: hidden; border-radius: var(--radius); padding: 52px 14px 108px; isolation: isolate;
   background: var(--wind-night);
   box-shadow: 0 12px 32px rgba(11, 31, 58, 0.28), inset 0 0 0 1px rgba(207, 228, 255, 0.12);
 }
 .wind-draw { position: relative; z-index: 2; }
-.wind-map svg { display: block; width: 100%; height: auto; }
+.wind-draw > svg { display: block; width: 100%; height: auto; }
 .wind-route { fill: none; stroke: rgba(255, 255, 255, 0.4); stroke-width: 4; stroke-linejoin: round; }
 .wind-route-glow { fill: none; stroke: var(--wind-glow); stroke-width: 16; stroke-opacity: 0.3; stroke-linecap: round; stroke-linejoin: round; filter: blur(3px); }
 .wind-route-on { fill: none; stroke: var(--wind-glow); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
@@ -707,53 +708,84 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   backdrop-filter: blur(6px); pointer-events: none;
 }
 
-/* ── 날씨 배경 (서버 sky → .sky-*) — 라이브 배경화면처럼 천천히 움직임 ── */
+/* ── 날씨 장면 (서버 sky → .sky-*) — 라이브 배경화면처럼 천천히 움직임 (2026-12-07 사용자 요청으로 새로 그림)
+   위: 하늘과 구름(맑으면 햇빛, 비 오면 먹구름+비) · 아래: 자전거 타는 사람 뒤로 한라산·오름·길이 흘러감 ── */
 .wind-sky { position: absolute; inset: 0; z-index: 0; transition: background 0.8s; }
-.wind-sky i { position: absolute; display: none; pointer-events: none; }
+.wind-sky > i { position: absolute; display: none; pointer-events: none; }
+.wind-island { fill: rgba(8, 22, 42, 0.32); } /* 섬 땅: 밝은 하늘에서도 길 선이 보이게 */
 .sky-night { background: radial-gradient(120% 90% at 30% 20%, var(--wind-deep), var(--wind-night)); }
-/* 맑음: 해 뜨는 바다 — 남색 하늘이 아래로 갈수록 노을빛, 해가 천천히 떠오름 */
-.sky-sunny { background: linear-gradient(180deg, #13305e 0%, #2f5597 42%, #8a7bb8 68%, #f0a46b 88%, #ffd28a 100%); }
-.sky-sunny .sun {
-  display: block; width: 46%; aspect-ratio: 1; left: 62%; bottom: -30%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 236, 170, 0.95) 0 14%, rgba(255, 190, 110, 0.55) 26%, rgba(255, 160, 90, 0) 62%);
-  animation: sun-rise 14s ease-in-out infinite alternate;
-}
-@keyframes sun-rise { from { transform: translateY(18%); } to { transform: translateY(-6%); } }
-/* 구름 덩이: 흐린 날에 천천히 흘러감 */
+.sky-sunny { background: linear-gradient(180deg, #2c6cb0 0%, #4f8fd0 50%, #86bbe6 100%); }
+.sky-cloudy { background: linear-gradient(180deg, #3d6797 0%, #5f86b4 55%, #8eabcd 100%); }
+.sky-overcast { background: linear-gradient(180deg, #34445c 0%, #4f5f78 55%, #74849b 100%); }
+.sky-rain { background: linear-gradient(180deg, #0f1c2e 0%, #1c2e47 55%, #2c405b 100%); }
+.sky-snow { background: linear-gradient(180deg, #2c3d58 0%, #53698b 55%, #8a9fbd 100%); }
+/* 구름: 지도 위쪽 하늘 띠에서 천천히 흘러감 */
 .wind-sky .cloud {
-  width: 38%; height: 26%; border-radius: 50%; filter: blur(14px);
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%);
-  animation: cloud-drift 38s linear infinite;
+  display: block; aspect-ratio: 120 / 50; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50'%3E%3Cpath d='M20 46Q2 46 4 32Q6 20 22 22Q26 6 46 8Q60-2 76 10Q96 4 102 22Q118 24 116 36Q114 46 100 46Z' fill='white'/%3E%3C/svg%3E") center / contain no-repeat; opacity: 0.85;
+  animation: cloud-drift 90s linear infinite;
 }
-.wind-sky .c1 { top: 6%; animation-delay: -4s; }
-.wind-sky .c2 { top: 38%; animation-delay: -19s; animation-duration: 52s; }
-.wind-sky .c3 { top: 68%; animation-delay: -30s; animation-duration: 45s; }
-@keyframes cloud-drift { from { left: -40%; } to { left: 105%; } }
-.sky-cloudy { background: linear-gradient(180deg, #2a4f86 0%, #5f86bb 60%, #a9c3e3 100%); }
-.sky-cloudy .cloud { display: block; }
-.sky-overcast { background: linear-gradient(180deg, #2b3a52 0%, #4c5d78 60%, #7d8ca3 100%); }
-.sky-overcast .cloud { display: block; background: radial-gradient(ellipse at center, rgba(220, 228, 240, 0.45), rgba(220, 228, 240, 0) 70%); }
-/* 비: 어두운 남회색 + 옅은 빗방울 */
-.sky-rain { background: linear-gradient(180deg, #0f1c2e 0%, #1f3350 60%, #34506f 100%); }
-.sky-rain .cloud { display: block; background: radial-gradient(ellipse at center, rgba(150, 170, 200, 0.35), rgba(150, 170, 200, 0) 70%); }
-.sky-rain .fall, .sky-snow .fall { display: block; inset: -20%; }
+.wind-sky .c1 { top: 6px; width: 150px; animation-delay: -10s; }
+.wind-sky .c2 { top: 18px; width: 110px; animation-delay: -45s; animation-duration: 120s; }
+.wind-sky .c3 { top: 0; width: 190px; animation-delay: -70s; animation-duration: 105s; }
+.wind-sky .c4 { top: 24px; width: 130px; animation-delay: -25s; animation-duration: 80s; }
+@keyframes cloud-drift { from { left: -200px; } to { left: 105%; } }
+.sky-sunny .c3, .sky-sunny .c4 { display: none; }               /* 맑음: 구름 두 조각만 */
+.sky-overcast .cloud { filter: brightness(0.82); }
+.sky-rain .cloud { filter: brightness(0.4); opacity: 0.95; }   /* 먹구름 */
+.sky-night .cloud { filter: brightness(0.35); opacity: 0.5; }
+/* 해: 맑은 날 왼쪽 위에서 햇살이 천천히 돎 */
+.sky-sunny .sun {
+  display: block; left: 4%; top: -70px; width: 200px; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #fff6d6 0 13%, rgba(255, 226, 150, 0.55) 22%, rgba(255, 226, 150, 0) 58%);
+}
+.sky-sunny .sun::before {
+  content: ""; position: absolute; inset: -60%; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 240, 190, 0.16) 0 5deg, rgba(255, 240, 190, 0) 5deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  animation: sun-spin 80s linear infinite;
+}
+@keyframes sun-spin { to { transform: rotate(360deg); } }
+/* 비·눈: 하늘에서 옅게 */
+.sky-rain .fall, .sky-snow .fall { display: block; inset: 0; }
 .sky-rain .fall {
-  /* 비 온다는 느낌만: 짧고 옅은 빗방울이 드문드문, 천천히 (2026-12-07 "과하다" 해서 줄임) */
   background-image:
     radial-gradient(1px 7px at 12px 18px, rgba(200, 222, 255, 0.5), transparent),
     radial-gradient(1px 5px at 40px 52px, rgba(200, 222, 255, 0.35), transparent);
-  background-size: 73px 97px, 59px 83px;
-  animation: rain-fall 1.6s linear infinite;
+  background-size: 73px 97px, 59px 83px; animation: rain-fall 1.6s linear infinite;
 }
 @keyframes rain-fall { to { background-position: -8px 97px, -6px 83px; } }
-/* 눈: 남회색 + 천천히 내리는 눈송이 */
-.sky-snow { background: linear-gradient(180deg, #24344d 0%, #4a5f80 60%, #8ea3c2 100%); }
 .sky-snow .fall {
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 1.6px, transparent 2.4px),
                     radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 1.2px, transparent 2px);
   background-size: 70px 70px, 43px 43px; background-position: 0 0, 20px 30px; animation: snow-fall 9s linear infinite;
 }
 @keyframes snow-fall { to { background-position: 30px 280px, 60px 200px; } }
+
+/* ── 아래 장면: 멀리 한라산(느리게) · 오름과 나무(조금 빠르게) · 길(빠르게) → 자전거가 달리는 것처럼 ── */
+.wind-scene { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; overflow: hidden; }
+.wind-scene > i { position: absolute; left: 0; right: 0; background-repeat: repeat-x; }
+.wind-scene .far { bottom: 28px; height: 70px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 70'%3E%3Cpath d='M0 70V52Q60 44 120 48T240 30Q300 10 330 13T420 40Q450 50 480 52V70Z' fill='%23365f8c'/%3E%3C/svg%3E"); background-size: 480px 70px; animation: scroll-far 60s linear infinite; }
+.wind-scene .near { bottom: 14px; height: 50px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 50'%3E%3Cpath d='M0 50V34Q40 18 90 30T190 26Q240 14 300 34V50Z' fill='%232f7a5a'/%3E%3Cg fill='%23256b4c'%3E%3Ccircle cx='60' cy='29' r='7'/%3E%3Ccircle cx='71' cy='31' r='5'/%3E%3Ccircle cx='212' cy='23' r='6'/%3E%3Ccircle cx='246' cy='26' r='8'/%3E%3C/g%3E%3C/svg%3E"); background-size: 300px 50px; animation: scroll-near 16s linear infinite; }
+.wind-scene .road { bottom: 0; height: 18px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 18'%3E%3Crect width='60' height='18' fill='%23394a5d'/%3E%3Crect y='8' width='26' height='2' rx='1' fill='%23e8eef6' fill-opacity='.7'/%3E%3C/svg%3E"); background-size: 60px 18px; animation: scroll-road 1.2s linear infinite; }
+@keyframes scroll-far { to { background-position-x: -480px; } }
+@keyframes scroll-near { to { background-position-x: -300px; } }
+@keyframes scroll-road { to { background-position-x: -60px; } }
+/* 날씨에 따라 장면 색을 한 번에 (비는 어둡고 축축하게, 눈은 하얗게) */
+.sky-cloudy .wind-scene { filter: brightness(0.92) saturate(0.85); }
+.sky-overcast .wind-scene { filter: brightness(0.78) saturate(0.65); }
+.sky-rain .wind-scene { filter: brightness(0.55) saturate(0.55); }
+.sky-snow .wind-scene { filter: saturate(0.2) brightness(1.4); }
+.sky-night .wind-scene { filter: brightness(0.5) saturate(0.6); }
+/* 자전거 타는 사람: 제자리에서 페달을 밟고 바퀴가 돎 (다리는 HTML 의 SMIL animate) */
+.rider { position: absolute; left: 14%; bottom: 7px; width: 74px; overflow: visible; animation: rider-bob 0.4s ease-in-out infinite alternate; }
+.rider .wheel circle { fill: none; stroke: #1b2433; stroke-width: 2.4; }
+.rider .wheel path { fill: none; stroke: rgba(27, 36, 51, 0.55); stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: sun-spin 0.5s linear infinite; }
+.rider .frame { fill: none; stroke: #e8eef6; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rider .body { fill: none; stroke: var(--orange); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.rider .leg { fill: none; stroke: #1b2433; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rider .leg.back { opacity: 0.55; }
+.rider .head { fill: #1b2433; }
+@keyframes rider-bob { to { transform: translateY(-1px); } }
 
 /* ── 바람 입자 (wind.js 가 캔버스에 그림): 지도 위에 얹기만, 마우스는 아래 지도로 ── */
 .wind-flow { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
@@ -773,7 +805,7 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .wind-compass .txt b { font-size: 15px; }
 .wind-compass .txt small { font-size: 11px; color: var(--wind-ice); }
 @media (prefers-reduced-motion: reduce) {
-  .wind-sky * { animation: none !important; }
+  .wind-sky *, .wind-sky *::before { animation: none !important; }
 }
 .wind-head { font-size: 18px; font-weight: 900; color: var(--wind-night); }
 .wind-gust { color: var(--gray); }
@@ -792,6 +824,9 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   .wind-compass .dial { width: 34px; height: 34px; }
   .wind-compass .dial svg { inset: 4px; width: 24px; height: 24px; }
   .wind-compass .txt small { display: none; }
+  .wind-map { padding: 44px 10px 84px; }
+  .wind-scene { height: 84px; }
+  .rider { width: 58px; bottom: 6px; }
 }
 
 /* ---------------------------------------------------------------- 관리자 화면 (admin.html) */

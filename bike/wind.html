@@ -33,9 +33,25 @@
       <label>구간 <select id="wind-seg"></select></label>
     </div>
 
-    <!-- 층: 날씨 배경(sky) → 흐르는 바람 줄기(flow) → 코스 지도·말풍선(draw) → 바람 나침반 -->
+    <!-- 층: 날씨 장면(sky) → 바람 입자(flow) → 코스 지도·말풍선(draw) → 바람 나침반 -->
     <div class="wind-map" id="wind-map">
-      <div class="wind-sky sky-night" id="wind-sky" aria-hidden="true"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="fall"></i></div>
+      <!-- 날씨 장면: 위는 하늘(해·구름·비), 아래는 자전거 타는 사람 뒤로 한라산·오름·길이 흘러감. 지도는 그 사이 칸이라 가리지 않음 -->
+      <div class="wind-sky sky-night" id="wind-sky" aria-hidden="true">
+        <i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="cloud c4"></i><i class="fall"></i>
+        <div class="wind-scene">
+          <i class="far"></i><i class="near"></i><i class="road"></i>
+          <svg class="rider" viewBox="0 0 70 50">
+            <g class="wheel" transform="translate(14 38)"><circle r="10"/><path d="M0-10V10M-10 0H10M-7-7L7 7M7-7L-7 7"/></g>
+            <g class="wheel" transform="translate(54 38)"><circle r="10"/><path d="M0-10V10M-10 0H10M-7-7L7 7M7-7L-7 7"/></g>
+            <polyline class="frame" points="14,38 28,38 22,22 46,24 54,38"/>
+            <path class="frame" d="M28 38L46 24M46 24L49 17M19 21H26"/>
+            <polyline class="leg back" points="24,20 31,29 28,32"><animate attributeName="points" dur="0.8s" repeatCount="indefinite" values="24,20 31,29 28,32;24,20 33,27 34,38;24,20 29,31 28,44;24,20 27,29 22,38;24,20 31,29 28,32"/></polyline>
+            <path class="body" d="M24 20L38 12L49 17"/>
+            <circle class="head" cx="41" cy="7" r="4.2"/>
+            <polyline class="leg" points="24,20 29,31 28,44"><animate attributeName="points" dur="0.8s" repeatCount="indefinite" values="24,20 29,31 28,44;24,20 27,29 22,38;24,20 31,29 28,32;24,20 33,27 34,38;24,20 29,31 28,44"/></polyline>
+          </svg>
+        </div>
+      </div>
       <div class="wind-flow" id="wind-flow" aria-hidden="true"></div>
       <div class="wind-draw" id="wind-draw"></div>
       <div class="wind-compass" id="wind-compass" hidden></div>
