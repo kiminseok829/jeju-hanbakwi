@@ -1,6 +1,7 @@
 """관리자 AI 에게 시키기 — AI 는 제안만(DB 그대로), 서버가 하나씩 검사, 관리자가 고른 것만 적용."""
 
-from services import gemini
+from config import settings
+from services import ai_limit, gemini
 from tests.test_bike_admin import admin_on, auth  # noqa: F401  (관리자 토큰 fixture 를 함께 씀)
 
 AI_ANSWER = {
@@ -77,3 +78,23 @@ def test_관리자가_아니면_못_씀(client, admin_on):  # noqa: F811
     assert client.post("/bike/admin/ai/apply", json={"changes": []},
                        headers={"Authorization": "Bearer not-a-real-token"}).status_code == 403
     assert client.post("/bike/admin/ai/plan", json={"message": ""}, headers={"Authorization": "Bearer x"}).status_code in (403, 422)
+
+
+def test_관리자_AI_는_IP_가_아니라_관리자_칸으로_따로_센다(client, auth, repo, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(settings, "gemini_api_key", "test-only-key")       # 진짜 키 아님. AI 를 부르기 직전까지만
+    calls = []
+
+    def fake_post(*a, **k):
+        calls.append(1)
+        raise RuntimeError("부르지 않음")
+    monkeypatch.setattr(gemini.httpx, "post", fake_post)
+
+    client.post("/bike/admin/ai/plan", json={"message": "우비 추가"}, headers=auth)
+    assert repo.quota_calls[-1] == ai_limit.ADMIN_WHO
+    assert repo.quota_limits == (ai_limit.ADMIN_PER_MINUTE, ai_limit.ADMIN_PER_DAY, ai_limit.TOTAL_PER_DAY)
+
+    repo.quota_answer = "day"                                              # 관리자 하루 한도
+    res = client.post("/bike/admin/ai/plan", json={"message": "우비 추가"}, headers=auth)
+    assert res.status_code == 429 and res.json()["detail"] == ai_limit.MESSAGES["admin_day"]
+    repo.quota_answer = "error"                                            # DB 가 답하지 않으면 막음
+    assert client.post("/bike/admin/ai/plan", json={"message": "우비 추가"}, headers=auth).status_code == 429

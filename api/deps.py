@@ -23,6 +23,11 @@ def get_ai_limit(request: Request, repo=Depends(get_repo)):
     return lambda: ai_limit.check(repo, ip)
 
 
+def get_admin_ai_limit(repo=Depends(get_repo)):
+    """관리자 AI 용 사용량 확인 함수. IP 가 아니라 관리자 칸으로 셉니다 (services/ai_limit.check_admin)."""
+    return lambda: ai_limit.check_admin(repo)
+
+
 def require_admin(authorization: str | None = Header(default=None)):
     """관리자 주소 앞의 문지기. 화면에서 메뉴를 숨기는 것만으로는 누구나 주소를 직접 부를 수 있어서 서버가 막습니다.
     머리글이 없으면 401(로그인부터), 있는데 틀리거나 기한이 지났으면 403(관리자가 아님)."""

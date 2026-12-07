@@ -89,6 +89,7 @@ class FakeRepo:
     # ---------- AI 사용량 ----------
     def take_ai_quota(self, who, per_minute, per_day, total_day):
         self.quota_calls.append(who)
+        self.quota_limits = (per_minute, per_day, total_day)
         if self.quota_answer == "error":
             raise RuntimeError("DB 꺼짐")
         return self.quota_answer

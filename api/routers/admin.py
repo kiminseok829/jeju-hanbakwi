@@ -6,7 +6,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from deps import get_ai_limit, require_admin
+from deps import get_admin_ai_limit, require_admin
 from repo import get_repo
 from schemas import (
     AdminAiApplied, AdminAiApply, AdminAiAsk, AdminAiPlan, AdminLogin, AdminOk, AdminSegment, AdminSegmentList, AdminSpot, AdminSpotList, AdminToken,
@@ -130,7 +130,7 @@ def update_segment(segment_id: int, body: SegmentEdit, repo=Depends(get_repo)):
 # ---------------------------------------------------------------- AI 에게 시키기 (제안 → 관리자가 골라 적용)
 
 @guarded.post("/ai/plan", response_model=AdminAiPlan)
-def ai_plan(body: AdminAiAsk, repo=Depends(get_repo), limit=Depends(get_ai_limit)):
+def ai_plan(body: AdminAiAsk, repo=Depends(get_repo), limit=Depends(get_admin_ai_limit)):  # 방문자와 따로 셈
     try:
         return admin_ai.plan(body.message, repo.list_packing(), repo.list_bike_spots(), limit=limit)
     except gemini.AiLimited as e:
