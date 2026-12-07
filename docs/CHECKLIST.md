@@ -1005,4 +1005,14 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 |---|---|
 | 원인: 사이트 질문·일정 AI 가 "자동 답변" 으로 바뀜 — 배포 `/api/ask`·`/bike/ask` 가 `reason: day`(같은 IP 하루 30번 다 씀). 키는 있음 | ✅ 배포 주소 직접 호출 |
 | 한도 1분 5→10, 하루 30→300, 전체 500→3000. 두 서버(`bike/api/_limit.py`, `api/services/ai_limit.py`)·`docs/api.md`·README 같은 값 | ✅ pytest 124건, unittest 16건 |
-| 배포 뒤 같은 IP 로 다시 물으면 AI 답 | ⏳ 푸시 뒤 확인 |
+| 배포 뒤 같은 IP 로 다시 물으면 AI 답 | ⏳ d9c891a 배포가 Vercel "Deployment rate limited — retry in 24 hours"(무료 요금제 하루 배포 횟수)로 실패. 배포 서버는 아직 하루 30번 — 내일 다시 배포한 뒤 확인 |
+
+### 날씨 표시를 바람 창으로 잇기 (2026-12-07)
+
+| 항목 | 확인 |
+|---|---|
+| 첫 화면 "오늘 제주시 날씨" 카드를 누르면 `wind.html` 새 탭 (3번 배너와 같게), 멈춤 버튼은 그대로 | ✅ 5500번 DOM: href wind.html, target _blank |
+| "함께 쓰면 좋은 곳" 의 기상청 링크 → "구간 바람·날씨"(`wind.html`) | ✅ |
+| 첫 화면·일정·루트 창 아래 "출발 전 실제 길과 날씨를 확인하세요" 의 "날씨" 를 `wind.html` 링크로 | ✅ |
+| 배포 사이트 | ⏳ Vercel 하루 배포 횟수 초과로 내일 배포 |
+| `node --test bike/` 51건, `unittest` 16건 | ✅ |
