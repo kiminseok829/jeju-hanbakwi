@@ -186,6 +186,7 @@ class BikePlanDay(BaseModel):
     max_height: int
     level: str
     tip: str = ""
+    points: list[list[float]] = []    # 그날 달리는 길 [[위도, 경도], …] (앱 전체 루트 지도가 그림)
 
 
 class BikePlanResponse(BaseModel):
@@ -197,6 +198,7 @@ class BikePlanResponse(BaseModel):
     notice: str | None = None         # AI 사용량 한도에 걸렸으면 까닭 (그때 source 는 local, 거리로만 나눔)
     start: int
     trip_name: str
+    fine: bool = False                # 쉼터·포구에서도 하루를 끝내는 "세밀한" 목록으로 나눴는지
     days: list[BikePlanDay]
 
 

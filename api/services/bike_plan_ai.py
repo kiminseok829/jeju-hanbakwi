@@ -10,8 +10,8 @@ import math
 
 from services import gemini
 from services.bike_plan import (
-    anchored_split, days_from_ends, ends_from_ids, max_days, make_stops, mentions_days, min_days,
-    parse_days, parse_max_km, public, rule_tip, split_even, trip_name,
+    anchored_split, build_loop, days_from_ends, ends_from_ids, fine_stops, max_days, make_stops, mentions_days, min_days,
+    parse_days, parse_max_km, places_from, public, rule_tip, slice_loop, split_even, trip_name, wants_fine,
 )
 
 MAX_MESSAGE = 300
@@ -19,7 +19,8 @@ MAX_HISTORY = 8
 PLAN_TIMEOUT = 20  # 일정은 답이 길어 질문보다 조금 더 기다립니다(초)
 
 SYSTEM_PROMPT = """너는 제주 자전거 일주(인증센터 10곳) 일정을 짜 주는 친절한 도우미다.
-FACTS 에 "멈출 수 있는 곳"(인증센터, 출발점에서 몇 km)·구간·지금 일정과, 화면이 미리 계산한 표가 있다. 하루는 인증센터에서 끝낸다.
+FACTS 에 "멈출 수 있는 곳"(출발점에서 몇 km)·구간·지금 일정과, 서버가 미리 계산한 표가 있다.
+하루는 인증센터(id 가 C 로 시작)에서 끝내는 것이 기본이고, 멈출 수 있는 곳에 쉼터·포구가 있으면 거기서도 끝낼 수 있다.
 
 먼저 사용자의 말이 어떤 종류인지 action 으로 고른다. 거리 계산은 서버가 하므로 너는 직접 더하거나 나누지 않는다.
 - "keep": 하루 나누기는 그대로 두고 한마디만 쓰거나 고칠 때. (처음 일정 짜기, "한마디 다시 써 줘", 일정과 상관없는 질문 등)
@@ -39,7 +40,8 @@ def build_facts(stops, segments, checkpoints, plan, days, start_name) -> str:
     names = {c["id"]: c["name"] for c in checkpoints}
     n_max = max_days(stops)
     table = []
-    for d in range(1, n_max + 1):
+    # 세밀한 목록은 날 수가 많아서 1~10일과 지금 날 수 근처만 (웹 plan.js 와 같음 — 표가 너무 길어지지 않게)
+    for d in sorted({*range(1, min(n_max, 10) + 1), *range(max(1, days - 2), min(n_max, days + 2) + 1)}):
         p = split_even(stops, d, segments)
         ids = ",".join(x["to_id"] for x in p)
         kms = "·".join(f"{x['km']:g}" for x in p)
@@ -63,25 +65,42 @@ def build_facts(stops, segments, checkpoints, plan, days, start_name) -> str:
     ])
 
 
-def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit) -> dict:
+def _current(stops: list[dict], current_in: list[dict], days: int, segments: list[dict]) -> list[dict]:
+    """화면이 보낸 지금 일정(날마다 끝나는 곳 id) → 날짜별 일정. 못 쓰면 days 일로 고르게."""
+    ends = ends_from_ids([c.get("to_id") for c in current_in], stops) if current_in else None
+    if not ends:
+        return split_even(stops, days, segments)
+    current = days_from_ends(stops, ends, segments)
+    for d, c in zip(current, current_in):
+        d["tip"] = str(c.get("tip") or "")[:120]
+    return current
+
+
+def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit,
+              route: dict | None = None, spots: list[dict] = (), landmarks: list[dict] = ()) -> dict:
     """req: {message, days, start, current: [{to_id, tip}], history: [{role, text}], auto}.
     limit: AI 사용량 확인 함수. 한도면 거리로만 나누고 notice(까닭)를 붙입니다.
+    route(구간 id → 길 점)·spots·landmarks 가 있으면 "세밀한 조절"(쉼터·포구에서도 하루를 끝냄)을 할 수 있고,
+    날마다 그날 길(points)을 붙여 돌려줍니다.
 
-    돌려주는 값: {reply, summary, notes, source, model, notice, start, trip_name, days: [...]}
+    돌려주는 값: {reply, summary, notes, source, model, notice, start, trip_name, fine, days: [...]}
     """
     message = str(req.get("message", "")).strip()[:MAX_MESSAGE]
     auto = bool(req.get("auto"))  # 화면이 저절로 보낸 말(처음 열 때·조건 바꿀 때) — 사용자의 말로 읽지 않음
-    stops = make_stops(checkpoints, segments, int(req.get("start") or 1))
-    start_id = int(stops[0]["id"][1:])
-    n_max = max_days(stops)
-    days = max(1, min(int(req.get("days") or 3), n_max))
+    cp_stops = make_stops(checkpoints, segments, int(req.get("start") or 1))
+    start_id = int(cp_stops[0]["id"][1:])
+    loop = build_loop(route, segments, start_id) if route else None
+    all_stops = fine_stops(cp_stops, loop, places_from(list(spots), list(landmarks))) if loop else cp_stops
 
     current_in = req.get("current") or []
-    ends = ends_from_ids([c.get("to_id") for c in current_in], stops) if current_in else None
-    current = days_from_ends(stops, ends, segments) if ends else split_even(stops, days, segments)
-    if ends:
-        for d, c in zip(current, current_in):
-            d["tip"] = str(c.get("tip") or "")[:120]
+    asked = int(req.get("days") or 3)
+    # 세밀하게: 사용자가 그렇게 말했거나, 지금 일정이 이미 쉼터·포구에서 끝나거나, 인증센터만으로는 모자란 날 수
+    fine = ((not auto and wants_fine(message)) or asked > max_days(cp_stops)
+            or any(not str(c.get("to_id", "C")).startswith("C") for c in current_in))
+    stops = all_stops if fine else cp_stops
+    n_max = max_days(stops)
+    days = max(1, min(asked, n_max))
+    current = _current(stops, current_in, days, segments)
 
     history = [h for h in (req.get("history") or []) if isinstance(h, dict)][-MAX_HISTORY:]
     talk = "\n".join(f"{'사용자' if h.get('role') == 'user' else '도우미'}: {str(h.get('text', ''))[:MAX_MESSAGE]}" for h in history)
@@ -111,7 +130,7 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit
         if need == math.inf:
             action = "keep"
             gap = max(stops[k + 1]["km"] - stops[k]["km"] for k in range(len(stops) - 1))
-            cap_reply = f"인증센터 사이가 가장 먼 곳이 {gap:.1f}km 라 하루 {cap:g}km 이하로는 나눌 수 없어요. 일정은 그대로 뒀어요."
+            cap_reply = f"{'멈출 수 있는 곳' if stops is not cp_stops else '인증센터'} 사이가 가장 먼 곳이 {gap:.1f}km 라 하루 {cap:g}km 이하로는 나눌 수 없어요. 일정은 그대로 뒀어요."
         else:
             base = count if said_days and count else len(current)
             longest = max(d["km"] for d in split_even(stops, base, segments))
@@ -120,6 +139,12 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit
             cap_reply = f"하루 {round(cap)}km 이하가 되도록 {trip_name(count)}로 나눴어요."
     elif not said_days and action == "rebalance":
         count = len(current)  # "다시 고르게 나눠 줘" 는 같은 날 수로 (AI 가 날을 멋대로 늘리는 일이 있어서)
+
+    # 인증센터만으로는 끊을 수 없는 날 수면 쉼터·포구에서도 멈추게 바꿈 (웹의 autoFine)
+    if action == "rebalance" and count and count > n_max and stops is cp_stops and all_stops is not cp_stops:
+        notes.append(f"인증센터는 {max_days(cp_stops)}곳 사이라 {trip_name(count)}은 인증센터에서만 끊을 수 없어서, 쉼터·포구에서도 멈추도록 나눴어요.")
+        stops, n_max = all_stops, max_days(all_stops)
+        current = _current(stops, current_in, len(current), segments)
 
     # AI 의 도착지·한마디 (지어낸 곳은 버림)
     ai_ends = ends_from_ids([d.get("to") for d in ai_days if isinstance(d, dict)], stops)
@@ -131,7 +156,7 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit
     plan = None
     if action == "rebalance" and count:
         if count > n_max:
-            notes.append(f"하루는 인증센터에서 끝나서 {trip_name(n_max)}까지 나눌 수 있어요. 쉼터·포구에서 멈추는 더 긴 일정은 웹의 AI 일정에서 짤 수 있어요.")
+            notes.append(f"멈출 수 있는 곳이 {n_max}곳 사이라 {trip_name(n_max)}까지 나눌 수 있어요.")
         plan = split_even(stops, count, segments)
     elif action == "custom" and ai_plan:
         anchors = [] if auto else [(d["day"], d["_to"]) for d in ai_plan[:-1] if d["to_name"] and d["to_name"] in message]
@@ -160,13 +185,17 @@ def make_plan(req: dict, checkpoints: list[dict], segments: list[dict], *, limit
     elif cap_reply:
         reply = cap_reply
     elif overridden:
-        reply = f"{trip_name(len(plan))}로 인증센터에서 하루를 마치게 가장 고르게 나눴어요."
+        how = "쉼터·포구에서도 멈추게" if any(not d["to_id"].startswith("C") for d in plan[:-1]) else "인증센터에서 하루를 마치게"
+        reply = f"{trip_name(len(plan))}로 {how} 가장 고르게 나눴어요."
     else:
         reply = ai_reply or "일정을 짰어요. 아래에서 확인해 보세요."
 
     same = [d["to_id"] for d in plan] == [d["to_id"] for d in current]
     summary = " · ".join(f"{d['day']}일차 {d['km']:g}km" for d in plan) + ("  (하루 나누기는 그대로예요)" if same and not auto else "")
+    if loop:
+        for d in plan:
+            d["points"] = slice_loop(loop, d["_from_km"], d["_to_km"])  # 앱 전체 루트 지도가 그날 길을 그림
     return {
         "reply": reply, "summary": summary, "notes": notes, "source": source, "model": model, "notice": notice,
-        "start": start_id, "trip_name": trip_name(len(plan)), "days": public(plan),
+        "start": start_id, "trip_name": trip_name(len(plan)), "fine": stops is not cp_stops, "days": public(plan),
     }

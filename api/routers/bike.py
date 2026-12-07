@@ -143,4 +143,8 @@ def ask(body: BikeAskRequest, repo=Depends(get_repo), limit=Depends(get_ai_limit
 @router.post("/plan", response_model=BikePlanResponse)
 def plan(body: BikePlanRequest, repo=Depends(get_repo), limit=Depends(get_ai_limit)):
     """AI 일정: 대화로 받은 말에 맞춰 날마다 어디까지 갈지 나누고 한마디를 붙입니다."""
-    return bike_plan_ai.make_plan(body.model_dump(), repo.list_checkpoints(), _segments(repo), limit=limit)
+    road = bike_route.load()  # 길·포구가 있어야 쉼터·포구에서도 하루를 끝낼 수 있음
+    return bike_plan_ai.make_plan(
+        body.model_dump(), repo.list_checkpoints(), _segments(repo), limit=limit,
+        route={s["id"]: s["points"] for s in road["segments"]}, spots=repo.list_bike_spots(), landmarks=road["landmarks"],
+    )
