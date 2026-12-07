@@ -51,18 +51,18 @@ def segment_detail(segment_id: int, repo=Depends(get_repo)):
 @router.get("/segments/{segment_id}/recommend", response_model=BikeRecommend)
 def recommend(
     segment_id: int,
-    exclude: str | None = Query(default=None, max_length=30, description="방금 본 랜드마크 id (다른 곳 추천받기)"),
+    exclude: str | None = Query(default=None, max_length=200, description="방금 본 대표 곳 id 들, 쉼표로 구분 (다른 곳 추천받기)"),
     repo=Depends(get_repo),
     limit=Depends(get_ai_limit),
 ):
-    """구간의 쉬어 갈 곳: 랜드마크 하나를 무작위로 + AI 가 들를 이유와 나머지 곳의 순서를 정함."""
+    """구간의 쉬어 갈 곳: AI 가 대표 4곳과 들를 이유, 나머지 곳의 순서를 정함 (AI 를 못 쓰면 무작위)."""
     row = repo.get_segment(segment_id)
     if row is None:
         raise HTTPException(status_code=404, detail="구간을 찾을 수 없습니다.")
     names = {c["id"]: c["name"] for c in repo.list_checkpoints()}
     seg = build_segment(row, names)
     picked = bike_spots_ai.recommend(f"{seg['from_name']} → {seg['to_name']}", repo.list_bike_spots(segment_id=segment_id),
-                                     random.Random(), exclude, limit=limit)
+                                     random.Random(), set(filter(None, (exclude or "").split(","))), limit=limit)
     return {"segment_id": segment_id, **picked}
 
 

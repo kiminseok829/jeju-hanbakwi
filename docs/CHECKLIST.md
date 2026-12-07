@@ -889,3 +889,6 @@ AI 주소(`/api/ask`·`/api/plan`)를 누가 몰아 불러도 AI 할당량·요�
 | 새로 더한 곳의 소개는 TourAPI 소개글을 줄인 것, 라이더 한마디는 비움(지어내지 않음) | ✅ 소개 빈 곳 0 |
 | `seed_bike.sql` 다시 만듦 (뺀 곳은 delete), 로컬 Docker DB 에 넣음 → `/bike/spots` 231곳 | ✅ |
 | 배포 DB(클라우드 Supabase)에 넣기 | ⏳ 화면·서버 작업을 마친 뒤 SQL Editor 에서 실행 |
+| 서버 `/bike/segments/{id}/recommend`: 대표 1곳 → 4곳(`picks`), AI 가 고름(못 쓰면 무작위), `exclude` 는 쉼표로 여러 곳 | ✅ pytest 6건(가게 제외·뺄 곳·모자라면 채움·지어낸 곳 버림) / 실제 Gemini: 1·3·4·6·10구간 4곳씩 4~7초 |
+| AI 에게는 대표 4곳 이유만 받음 (30곳 이유를 다 쓰게 하면 10초를 넘겨 AI 를 못 씀), 나머지 곳은 소개글 | ✅ 10구간(30곳)이 무작위로 떨어지던 것이 AI 로 |
+| 예전 칸 `landmark`(=picks[0]) · `more` 는 그대로 — 앱(Flutter)은 고치지 않아도 됨 | ✅ pytest / ⏳ 앱 화면은 열어 보지 않음 |

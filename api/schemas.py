@@ -197,13 +197,15 @@ class BikeSpotPick(BikeSpot):
 
 
 class BikeRecommend(BaseModel):
-    """구간 추천: 무작위 랜드마크 하나 + 나머지 곳(둘러보기 좋은 순서). 가게는 언제나 맨 뒤."""
+    """구간 추천: 대표 4곳(picks) + 나머지 곳(둘러보기 좋은 순서). 가게는 대표가 되지 않고 언제나 맨 뒤.
+    landmark(=picks[0]) 와 more(landmark 를 뺀 나머지) 는 예전 화면·앱을 위해 남긴 칸."""
     segment_id: int
+    picks: list[BikeSpotPick] = []
     landmark: BikeSpotPick | None = None
     more: list[BikeSpotPick] = []
     source: str                       # ai · local
     model: str | None = None
-    notice: str | None = None         # AI 사용량 한도에 걸렸으면 까닭 (그때 이유는 라이더 한마디)
+    notice: str | None = None         # AI 사용량 한도에 걸렸으면 까닭 (그때 이유는 라이더 한마디·설명)
 
 
 # ---------------------------------------------------------------- 인증센터 근처 숙소
