@@ -87,4 +87,5 @@ async function fetchRecommend(seg, exclude) {
   return { landmark: toScreenSpot(data.landmark), more: data.more.map(toScreenSpot), reasons, source: data.source };
 }
 
-loadSpotsFromServer();
+// 쉼터 칸이 있는 첫 화면에서만. (wind.html 은 서버 주소 API_URL·DEPLOYED_API 만 쓰려고 이 파일을 불러서)
+if (document.getElementById("spots-source")) loadSpotsFromServer();

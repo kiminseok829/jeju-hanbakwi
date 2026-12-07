@@ -145,6 +145,9 @@ function showSlide(i) {
   $("caption-title").textContent = s.title;
   $("caption-sub").textContent = s.sub;
   $("caption-link").href = s.link;
+  // 바람 보기처럼 따로 쓰는 창은 새 탭으로 (첫 화면을 보던 자리를 잃지 않게)
+  if (s.newTab) { $("caption-link").target = "_blank"; $("caption-link").rel = "noopener"; }
+  else { $("caption-link").removeAttribute("target"); $("caption-link").removeAttribute("rel"); }
   $("slide-count").textContent = `${slideIndex + 1}/${SLIDES.length}`;
 
   // 진행 막대: 0 에서 100% 까지 SLIDE_MS 동안 늘어납니다.

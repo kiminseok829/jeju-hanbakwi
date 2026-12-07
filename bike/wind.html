@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>구간 바람 보기 — 자전거 탄 제주</title>
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="wind-page">
+  <!--
+    첫 화면 3번 배너("맞바람 구간은 대비하고 가요")를 누르면 새 탭으로 오는 창입니다.
+    날짜와 구간을 고르면 서버(/bike/wind)에 그날 낮 바람을 묻고, 코스 지도의 그 구간 가운데에 말풍선으로 보여 줍니다.
+    화면은 날씨 서비스를 직접 부르지 않습니다 (AGENTS.md).
+  -->
+  <header class="topbar solid">
+    <a class="logo" href="index.html"><img class="logo-mark" src="logo.svg" alt="" /> 자전거 탄 제주</a>
+    <nav class="menu">
+      <a href="index.html#packing">준비물</a>
+      <a href="index.html#profile-section">코스·경사</a>
+      <a href="index.html#stay">숙소</a>
+    </nav>
+  </header>
+
+  <main class="wrap wind-main">
+    <h1 class="wind-title">💨 구간 바람 보기</h1>
+    <p class="wind-lead">맞바람은 타 보기 전엔 얼마나 힘든지 몰라요. 고른 날 고른 구간의 낮 바람을 미리 보고 대비하세요.</p>
+
+    <div class="wind-pick">
+      <label>날짜 <select id="wind-date"></select></label>
+      <label>구간 <select id="wind-seg"></select></label>
+    </div>
+
+    <div class="wind-map" id="wind-map"></div>
+    <p class="wind-status" id="wind-status" role="status"></p>
+    <p class="wind-source" id="wind-source"></p>
+  </main>
+
+  <footer class="footer">
+    <p><b>자전거 탄 제주</b> · 학습용 화면 구성 예시</p>
+    <p class="muted">지도 © OpenStreetMap 기여자. 출발 전 실제 길과 날씨를 확인하세요.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="route.js"></script>
+  <script src="map.js"></script>
+  <script src="remote.js"></script>
+  <script src="wind-core.js"></script>
+  <script src="wind.js"></script>
+</body>
+</html>
