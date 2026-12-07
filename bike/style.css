@@ -733,15 +733,19 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .sky-cloudy .cloud { display: block; }
 .sky-overcast { background: linear-gradient(180deg, #2b3a52 0%, #4c5d78 60%, #7d8ca3 100%); }
 .sky-overcast .cloud { display: block; background: radial-gradient(ellipse at center, rgba(220, 228, 240, 0.45), rgba(220, 228, 240, 0) 70%); }
-/* 비: 어두운 남회색 + 비스듬히 떨어지는 빗줄기 */
+/* 비: 어두운 남회색 + 옅은 빗방울 */
 .sky-rain { background: linear-gradient(180deg, #0f1c2e 0%, #1f3350 60%, #34506f 100%); }
 .sky-rain .cloud { display: block; background: radial-gradient(ellipse at center, rgba(150, 170, 200, 0.35), rgba(150, 170, 200, 0) 70%); }
 .sky-rain .fall, .sky-snow .fall { display: block; inset: -20%; }
 .sky-rain .fall {
-  background-image: repeating-linear-gradient(105deg, rgba(190, 215, 255, 0) 0 14px, rgba(190, 215, 255, 0.35) 14px 15px, rgba(190, 215, 255, 0) 15px 34px);
-  background-size: 120px 120px; animation: rain-fall 0.6s linear infinite;
+  /* 비 온다는 느낌만: 짧고 옅은 빗방울이 드문드문, 천천히 (2026-12-07 "과하다" 해서 줄임) */
+  background-image:
+    radial-gradient(1px 7px at 12px 18px, rgba(200, 222, 255, 0.5), transparent),
+    radial-gradient(1px 5px at 40px 52px, rgba(200, 222, 255, 0.35), transparent);
+  background-size: 73px 97px, 59px 83px;
+  animation: rain-fall 1.6s linear infinite;
 }
-@keyframes rain-fall { to { background-position: -32px 120px; } }
+@keyframes rain-fall { to { background-position: -8px 97px, -6px 83px; } }
 /* 눈: 남회색 + 천천히 내리는 눈송이 */
 .sky-snow { background: linear-gradient(180deg, #24344d 0%, #4a5f80 60%, #8ea3c2 100%); }
 .sky-snow .fall {
