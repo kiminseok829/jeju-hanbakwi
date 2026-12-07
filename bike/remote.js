@@ -71,20 +71,23 @@ async function loadSpotsFromServer() {
     showSpotsSource("내장 자료로 보는 중 (서버 연결 안 됨)", false);
   }
 }
-
+// 구간 추천(AI 가 고른 대표 4곳 + 나머지) — app.js 의 requestPick 이 부릅니다.
 // 구간 추천(무작위 랜드마크 + AI 가 정한 이유·순서) — app.js 의 requestPick 이 부릅니다.
-// seg 는 화면 기준 0~9, 서버는 1~10. 돌려주는 값: { landmark, more, reasons: {id: 이유}, source }
-async function fetchRecommend(seg, exclude) {
-  const q = exclude ? `?exclude=${encodeURIComponent(exclude)}` : "";
+// seg 는 화면 기준 0~9, 서버는 1~10.
+// exclude: 방금 본 대표 곳 id 목록 ("다른 곳 추천받기"). → { picks, rest, reasons, source }
+async function fetchRecommend(seg, exclude = []) {
+  const q = exclude.length ? `?exclude=${encodeURIComponent(exclude.join(","))}` : "";
   // AI 모델 두 개를 차례로 써 볼 수 있어 넉넉히 기다립니다.
   const res = await apiGet(`/bike/segments/${seg + 1}/recommend${q}`, 25000);
   if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
   const data = await res.json();
-  if (!data.landmark) return { landmark: null, more: [], reasons: {}, source: data.source };
+  // picks 가 없는 예전 서버면 landmark 하나를 대표로
+  const picks = data.picks && data.picks.length ? data.picks : data.landmark ? [data.landmark] : [];
+  const pickIds = new Set(picks.map((s) => s.id));
   const reasons = {};
-  // AI 가 쓴 이유만 따로 보여 줍니다. (자동 추천의 이유는 라이더 한마디라 카드에 이미 있음)
-  if (data.source === "ai") [data.landmark, ...data.more].forEach((s) => { if (s.reason) reasons[s.id] = s.reason; });
-  return { landmark: toScreenSpot(data.landmark), more: data.more.map(toScreenSpot), reasons, source: data.source };
+  // AI 가 쓴 대표 이유만 따로 보여 줍니다. (나머지 곳의 이유는 소개글이라 카드에 이미 있음)
+  if (data.source === "ai") picks.forEach((s) => { if (s.reason) reasons[s.id] = s.reason; });
+  return { picks: picks.map(toScreenSpot), rest: data.more.filter((s) => !pickIds.has(s.id)).map(toScreenSpot), reasons, source: data.source };
 }
 
 // 쉼터 칸이 있는 첫 화면에서만. (wind.html 은 서버 주소 API_URL·DEPLOYED_API 만 쓰려고 이 파일을 불러서)
