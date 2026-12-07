@@ -80,6 +80,11 @@ class FakeRepo:
         self.spots = [dict(spot) for spot in SPOTS]
         self.quota_answer = "ok"   # take_ai_quota 가 돌려줄 답 (테스트에서 'day' 등으로 바꿈)
         self.quota_calls = []      # 누구(who)로 몇 번 셌는지
+        # 관리자 주소가 고치고 지우므로 테스트마다 따로 복사해 둡니다 (다른 테스트에 번지지 않게)
+        self.bike_checkpoints = [dict(c) for c in BIKE_CHECKPOINTS]
+        self.bike_segments = [dict(s) for s in BIKE_SEGMENTS]
+        self.bike_spots = [dict(s) for s in BIKE_SPOTS]
+        self.bike_packing = [dict(p) for p in BIKE_PACKING]
 
     # ---------- AI 사용량 ----------
     def take_ai_quota(self, who, per_minute, per_day, total_day):
@@ -97,20 +102,42 @@ class FakeRepo:
 
     # ---------- 자전거 일주 ----------
     def list_checkpoints(self):
-        return [dict(c) for c in BIKE_CHECKPOINTS]
+        return [dict(c) for c in self.bike_checkpoints]
 
     def list_segments(self):
-        return [dict(s) for s in BIKE_SEGMENTS]
+        return [dict(s) for s in self.bike_segments]
 
     def get_segment(self, segment_id):
-        return next((dict(s) for s in BIKE_SEGMENTS if s["id"] == segment_id), None)
+        return next((dict(s) for s in self.bike_segments if s["id"] == segment_id), None)
 
     def list_bike_spots(self, segment_id=None, kind=None):
-        items = [s for s in BIKE_SPOTS if (segment_id is None or s["segment_id"] == segment_id) and (not kind or s["kind"] == kind)]
+        items = [s for s in self.bike_spots if (segment_id is None or s["segment_id"] == segment_id) and (not kind or s["kind"] == kind)]
         return [dict(s) for s in sorted(items, key=lambda s: s["ord"])]
 
     def get_bike_spot(self, spot_id):
-        return next((dict(s) for s in BIKE_SPOTS if s["id"] == spot_id), None)
+        return next((dict(s) for s in self.bike_spots if s["id"] == spot_id), None)
 
     def list_packing(self, surprise=None):
-        return [dict(p) for p in BIKE_PACKING if surprise is None or p["surprise"] == surprise]
+        return [dict(p) for p in self.bike_packing if surprise is None or p["surprise"] == surprise]
+
+    # ---------- 관리자: 추가 · 고치기 · 지우기 ----------
+    def _table(self, name):
+        return {"bike_spots": self.bike_spots, "bike_packing": self.bike_packing,
+                "bike_checkpoints": self.bike_checkpoints, "bike_segments": self.bike_segments}[name]
+
+    def insert_row(self, table, row):
+        self._table(table).append(dict(row))
+        return dict(row)
+
+    def update_row(self, table, row_id, fields):
+        for row in self._table(table):
+            if row["id"] == row_id:
+                row.update(fields)
+                return dict(row)
+        return None
+
+    def delete_row(self, table, row_id):
+        rows = self._table(table)
+        before = len(rows)
+        rows[:] = [r for r in rows if r["id"] != row_id]
+        return len(rows) < before

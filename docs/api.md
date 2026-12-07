@@ -83,6 +83,16 @@
 | GET | `/bike/wind` | - | 고른 날·고른 구간의 낮 바람과 맞바람·옆바람·뒷바람 |
 | POST | `/bike/ask` | - | 자전거 일주 AI 질문 (짧은 답 + 이어서 볼 항목) |
 | POST | `/bike/plan` | - | 자전거 AI 일정 짜기·대화로 고치기 |
+| POST | `/bike/admin/login` | - | 관리자 로그인 → 토큰 (아래 "관리자") |
+| GET | `/bike/admin/me` | 관리자 | 토큰이 아직 쓸 수 있는지 |
+| GET · POST | `/bike/admin/spots` | 관리자 | 쉼터 찾기(`q`, `segment`) · 추가 |
+| PUT · DELETE | `/bike/admin/spots/{id}` | 관리자 | 쉼터 고치기 · 지우기 |
+| GET · POST | `/bike/admin/packing` | 관리자 | 준비물 찾기(`q`) · 추가 |
+| PUT · DELETE | `/bike/admin/packing/{id}` | 관리자 | 준비물 고치기 · 지우기 |
+| GET | `/bike/admin/checkpoints` | 관리자 | 인증센터 찾기(`q`) |
+| PUT | `/bike/admin/checkpoints/{id}` | 관리자 | 인증센터 고치기 |
+| GET | `/bike/admin/segments` | 관리자 | 구간 찾기(`q`) |
+| PUT | `/bike/admin/segments/{id}` | 관리자 | 구간 고치기 |
 
 ## 자전거 일주 (my-jeju 주제)
 
@@ -267,6 +277,21 @@
 - `to_id` 는 `C{인증센터 id}`. 마지막 날은 출발 인증센터로 돌아옵니다.
 - 사용자가 날 수를 말하지 않았는데 AI 가 날을 바꾸면 서버가 원래 날 수로 되돌리고 `reply` 도 결과에 맞게 고쳐 씁니다.
 - `source` 가 `local` 이면 AI 없이 말에서 날 수("2박 3일", "하루 더")·최대 거리("하루 60km 이하")만 읽어 나눈 것입니다.
+
+### 관리자 (`/bike/admin/...`)
+
+화면은 `bike/admin.html`. 관리자 계정은 하나이고 아이디·비밀번호는 `api/.env` 의 `ADMIN_USERNAME` · `ADMIN_PASSWORD` 에만 둡니다(코드·화면에 적지 않음).
+
+- `POST /bike/admin/login` 요청 `{ "username": "...", "password": "..." }` → `{ "token": "...", "expires_in": 43200 }` (12시간)
+  - 틀리면 `401`, `.env` 에 관리자 계정이 비어 있으면 `503`.
+- 나머지 주소는 머리글 `Authorization: Bearer <token>` 이 필요합니다. **메뉴를 숨기는 것이 아니라 서버가 막습니다.**
+  - 머리글이 없으면 `401`, 토큰이 틀렸거나 기한이 지났으면 `403`.
+  - 비밀번호를 바꾸면 그전에 받은 토큰은 모두 `403` 이 됩니다.
+- 찾기 `q`: 글자가 들어 있으면 나옴(대소문자 무시). 쉼터는 이름·주소·분류·설명, 준비물은 이름·분류·이유, 인증센터는 이름·동네, 구간은 출발·도착 이름·메모에서 찾습니다. 응답은 `{ "items": [...], "total": n }`.
+- 쉼터·준비물: `POST` → `201` 만든 것 (같은 `id` 가 있으면 `409`), `PUT` → 고친 것 (없으면 `404`), `DELETE` → `204` (없으면 `404`). 본문은 위 `BikeSpot`(`ord` 길에서 만나는 순서 포함) · `PackingItem` 과 같은 필드.
+- 인증센터·구간은 서로 이어져 있어(구간이 인증센터를 가리킴) **고치기만** 합니다. 추가·삭제는 코스가 끊기므로 만들지 않았습니다.
+  - 인증센터 `PUT` 본문: `name`, `area`, `lat`, `lng`, `tags`, `stay_note`
+  - 구간 `PUT` 본문: `km`, `kakao_km`, `minutes`, `kcal`, `note` (출발·도착·고도 자료는 고치지 않음)
 
 ### AI 사용량 제한 (`/bike/ask` · `/bike/plan` · `/bike/segments/{id}/recommend`)
 

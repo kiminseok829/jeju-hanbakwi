@@ -246,3 +246,92 @@ class BikeWind(BaseModel):
     relative: str                     # 맞바람 · 옆바람 · 뒷바람
     strength: str                     # 약한 바람 · 꽤 센 바람 · 강한 바람
     source: str                       # open-meteo-kma · open-meteo(KMA 값이 비어 기본 모델로 받음)
+
+
+# ---------------------------------------------------------------- 관리자 (/bike/admin)
+
+class AdminLogin(BaseModel):
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+class AdminToken(BaseModel):
+    token: str
+    expires_in: int                   # 몇 초 동안 쓸 수 있는지
+
+
+class AdminOk(BaseModel):
+    ok: bool
+
+
+class BikeSpotIn(BaseModel):
+    """관리자가 쉼터를 만들거나 고칠 때 보내는 값 (bike_spots 표의 칸과 같음)."""
+    id: str = Field(min_length=1, max_length=20)
+    segment_id: int = Field(ge=1, le=10)
+    name: str = Field(min_length=1, max_length=100)
+    address: str = Field(default="", max_length=200)
+    lat: float | None = Field(default=None, ge=33.0, le=34.0)    # 제주 안쪽만
+    lng: float | None = Field(default=None, ge=126.0, le=127.0)
+    kind: str = Field(min_length=1, max_length=20)
+    detour: str = Field(min_length=1, max_length=20)
+    stay_min: int = Field(default=20, ge=0, le=600)
+    description: str = Field(default="", max_length=1000)
+    rider_tip: str = Field(default="", max_length=300)
+    image_url: str | None = Field(default=None, max_length=500)
+    image_credit: str | None = Field(default=None, max_length=200)
+    image_source_url: str | None = Field(default=None, max_length=500)
+    ord: int = Field(default=0, ge=0, le=999)
+    featured: bool = False
+
+
+class AdminSpot(BikeSpotIn):
+    pass
+
+
+class AdminSpotList(BaseModel):
+    items: list[AdminSpot]
+    total: int
+
+
+class PackingIn(BaseModel):
+    id: int = Field(ge=1, le=999)
+    category: str = Field(min_length=1, max_length=50)
+    icon: str = Field(default="", max_length=10)
+    name: str = Field(min_length=1, max_length=100)
+    why: str = Field(default="", max_length=300)
+    surprise: bool = False
+
+
+class CheckpointEdit(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+    area: str = Field(min_length=1, max_length=50)
+    lat: float = Field(ge=33.0, le=34.0)
+    lng: float = Field(ge=126.0, le=127.0)
+    tags: list[str] = Field(default=[], max_length=10)
+    stay_note: str = Field(default="", max_length=300)
+
+
+class CheckpointList(BaseModel):
+    items: list[Checkpoint]
+    total: int
+
+
+class SegmentEdit(BaseModel):
+    km: float = Field(gt=0, le=100)
+    kakao_km: float | None = Field(default=None, gt=0, le=100)
+    minutes: int | None = Field(default=None, ge=0, le=1000)
+    kcal: int | None = Field(default=None, ge=0, le=10000)
+    note: str = Field(default="", max_length=300)
+
+
+class AdminSegment(SegmentEdit):
+    id: int
+    from_checkpoint: int
+    to_checkpoint: int
+    from_name: str = ""
+    to_name: str = ""
+
+
+class AdminSegmentList(BaseModel):
+    items: list[AdminSegment]
+    total: int

@@ -13,6 +13,10 @@
   list_bike_spots(segment_id=None, kind=None) → 쉬어 가기 좋은 곳 목록
   get_bike_spot(spot_id) → 한 곳 또는 None
   list_packing(surprise=None) → 준비물 목록 (id 순)
+  관리자 (자전거 표 4개만)
+  insert_row(table, row) → 만든 줄
+  update_row(table, row_id, fields) → 고친 줄 또는 None(없음)
+  delete_row(table, row_id) → 지웠으면 True
   AI 사용량
   take_ai_quota(who, per_minute, per_day, total_day) → 'ok' · 'minute' · 'day' · 'total'
 """
@@ -76,6 +80,25 @@ class SupabaseRepo:
         if surprise is not None:
             query = query.eq("surprise", surprise)
         return query.order("id").execute().data
+
+    # ---------- 관리자: 추가 · 고치기 · 지우기 ----------
+    # 표 이름을 밖에서 받으므로 정해 둔 표만 허락합니다 (관광지·사용자 표는 관리자 화면이 건드리지 않음)
+    ADMIN_TABLES = {"bike_spots", "bike_packing", "bike_checkpoints", "bike_segments"}
+
+    def _admin_table(self, table: str):
+        if table not in self.ADMIN_TABLES:
+            raise ValueError(f"관리자가 고칠 수 없는 표: {table}")
+        return self.db.table(table)
+
+    def insert_row(self, table: str, row: dict):
+        return self._admin_table(table).insert(row).execute().data[0]
+
+    def update_row(self, table: str, row_id, fields: dict):
+        data = self._admin_table(table).update(fields).eq("id", row_id).execute().data
+        return data[0] if data else None
+
+    def delete_row(self, table: str, row_id) -> bool:
+        return bool(self._admin_table(table).delete().eq("id", row_id).execute().data)
 
     # ---------- AI 사용량 ----------
     def take_ai_quota(self, who: str, per_minute: int, per_day: int, total_day: int) -> str:
