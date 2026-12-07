@@ -37,7 +37,22 @@ def test_steepest_is_none_when_flat_or_no_length():
 def test_checkpoints(client):
     body = client.get("/bike/checkpoints").json()
     assert [c["name"] for c in body] == ["용두암", "송악산", "법환바당"]
-    assert set(body[0]) == {"id", "name", "area", "lat", "lng", "tags", "stay_note"}   # 카카오 좌표는 내보내지 않음
+    assert set(body[0]) == {"id", "name", "area", "lat", "lng", "tags", "stay_note",   # 카카오 좌표는 내보내지 않음
+                            "image_url", "image_credit", "image_source_url", "photo_note"}
+
+
+def test_checkpoints_have_web_photos(client):
+    """숙소 카드 사진: 웹과 같은 사진을 웹 배포 주소에서, 출처와 함께."""
+    first = client.get("/bike/checkpoints").json()[0]
+    assert first["image_url"] == "https://jeju-hanbakwi-bike.vercel.app/images/checkpoints/T228853.jpg"
+    assert first["image_credit"] == "한국관광공사 · 공공누리 제1유형"
+    assert first["photo_note"] == "용두암"
+
+
+def test_unknown_checkpoint_has_no_photo():
+    from services.checkpoint_photos import with_photo
+    got = with_photo({"id": 99, "name": "없는 곳"})
+    assert got["image_url"] is None and got["photo_note"] is None and got["name"] == "없는 곳"
 
 
 def test_segments_have_names_and_calculated_values(client):

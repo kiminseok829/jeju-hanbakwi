@@ -15,6 +15,7 @@ from schemas import (
 )
 from services import bike_ask, bike_plan_ai, bike_spots_ai, bike_stays, bike_wind
 from services.bike import build_segment, summarize
+from services.checkpoint_photos import with_photo
 from services.paging import MAX_LIMIT, page, spot_key
 
 router = APIRouter(prefix="/bike", tags=["자전거 일주"])
@@ -32,7 +33,7 @@ def summary(repo=Depends(get_repo)):
 
 @router.get("/checkpoints", response_model=list[Checkpoint])
 def checkpoints(repo=Depends(get_repo)):
-    return repo.list_checkpoints()
+    return [with_photo(c) for c in repo.list_checkpoints()]
 
 
 @router.get("/segments", response_model=list[Segment])

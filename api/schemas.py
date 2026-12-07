@@ -44,6 +44,11 @@ class Checkpoint(BaseModel):
     lng: float
     tags: list[str] = []
     stay_note: str = ""
+    # 숙소 카드 사진 (services/checkpoint_photos.py). 관리자 목록에는 없어서 비워 둘 수 있게
+    image_url: str | None = None
+    image_credit: str | None = None
+    image_source_url: str | None = None
+    photo_note: str | None = None
 
 
 class Steepest(BaseModel):

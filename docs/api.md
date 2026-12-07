@@ -108,8 +108,15 @@
 
 ```json
 { "id": 1, "name": "용두암", "area": "용두암", "lat": 33.5152, "lng": 126.5111,
-  "tags": ["호텔", "맛집", "저렴함"], "stay_note": "출발·도착점. 공항과 가깝고 ..." }
+  "tags": ["호텔", "맛집", "저렴함"], "stay_note": "출발·도착점. 공항과 가깝고 ...",
+  "image_url": "https://jeju-hanbakwi-bike.vercel.app/images/checkpoints/T228853.jpg",
+  "image_credit": "한국관광공사 · 공공누리 제1유형",
+  "image_source_url": "https://www.kogl.or.kr/info/licenseType1.do",
+  "photo_note": "용두암" }
 ```
+
+- `image_url`·`image_credit`·`image_source_url`·`photo_note`: 숙소 카드에 쓰는 인증센터 근처 관광지 사진. 웹(`bike/data.js`)과 같은 사진을
+  웹 배포 주소에서 그대로 씁니다. 사진이 없는 곳은 `null`. 출처(`image_credit`)는 사진 아래에 반드시 보여 줍니다. (2026-12-07 앱 숙소 사진)
 
 ### Segment (구간)
 
