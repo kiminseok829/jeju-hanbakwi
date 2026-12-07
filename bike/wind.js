@@ -56,20 +56,46 @@ function drawMap(i, w) {
     ${w ? `<div class="wind-bubble">${bubbleHtml(w)}</div>` : ""}`;
 }
 
-// 날씨 배경·바람 줄기·나침반. 서버 답이 올 때만 바꿔서, 불러오는 동안 배경이 깜빡이지 않게 합니다.
-// 바람 줄기: 바람이 가는 쪽으로 돌린 큰 판 위에서, 끝이 돌돌 말린 "바람 기호" 곡선이 그려지며 지나감 (셀수록 빨리).
-// 가는 점선만 흐르면 별똥별·은하수처럼 보여서(2026-12-07 사용자), 누구나 바람으로 읽는 말린 곡선으로 바꿈.
-// 짧게: 길면 지렁이처럼 보여서(2026-12-07 사용자) 짧은 획 + 작은 말림
-const GUST_PATH = "M2 18 C22 18 40 11 62 14 C72 15 76 7 70 4 C65 2 61 8 66 10";
-const STREAKS = Array.from({ length: 16 }, (_, k) => ({
-  top: ((k * 37) % 94) + 2, delay: -Math.random() * 8, len: 38 + Math.random() * 26,
-}));
+// 바람 입자: 작은 점들이 짧은 꼬리를 끌며 바람이 가는 쪽으로 흐름 (셀수록 빨리).
+// 목적은 "바람 방향" 하나라서 점은 작고 옅게, 개수도 적게 — 지도를 거슬리지 않게 (2026-12-07 사용자가 1번 "입자 흐름" 고름).
+// 꼬리는 매 장면 캔버스를 조금씩 지워서 생김(destination-out). 움직임 줄이기 설정이면 아예 그리지 않음.
+const flow = { ctx: null, w: 0, h: 0, v: { dx: 0, dy: 0 }, pts: [] };
+function sizeFlow() {
+  const c = flow.ctx.canvas, r = $("wind-map").getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  c.width = r.width * d; c.height = r.height * d;
+  flow.ctx.setTransform(d, 0, 0, d, 0, 0);
+  flow.w = r.width; flow.h = r.height;
+}
+function spawn(p) { p.x = Math.random() * flow.w; p.y = Math.random() * flow.h; p.life = 40 + Math.random() * 90; return p; }
+function stepFlow() {
+  const g = flow.ctx;
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = "rgba(0, 0, 0, 0.16)";
+  g.fillRect(0, 0, flow.w, flow.h);
+  g.globalCompositeOperation = "source-over";
+  g.fillStyle = "rgba(225, 238, 255, 0.4)";
+  for (const p of flow.pts) {
+    p.x += flow.v.dx; p.y += flow.v.dy;
+    if (--p.life < 0 || p.x < 0 || p.x > flow.w || p.y < 0 || p.y > flow.h) spawn(p);
+    else g.fillRect(p.x, p.y, 1.2, 1.2);
+  }
+  requestAnimationFrame(stepFlow);
+}
+function startFlow(w) {
+  flow.v = flowVector(w.direction_deg, w.speed_ms); // 이미 흐르는 중이면 방향·빠르기만 바꿈
+  if (flow.ctx || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  flow.ctx = $("wind-flow").appendChild(document.createElement("canvas")).getContext("2d");
+  sizeFlow(); // 입자를 뿌리기 전에 크기부터
+  new ResizeObserver(sizeFlow).observe($("wind-map")); // 창 크기·휴대전화 카드 때문에 지도 높이가 바뀌어도 맞춤
+  flow.pts = Array.from({ length: 45 }, () => spawn({}));
+  requestAnimationFrame(stepFlow);
+}
+
+// 날씨 배경·바람 입자·나침반. 서버 답이 올 때만 바꿔서, 불러오는 동안 배경이 깜빡이지 않게 합니다.
 function setWeather(w) {
   $("wind-sky").className = `wind-sky ${skyClass(w.sky)}`;
   const to = windToDeg(w.direction_deg);
-  $("wind-flow").style.setProperty("--flow-dur", `${flowSeconds(w.speed_ms)}s`);
-  $("wind-flow").innerHTML = `<div class="flow-board" style="transform:translate(-50%,-50%) rotate(${to - 90}deg)">${
-    STREAKS.map((s) => `<svg class="gust" viewBox="0 0 80 24" style="top:${s.top.toFixed(1)}%;width:${s.len.toFixed(0)}px;animation-delay:${s.delay.toFixed(2)}s"><path d="${GUST_PATH}" pathLength="100" style="animation-delay:${s.delay.toFixed(2)}s"/></svg>`).join("")}</div>`;
+  startFlow(w);
   $("wind-compass").hidden = false;
   $("wind-compass").innerHTML = `<span class="dial"><b>N</b><svg viewBox="-20 -20 40 40" style="transform:rotate(${to}deg)"><path d="M0 -14 L7 8 L0 3 L-7 8 Z"/></svg></span>`
     + `<span class="txt"><b>${w.direction_name} ${w.speed_ms}m/s</b><small>화살표 = 바람이 가는 쪽</small></span>`;

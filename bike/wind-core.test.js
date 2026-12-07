@@ -1,7 +1,7 @@
 // wind-core.js 계산 확인:  node --test bike/   (저장소 맨 위 폴더에서)
 const test = require("node:test");
 const assert = require("node:assert");
-const { dateChoices, bubbleText, segMid, sourceNote, windToDeg, flowSeconds, skyClass } = require("./wind-core.js");
+const { dateChoices, bubbleText, segMid, sourceNote, windToDeg, flowVector, skyClass } = require("./wind-core.js");
 
 test("고를 수 있는 날짜: 오늘(한국 시각)부터 7일", () => {
   const got = dateChoices(new Date("2026-12-03T10:00:00+09:00"));
@@ -47,10 +47,14 @@ test("바람이 가는 쪽: 불어오는 방향의 반대 (북풍은 남쪽으�
   assert.strictEqual(windToDeg(135), 315);
 });
 
-test("바람 줄기 속도: 셀수록 빨리, 너무 빠르거나 느리지 않게", () => {
-  assert.ok(flowSeconds(10) < flowSeconds(2));
-  assert.strictEqual(flowSeconds(0), 6);
-  assert.strictEqual(flowSeconds(40), 1.2);
+test("바람 입자 한 걸음: 바람이 가는 쪽으로, 셀수록 빨리 (화면은 아래가 +y)", () => {
+  const north = flowVector(0, 5);            // 북풍 → 남쪽(아래)으로
+  assert.ok(Math.abs(north.dx) < 0.01 && north.dy > 0);
+  const west = flowVector(270, 5);           // 서풍 → 동쪽(오른쪽)으로
+  assert.ok(west.dx > 0 && Math.abs(west.dy) < 0.01);
+  const len = (v) => Math.hypot(v.dx, v.dy);
+  assert.ok(len(flowVector(0, 10)) > len(flowVector(0, 2)));
+  assert.ok(len(flowVector(0, 50)) <= 2.2 + 1e-9 && len(flowVector(0, 0)) >= 0.4 - 1e-9);
 });
 
 test("하늘 → 지도 배경 이름, 모르면 밤바다", () => {

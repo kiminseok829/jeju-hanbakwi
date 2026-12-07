@@ -58,9 +58,12 @@ function windToDeg(fromDeg) {
   return (fromDeg + 180) % 360;
 }
 
-// 지도 위 바람 줄기가 한 번 지나가는 시간(초). 바람이 셀수록 빨리 흐르게 (1.2~6초)
-function flowSeconds(speedMs) {
-  return Math.min(6, Math.max(1.2, Math.round((6 - speedMs * 0.4) * 10) / 10));
+// 지도 위 바람 입자가 한 화면(프레임)에 움직이는 걸음(px). 바람이 가는 쪽으로, 셀수록 빨리(0.4~2.2px).
+// 화면 좌표는 아래가 +y 라서 북쪽으로 가면 dy 가 음수.
+function flowVector(fromDeg, speedMs) {
+  const v = Math.min(2.2, Math.max(0.4, 0.4 + speedMs * 0.12));
+  const rad = (windToDeg(fromDeg) * Math.PI) / 180;
+  return { dx: Math.sin(rad) * v, dy: -Math.cos(rad) * v };
 }
 
 // 서버의 sky → 지도 배경 CSS 이름 (style.css 의 .sky-*). 모르면 지금까지의 밤바다
@@ -70,5 +73,5 @@ function skyClass(sky) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { dateChoices, bubbleText, segMid, sourceNote, windToDeg, flowSeconds, skyClass };
+  module.exports = { dateChoices, bubbleText, segMid, sourceNote, windToDeg, flowVector, skyClass };
 }
