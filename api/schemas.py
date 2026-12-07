@@ -94,6 +94,7 @@ class SegmentDetail(Segment):
 class BikeSpotList(BaseModel):
     items: list[BikeSpot]
     total: int
+    next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽
 
 
 class PackingItem(BaseModel):
@@ -108,6 +109,7 @@ class PackingItem(BaseModel):
 class PackingList(BaseModel):
     items: list[PackingItem]
     total: int
+    next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽
 
 
 class Highest(BaseModel):
@@ -293,6 +295,7 @@ class AdminSpot(BikeSpotIn):
 class AdminSpotList(BaseModel):
     items: list[AdminSpot]
     total: int
+    next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽
 
 
 class PackingIn(BaseModel):
@@ -316,6 +319,7 @@ class CheckpointEdit(BaseModel):
 class CheckpointList(BaseModel):
     items: list[Checkpoint]
     total: int
+    next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽
 
 
 class SegmentEdit(BaseModel):
@@ -337,3 +341,4 @@ class AdminSegment(SegmentEdit):
 class AdminSegmentList(BaseModel):
     items: list[AdminSegment]
     total: int
+    next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽

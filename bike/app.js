@@ -536,6 +536,18 @@ const PICK_COUNT = 4;
 let spotSeg = 0;       // 고른 구간 (0~9)
 let spotMore = false;  // "더보기" 를 펼쳤는지
 let spotPick = null;   // { seg, picks: [대표 4곳], rest: [나머지], reasons: {id: 이유}, source: "ai"|"local"|"loading" }
+let spotsSeen = !("IntersectionObserver" in window);  // 쉼터 칸이 한 번이라도 보였는지 (못 살피는 브라우저는 처음부터 true)
+
+// 쉼터 칸이 화면 가까이(300px 앞) 오면 그때 한 번만 추천을 받습니다.
+if (!spotsSeen) {
+  const watch = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    watch.disconnect();
+    spotsSeen = true;
+    renderSpots();
+  }, { rootMargin: "300px 0px" });
+  watch.observe($("spots"));
+}
 
 function kakaoPlaceUrl(s) {
   return `https://map.kakao.com/link/map/${enc(s.name)},${s.lat},${s.lng}`;
@@ -623,6 +635,13 @@ function renderSpots() {
   $("spots-count").textContent = `${segName(spotSeg)} · ${list.length}곳`;
   if (!list.length) {
     $("spot-feature").innerHTML = '<p class="empty">이 구간에는 아직 등록된 곳이 없어요.</p>';
+    $("spot-more").hidden = true;
+    $("spot-list").hidden = true;
+    return;
+  }
+  // 쉼터 칸이 아직 화면에 안 보였으면 AI 를 부르지 않고 기다립니다 (보지도 않을 칸에 AI 토큰을 쓰지 않으려고)
+  if (!spotsSeen) {
+    $("spot-feature").innerHTML = '<p class="pick-loading">이 칸이 보이면 AI 가 대표 4곳을 골라 드려요</p>';
     $("spot-more").hidden = true;
     $("spot-list").hidden = true;
     return;

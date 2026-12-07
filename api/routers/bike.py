@@ -15,6 +15,7 @@ from schemas import (
 )
 from services import bike_ask, bike_plan_ai, bike_spots_ai, bike_stays, bike_wind
 from services.bike import build_segment, summarize
+from services.paging import MAX_LIMIT, page, spot_key
 
 router = APIRouter(prefix="/bike", tags=["자전거 일주"])
 
@@ -70,10 +71,11 @@ def recommend(
 def spots(
     segment: int | None = Query(default=None, ge=1, le=10, description="구간 번호(1~10)"),
     kind: str | None = Query(default=None, max_length=10, description="분류 (예: 해변)"),
+    limit: int | None = Query(default=None, ge=1, le=MAX_LIMIT, description="한 번에 받을 개수. 주면 커서로 나눠 받음"),
+    cursor: str | None = Query(default=None, max_length=200, description="앞 응답의 next_cursor"),
     repo=Depends(get_repo),
 ):
-    items = repo.list_bike_spots(segment_id=segment, kind=kind)
-    return {"items": items, "total": len(items)}
+    return page(repo.list_bike_spots(segment_id=segment, kind=kind), limit, cursor, spot_key)
 
 
 @router.get("/spots/{spot_id}", response_model=BikeSpot)

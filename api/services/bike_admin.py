@@ -11,13 +11,13 @@ SEARCH_FIELDS = {
 }
 
 
-def search(items: list[dict], q: str | None, kind: str) -> dict:
-    """q 가 칸 중 하나에 들어 있는 것만 (대소문자 무시). q 가 비면 전부. → {items, total}"""
+def search(items: list[dict], q: str | None, kind: str) -> list[dict]:
+    """q 가 칸 중 하나에 들어 있는 것만 (대소문자 무시). q 가 비면 전부. 나눠 주기는 services/paging.py 가."""
     words = (q or "").strip().lower()
-    if words:
-        fields = SEARCH_FIELDS[kind]
-        items = [it for it in items if any(words in str(it.get(f) or "").lower() for f in fields)]
-    return {"items": items, "total": len(items)}
+    if not words:
+        return items
+    fields = SEARCH_FIELDS[kind]
+    return [it for it in items if any(words in str(it.get(f) or "").lower() for f in fields)]
 
 
 def with_names(segments: list[dict], checkpoints: list[dict]) -> list[dict]:

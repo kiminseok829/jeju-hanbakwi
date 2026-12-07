@@ -9,6 +9,8 @@
   AI 는 가게가 아닌 곳 가운데 경치·쉬기 좋은 4곳을 고르고 이유를 붙입니다. AI 를 못 쓰면 무작위 4곳.
   "다른 곳 추천받기" 때는 방금 본 곳들(exclude)을 대표 후보에서 뺍니다.
   나머지 곳의 이유는 AI 에게 묻지 않고 소개글을 씁니다 — 30곳 이유를 다 쓰게 하면 10초를 넘겨 AI 를 못 쓰게 돼서.
+  AI 에게는 대표 후보 가운데 무작위 12곳(AI_SAMPLE)만 보냅니다. 30곳을 다 보내면 토큰만 더 들고 고르는 질은 비슷해서.
+  부를 때마다 섞으므로 여러 번 부르면 결국 모든 곳이 후보가 됩니다.
 
 이 파일은 DB 를 모르고, 받은 목록으로만 계산합니다. 무작위는 rng 로 받아서 테스트에서 결과를 고정할 수 있습니다.
 """
@@ -22,9 +24,10 @@ SHOP_KINDS = {"카페"}
 SHOP_WORDS = ("카페", "커피", "식당", "맛집", "베이커리")
 MAX_REASON = 120
 PICK_COUNT = 4
+AI_SAMPLE = 12   # AI 에게 보낼 대표 후보 수 (토큰 아끼기)
 
 SYSTEM_PROMPT = """너는 제주 자전거 일주 라이더에게 길가의 쉬어 갈 곳을 소개하는 담백한 도우미다.
-입력: 구간 이름, 대표 후보 목록, 그 구간의 나머지 곳 목록(id, 이름, 분류, 길에서 떨어진 정도, 쉬는 시간, 설명, 라이더 한마디).
+입력: 구간 이름, 대표 후보 목록(id, 이름, 분류, 길에서 떨어진 정도, 쉬는 시간, 설명, 라이더 한마디).
 - picks: 대표 후보 가운데 라이더가 들르기 좋은 곳 4곳을 고르고, 곳마다 들를 이유를 라이더 입장에서 한국어 한 문장(60자 안팎)으로.
   경치·쉬기 좋은 점·사진·바람 같은 실제 도움이 되는 말. 한 종류(예: 해변)만 몰리지 않게 섞는다.
 - 광고처럼 들리면 안 된다. 특정 가게를 치켜세우거나 "꼭 가야 할", "최고의" 같은 말을 쓰지 않는다. 카페는 "커피 한 잔 쉬어 가기" 정도로만 담백하게.
@@ -81,15 +84,15 @@ def recommend(segment_name: str, spots: list[dict], rng: random.Random, exclude:
     shuffled = list(spots)
     rng.shuffle(shuffled)  # AI 가 늘 같은 곳을 고르지 않게, 그리고 AI 가 없을 때의 순서도 매번 달라지게
 
-    pick_reasons, more_reasons, source, model, notice = {}, {}, "local", None, None
+    sample = [s for s in shuffled if s["id"] in cand_ids][:AI_SAMPLE]
+    sample_ids = {s["id"] for s in sample}
+    pick_reasons, source, model, notice = {}, "local", None, None
     try:
-        text = (f"구간: {segment_name}\n대표 후보:\n" + "\n".join(_line(s) for s in shuffled if s["id"] in cand_ids)
-                + "\n나머지 곳:\n" + "\n".join(_line(s) for s in shuffled if s["id"] not in cand_ids))
+        text = f"구간: {segment_name}\n대표 후보:\n" + "\n".join(_line(s) for s in sample)
         got, model = gemini.ask_json(SYSTEM_PROMPT, text, limit=limit)
-        pick_reasons = dict(list(_reasons(got.get("picks"), cand_ids).items())[:PICK_COUNT])
+        pick_reasons = dict(list(_reasons(got.get("picks"), sample_ids).items())[:PICK_COUNT])
         if not pick_reasons:
             raise gemini.AiUnavailable("empty")
-        more_reasons = _reasons(got.get("more"), {s["id"] for s in spots} - set(pick_reasons))
         source = "ai"
     except gemini.AiUnavailable as e:
         model, notice = None, getattr(e, "notice", None)
@@ -101,8 +104,7 @@ def recommend(segment_name: str, spots: list[dict], rng: random.Random, exclude:
     picks = [{**s, "reason": pick_reasons.get(s["id"]) or _fallback_reason(s)} for s in picked]
 
     picked_ids = {s["id"] for s in picked}
-    order = list(more_reasons) + [s["id"] for s in shuffled if s["id"] not in more_reasons and s["id"] not in picked_ids]
-    rest = [{**by_id[i], "reason": more_reasons.get(i) or _fallback_reason(by_id[i])} for i in order]
+    rest = [{**s, "reason": _fallback_reason(s)} for s in shuffled if s["id"] not in picked_ids]
     rest = sorted(rest, key=is_shop)  # 가게는 AI 가 어떤 순서를 주든 맨 뒤로 (sorted 는 같은 값끼리의 순서를 지킴)
     return {"picks": picks, "landmark": picks[0] if picks else None, "more": picks[1:] + rest,
             "source": source, "model": model, "notice": notice}

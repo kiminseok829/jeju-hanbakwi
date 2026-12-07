@@ -68,7 +68,7 @@ def test_곳이_적은_구간도_예전처럼(client, with_cafe):
 
 def test_AI_가_대표와_순서를_정하고_가게와_지어낸_곳은_버린다(client, many, monkeypatch):
     def fake(system, text, timeout=10, **_):  # limit 등은 받기만 함
-        assert "대표 후보" in text and "N0" not in text.split("나머지")[0]  # 뺄 곳은 대표 후보에 없음
+        assert "대표 후보" in text and "N0" not in text and "S009" not in text  # 뺄 곳·가게는 AI 에게 안 보냄
         return {"picks": [{"id": "S009", "reason": "가게라 버려야 함"}, {"id": "N3", "reason": "바람 피하기"},
                           {"id": "S777", "reason": "지어낸 곳"}, {"id": "N3", "reason": "같은 곳 두 번"},
                           {"id": "N5", "reason": "노을"}],
@@ -81,7 +81,22 @@ def test_AI_가_대표와_순서를_정하고_가게와_지어낸_곳은_버린�
     assert ids[:2] == ["N3", "N5"] and len(ids) == 4 and "S009" not in ids and "N0" not in ids  # 모자란 2곳은 무작위로 채움
     assert body["picks"][0]["reason"] == "바람 피하기"
     more = [(s["id"], s["reason"]) for s in body["more"]]
-    assert ("N2", "숨 고르기") in more and more[-1] == ("S009", "커피 한 잔")
+    assert more[-1] == ("S009", "커피 한 잔")  # 나머지 곳 이유는 AI 가 아니라 라이더 한마디
+
+
+def test_AI_에게는_후보_12곳만_보낸다(client, repo, monkeypatch):
+    big = [{**BIKE_SPOTS[1], "id": f"B{i:02d}", "name": f"곳{i}", "ord": i} for i in range(30)]
+    seg_with(repo, monkeypatch, big)
+    sent = {}
+
+    def fake(system, text, timeout=10, **_):
+        sent["lines"] = [ln for ln in text.splitlines() if ln.startswith("B")]
+        return {"picks": [{"id": sent["lines"][0].split()[0], "reason": "좋음"}]}, "가짜"
+
+    monkeypatch.setattr(gemini, "ask_json", fake)
+    body = client.get("/bike/segments/2/recommend").json()
+    assert len(sent["lines"]) == bike_spots_ai.AI_SAMPLE
+    assert len(body["picks"]) == 4 and len(body["more"]) == 29   # 화면에 보이는 곳 수는 그대로
 
 
 def test_없는_구간은_404_쉼터가_없는_구간은_빈_추천(client):

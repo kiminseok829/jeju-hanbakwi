@@ -90,10 +90,12 @@ function toForm(kind, row) {
 }
 
 // 찾기 주소. 구간 거르기는 쉼터에만 있음
-function listQuery(kind, { q, segment }) {
+// cursor: 앞 응답의 next_cursor ("더 보기" 때만). 쪽 크기는 서버 기본(20)을 씁니다.
+function listQuery(kind, { q, segment, cursor }) {
   const params = new URLSearchParams();
   if ((q || "").trim()) params.set("q", q.trim());
   if (kind === "spots" && segment) params.set("segment", segment);
+  if (cursor) params.set("cursor", cursor);
   const qs = params.toString();
   return `/bike/admin/${kind}${qs ? `?${qs}` : ""}`;
 }

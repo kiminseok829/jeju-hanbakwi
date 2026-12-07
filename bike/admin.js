@@ -3,7 +3,8 @@
 
 const $ = (id) => document.getElementById(id);
 
-const state = { kind: "spots", items: [], editing: null }; // editing: 고치는 줄 (새로 추가면 null)
+const state = { kind: "spots", items: [], next: null, query: null, editing: null }; // editing: 고치는 줄 (새로 추가면 null)
+// next: 다음 쪽 커서(없으면 마지막 쪽), query: 지금 목록의 찾기 조건 ("더 보기" 는 같은 조건으로 이어 받음)
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -79,16 +80,26 @@ function drawSegmentFilter() {
   $("search-seg").replaceChildren(...opts);
 }
 
-async function loadList() {
+// more=true 면 "더 보기": 같은 찾기 조건으로 다음 쪽을 받아 아래에 이어 붙입니다.
+async function loadList(more = false) {
   const kind = state.kind;
+  if (!more) {
+    state.query = { q: $("search-q").value, segment: $("search-seg").value };
+    state.items = [];
+    state.next = null;
+    $("admin-list").replaceChildren();
+  }
   $("list-msg").textContent = "불러오는 중…";
-  $("admin-list").replaceChildren();
-  const res = await adminRequest("GET", listQuery(kind, { q: $("search-q").value, segment: $("search-seg").value }));
+  $("list-more").hidden = true;
+  const res = await adminRequest("GET", listQuery(kind, { ...state.query, cursor: more ? state.next : null }));
   if (kind !== state.kind) return; // 그사이 다른 탭을 눌렀으면 버림
   if (handleAuthFail(res)) return;
   if (!res.ok) { $("list-msg").textContent = statusMessage(res.status, res.data?.detail); return; }
-  state.items = res.data.items;
-  $("list-msg").textContent = state.items.length ? `${KINDS[kind].label} ${res.data.total}개` : "찾는 자료가 없어요.";
+  state.items = [...state.items, ...res.data.items];
+  state.next = res.data.next_cursor || null;
+  $("list-msg").textContent = state.items.length
+    ? `${KINDS[kind].label} ${res.data.total}개 중 ${state.items.length}개` : "찾는 자료가 없어요.";
+  $("list-more").hidden = !state.next;
   drawList();
 }
 
@@ -114,7 +125,8 @@ function drawList() {
 }
 
 $("admin-search").addEventListener("submit", (e) => { e.preventDefault(); loadList(); });
-$("search-seg").addEventListener("change", loadList);
+$("search-seg").addEventListener("change", () => loadList());
+$("list-more").addEventListener("click", () => loadList(true));
 
 // ---------------------------------------------------------------- 지우기
 

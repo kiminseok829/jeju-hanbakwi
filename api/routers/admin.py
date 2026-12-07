@@ -13,11 +13,15 @@ from schemas import (
     BikeSpotIn, Checkpoint, CheckpointEdit, CheckpointList, PackingIn, PackingItem, PackingList, SegmentEdit,
 )
 from services import admin_auth, bike_admin
+from services.paging import MAX_LIMIT, id_key, page, spot_key
 
 router = APIRouter(prefix="/bike/admin", tags=["관리자"])
 guarded = APIRouter(dependencies=[Depends(require_admin)])
 
 Q = Query(default=None, max_length=50, description="찾을 글자")
+# 관리자 목록은 늘 나눠 받음 (쉼터가 수백 곳이라 한 번에 그리면 화면이 길어짐)
+LIMIT = Query(default=20, ge=1, le=MAX_LIMIT, description="한 번에 받을 개수")
+CURSOR = Query(default=None, max_length=200, description="앞 응답의 next_cursor")
 NOT_FOUND = "찾을 수 없습니다."
 
 
@@ -38,8 +42,9 @@ def me():
 # ---------------------------------------------------------------- 쉼터
 
 @guarded.get("/spots", response_model=AdminSpotList)
-def list_spots(q: str | None = Q, segment: int | None = Query(default=None, ge=1, le=10), repo=Depends(get_repo)):
-    return bike_admin.search(repo.list_bike_spots(segment_id=segment), q, "spots")
+def list_spots(q: str | None = Q, segment: int | None = Query(default=None, ge=1, le=10),
+               limit: int = LIMIT, cursor: str | None = CURSOR, repo=Depends(get_repo)):
+    return page(bike_admin.search(repo.list_bike_spots(segment_id=segment), q, "spots"), limit, cursor, spot_key)
 
 
 @guarded.post("/spots", response_model=AdminSpot, status_code=201)
@@ -67,8 +72,8 @@ def delete_spot(spot_id: str, repo=Depends(get_repo)):
 # ---------------------------------------------------------------- 준비물
 
 @guarded.get("/packing", response_model=PackingList)
-def list_packing(q: str | None = Q, repo=Depends(get_repo)):
-    return bike_admin.search(repo.list_packing(), q, "packing")
+def list_packing(q: str | None = Q, limit: int = LIMIT, cursor: str | None = CURSOR, repo=Depends(get_repo)):
+    return page(bike_admin.search(repo.list_packing(), q, "packing"), limit, cursor, id_key)
 
 
 @guarded.post("/packing", response_model=PackingItem, status_code=201)
@@ -96,8 +101,8 @@ def delete_packing(item_id: int, repo=Depends(get_repo)):
 # ---------------------------------------------------------------- 인증센터 · 구간 (서로 이어져 있어 고치기만)
 
 @guarded.get("/checkpoints", response_model=CheckpointList)
-def list_checkpoints(q: str | None = Q, repo=Depends(get_repo)):
-    return bike_admin.search(repo.list_checkpoints(), q, "checkpoints")
+def list_checkpoints(q: str | None = Q, limit: int = LIMIT, cursor: str | None = CURSOR, repo=Depends(get_repo)):
+    return page(bike_admin.search(repo.list_checkpoints(), q, "checkpoints"), limit, cursor, id_key)
 
 
 @guarded.put("/checkpoints/{checkpoint_id}", response_model=Checkpoint)
@@ -109,8 +114,9 @@ def update_checkpoint(checkpoint_id: int, body: CheckpointEdit, repo=Depends(get
 
 
 @guarded.get("/segments", response_model=AdminSegmentList)
-def list_segments(q: str | None = Q, repo=Depends(get_repo)):
-    return bike_admin.search(bike_admin.with_names(repo.list_segments(), repo.list_checkpoints()), q, "segments")
+def list_segments(q: str | None = Q, limit: int = LIMIT, cursor: str | None = CURSOR, repo=Depends(get_repo)):
+    named = bike_admin.with_names(repo.list_segments(), repo.list_checkpoints())
+    return page(bike_admin.search(named, q, "segments"), limit, cursor, id_key)
 
 
 @guarded.put("/segments/{segment_id}", response_model=AdminSegment)

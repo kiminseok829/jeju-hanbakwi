@@ -38,6 +38,12 @@ test("찾기 주소: 빈 칸은 빼고 한글은 인코딩", () => {
   assert.strictEqual(listQuery("packing", { q: " 귤 ", segment: "2" }), "/bike/admin/packing?q=%EA%B7%A4"); // 구간은 쉼터만
 });
 
+test("더 보기 주소: 같은 찾기 조건에 커서만 더함", () => {
+  assert.strictEqual(listQuery("spots", { q: "해변", segment: "", cursor: "WzMsIlMwMDciXQ" }),
+    "/bike/admin/spots?q=%ED%95%B4%EB%B3%80&cursor=WzMsIlMwMDciXQ");
+  assert.strictEqual(listQuery("segments", { q: "", cursor: null }), "/bike/admin/segments");
+});
+
 test("상태 코드 → 보여 줄 말", () => {
   assert.match(statusMessage(401), /로그인/);
   assert.match(statusMessage(403), /다시 로그인/);

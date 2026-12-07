@@ -9,11 +9,13 @@
   deps.py    주소들이 함께 쓰는 "주입할 것"
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
 from routers import admin, bike, spots, system
+from services.paging import BadCursor
 
 app = FastAPI(title="제주 한 바퀴 API", version="1.1.0")
 
@@ -28,6 +30,12 @@ app.add_middleware(
 )
 
 # 주소 묶음을 끼웁니다. 새 주소 묶음을 만들면 여기에 한 줄 더합니다.
+@app.exception_handler(BadCursor)
+def bad_cursor(_: Request, __: BadCursor):
+    # 커서는 앞 응답의 next_cursor 를 그대로 돌려보내야 함. 손으로 만든 글자면 400.
+    return JSONResponse(status_code=400, content={"detail": "cursor 가 올바르지 않습니다."})
+
+
 app.include_router(system.router)   # /health
 app.include_router(spots.router)    # /meta, /spots
 app.include_router(bike.router)     # /bike/... 자전거 일주 (my-jeju 주제)
