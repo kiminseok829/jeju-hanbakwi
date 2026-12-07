@@ -37,7 +37,9 @@ $("admin-login").addEventListener("submit", async (e) => {
   $("login-btn").disabled = false;
   $("login-pass").value = "";
   if (!res.ok) {
-    $("login-msg").textContent = res.status === 401 ? "아이디 또는 비밀번호가 틀렸어요." : statusMessage(res.status, res.data?.detail);
+    // 서버에 못 닿으면 어느 서버를 불렀는지도 알려 줌 (내 PC 에서는 서버를 따로 켜야 해서 자주 헷갈림)
+    const where = res.status === 0 ? ` (부른 서버: ${ADMIN_API}${ON_MY_PC ? " — start.cmd 로 서버를 켜 주세요" : ""})` : "";
+    $("login-msg").textContent = res.status === 401 ? "아이디 또는 비밀번호가 틀렸어요." : statusMessage(res.status, res.data?.detail) + where;
     return;
   }
   adminToken.set(res.data.token);
