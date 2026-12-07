@@ -4,7 +4,7 @@
 => DB 가 바뀌어도 이 파일만 고치면 되고, 테스트에서는 가짜(tests/fakes.py)로 바꿔 끼울 수 있습니다.
 
 다른 파일이 기대하는 함수는 아래가 전부입니다. 가짜 DB 도 이 이름과 모양만 맞추면 됩니다.
-  list_spots(page, size) → (목록, 전체 개수)
+  list_spots(filters, after_id, limit) → (id 가 after_id 다음인 목록, 조건에 맞는 전체 개수)
   get_spot(spot_id) → 한 곳 또는 None
   자전거 일주 (my-jeju 주제)
   list_checkpoints() → 인증센터 목록 (id 순)
@@ -41,12 +41,26 @@ class SupabaseRepo:
         self.db = client
 
     # ---------- 관광지 ----------
-    def list_spots(self, page=1, size=20):
-        """관광지를 id 순서로 쪽을 나눠 돌려줍니다. → (목록, 전체 개수)"""
-        query = self.db.table("spots").select("*", count="exact")
-        start = (page - 1) * size
-        result = query.order("id").range(start, start + size - 1).execute()
-        return result.data, result.count or 0
+    def _spot_filters(self, query, f: dict):
+        if f.get("q"):
+            # or 조건 글자에 쉼표·괄호가 들어가면 조건이 깨지므로 services/spot_search.clean_q 를 거친 글자만 옴
+            query = query.or_(f"title.ilike.*{f['q']}*,one_liner.ilike.*{f['q']}*")
+        if f.get("theme"):
+            query = query.contains("theme_tags", [f["theme"]])
+        for col in ("area", "category", "indoor"):
+            if f.get(col) is not None:
+                query = query.eq(col, f[col])
+        return query
+
+    def list_spots(self, filters: dict, after_id: int | None = None, limit: int = 21):
+        """조건에 맞는 관광지를 id 순서로, after_id 다음부터 limit 줄 (커서 방식). → (목록, 조건에 맞는 전체 개수)
+        쪽 번호(range) 대신 id > after_id 로 자르면 앞쪽을 세어 건너뛰지 않아 뒤쪽도 빠릅니다."""
+        query = self._spot_filters(self.db.table("spots").select("*"), filters)
+        if after_id is not None:
+            query = query.gt("id", after_id)
+        rows = query.order("id").limit(limit).execute().data
+        count = self._spot_filters(self.db.table("spots").select("id", count="exact"), filters).limit(1).execute()
+        return rows, count.count or 0
 
     def get_spot(self, spot_id: int):
         result = self.db.table("spots").select("*").eq("id", spot_id).limit(1).execute()

@@ -60,3 +60,12 @@ def page(items: list[dict], limit: int | None, cursor: str | None, key: Callable
     chunk = items[:limit]
     more = len(items) > limit
     return {"items": chunk, "total": total, "next_cursor": encode(key(chunk[-1])) if more else None}
+
+
+def page_db(fetch: Callable[[int | None, int], tuple[list[dict], int]], limit: int, cursor: str | None) -> dict:
+    """DB 에서 id 로 바로 자르기 (keyset). fetch(after_id, n) → (id 순서로 after_id 다음 n줄, 조건에 맞는 전체 수).
+    한 줄 더(limit+1) 받아 보고 남으면 다음 쪽이 있다고 봅니다 (마지막 쪽에서 빈 "더 보기" 가 안 나오게)."""
+    after = decode(cursor, (0,))[0] if cursor else None
+    rows, total = fetch(after, limit + 1)
+    chunk = rows[:limit]
+    return {"items": chunk, "total": total, "next_cursor": encode(id_key(chunk[-1])) if len(rows) > limit else None}

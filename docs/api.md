@@ -360,14 +360,20 @@ AI 를 부르기 직전에 DB(`supabase/migrations/005_ai_usage.sql` 의 `ai_tak
 | `area` | `동부` | 지역 |
 | `category` | `관광지` | 분류 |
 | `indoor` | `true` / `false` | 실내 / 실외 |
-| `page` | `1` | 쪽 번호(1부터) |
-| `size` | `20` | 한 쪽 개수(1~50, 기본 20) |
+| `limit` | `20` | 한 번에 받을 개수(1~50, 기본 20) |
+| `cursor` | | 앞 응답의 `next_cursor` ("더 보기" 때 그대로 보냄) |
 
 응답:
 
 ```json
-{ "items": [ Spot, ... ], "total": 42, "page": 1, "size": 20 }
+{ "items": [ Spot, ... ], "total": 42, "next_cursor": "WzIwXQ" }
 ```
+
+- 2026-12-07: 쪽 번호(`page`·`size`) → 커서 방식으로 바꿨습니다 (위 "커서 방식으로 나눠 받기" 와 같은 약속, 순서는 `id`).
+  이때까지 이 주소를 부르는 화면은 없었습니다 (web 은 sample-spots.json, 앱은 `/bike/...` 만 씀).
+- 찾기 조건과 커서를 함께 씁니다. "더 보기" 때는 처음과 같은 조건에 `cursor` 만 더합니다. `total` 은 조건에 맞는 전체 수.
+- `theme`·`area`·`category` 는 `GET /meta` 의 선택지 가운데 하나여야 합니다 (아니면 `422`). `q` 는 1~30자.
+- `next_cursor` 가 `null` 이면 마지막 쪽. 커서 모양이 틀리면 `400`.
 
 ### GET /weather
 

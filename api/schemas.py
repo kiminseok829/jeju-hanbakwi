@@ -23,8 +23,7 @@ class Spot(BaseModel):
 class SpotList(BaseModel):
     items: list[Spot]
     total: int
-    page: int
-    size: int
+    next_cursor: str | None = None   # 다음 쪽 커서. None 이면 마지막 쪽
 
 
 class Meta(BaseModel):

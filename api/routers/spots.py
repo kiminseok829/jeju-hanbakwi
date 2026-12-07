@@ -1,10 +1,12 @@
-"""관광지 주소: 선택지, 목록(쪽 나눔), 상세. 누구나 볼 수 있습니다."""
+"""관광지 주소: 선택지, 목록(찾기 + 커서로 나눠 받기), 상세. 누구나 볼 수 있습니다."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from constants import AREAS, CATEGORIES, THEMES
 from repo import get_repo
 from schemas import Meta, Spot, SpotList
+from services import spot_search
+from services.paging import MAX_LIMIT, page_db
 
 router = APIRouter(tags=["관광지"])
 
@@ -16,12 +18,17 @@ def meta():
 
 @router.get("/spots", response_model=SpotList)
 def list_spots(
-    page: int = Query(default=1, ge=1),
-    size: int = Query(default=20, ge=1, le=50),
+    q: str | None = Query(default=None, max_length=30, description="이름·한 줄 소개에서 찾기"),
+    theme: str | None = Query(default=None, description="테마 태그 하나"),
+    area: str | None = Query(default=None, description="지역"),
+    category: str | None = Query(default=None, description="분류"),
+    indoor: bool | None = Query(default=None, description="true 실내 / false 실외"),
+    limit: int = Query(default=20, ge=1, le=MAX_LIMIT, description="한 번에 받을 개수"),
+    cursor: str | None = Query(default=None, max_length=200, description="앞 응답의 next_cursor"),
     repo=Depends(get_repo),
 ):
-    items, total = repo.list_spots(page=page, size=size)
-    return {"items": items, "total": total, "page": page, "size": size}
+    found = spot_search.filters(q, theme, area, category, indoor)
+    return page_db(lambda after, n: repo.list_spots(found, after, n), limit, cursor)
 
 
 @router.get("/spots/{spot_id}", response_model=Spot)

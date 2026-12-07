@@ -93,9 +93,14 @@ class FakeRepo:
             raise RuntimeError("DB 꺼짐")
         return self.quota_answer
 
-    def list_spots(self, page=1, size=20):
-        start = (page - 1) * size
-        return self.spots[start : start + size], len(self.spots)
+    def list_spots(self, filters, after_id=None, limit=21):
+        """SupabaseRepo.list_spots 와 같은 조건을 파이썬으로 (q 는 이름·한 줄 소개, 대소문자 무시)."""
+        q = (filters.get("q") or "").lower()
+        found = [s for s in sorted(self.spots, key=lambda s: s["id"])
+                 if (not q or q in f"{s['title']} {s.get('one_liner', '')}".lower())
+                 and (not filters.get("theme") or filters["theme"] in s.get("theme_tags", []))
+                 and all(filters.get(c) is None or s.get(c) == filters[c] for c in ("area", "category", "indoor"))]
+        return [s for s in found if after_id is None or s["id"] > after_id][:limit], len(found)
 
     def get_spot(self, spot_id):
         return next((s for s in self.spots if s["id"] == spot_id), None)
