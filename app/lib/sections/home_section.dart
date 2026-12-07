@@ -7,6 +7,7 @@ import '../bike_format.dart';
 import '../brand.dart';
 import '../controllers/bike_controller.dart';
 import '../controllers/wind_controller.dart';
+import '../screens/admin_screen.dart';
 import '../screens/plan_screen.dart';
 import '../screens/wind_screen.dart';
 import '../theme.dart';
@@ -59,6 +60,18 @@ class HomeSection extends StatelessWidget {
               // 웹처럼 날씨 이야기는 구간 바람 보기 한 곳에서 (2026-12-07)
               _WindButton(),
             ],
+          ),
+        ),
+        // 관리자 들어가는 곳 (웹 첫 화면 바닥글 오른쪽 아래와 같음). 보여도 괜찮은 까닭: 아이디·비밀번호 확인은 서버가 함
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+            child: TextButton(
+              onPressed: () => openAdmin(context),
+              style: TextButton.styleFrom(foregroundColor: AppColors.muted, textStyle: const TextStyle(fontSize: 12)),
+              child: const Text('🔒 관리자'),
+            ),
           ),
         ),
       ],

@@ -46,6 +46,7 @@ flutter test      # 단위·위젯 테스트
 | `main.dart`, `app.dart` | 앱 시작점과 기본 틀. `app_scope.dart` 는 화면 어디서든 서버·자료·준비물 체크·책갈피 이동·AI 질문을 꺼내 쓰는 통로 |
 | `screens/bike_page.dart` | 다섯 장짜리 책. 장마다 위아래로 읽고 옆으로 밀면 다음 장, 아래 책갈피로 바로 펼침. AI 버튼은 어느 장에서나 떠 있음 |
 | `screens/plan_screen.dart` | AI 일주 일정 만들기 (웹 plan.html 과 같은 순서: 조건 → AI 대화 → 미리보기 → 이 일정으로 도전!) |
+| `screens/admin_screen.dart` | 관리자 (웹 admin.html 과 같음: 로그인 → AI 에게 시키기 · 탭 · 찾기 · 목록 · 추가·고치기·지우기). 첫 화면 맨 아래 "🔒 관리자" 로 들어감. 계산은 `admin_format.dart`, 상태는 `controllers/admin_controller.dart`, 막는 일은 서버 |
 | `sections/` | 장 다섯 개의 내용: 홈(AI 검색창 · AI로 일정 짜기) · 준비물 · 코스·경사 · 쉼터 · 숙소 |
 | `controllers/` | `bike_controller`(서버 자료 다섯 가지를 한 번에 불러와 탭들이 함께 씀), `packing_controller`(체크·거르기), `ask_controller`(AI 질문), `plan_controller`(AI 일정 대화), `spot_pick_controller`(쉼터 장의 무작위 랜드마크·AI 추천) |
 | `widgets/` | 책갈피 막대·리본(`bookmark`), 준비물 그림(`packing_art`, 그림 파일은 `assets/packing/`), AI 딱지·검색창·떠 있는 버튼(`ai_bits`), AI 답 창(`ai_ask_sheet`), 고도 그래프(`elevation_chart`), 쉼터 카드, 바깥 링크 열기, 구역 제목·숫자 상자, 상태 화면 |

@@ -21,6 +21,18 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// 관리자 주소의 답: 상태 코드(서버에 못 닿으면 0)와 본문.
+class AdminResponse {
+  const AdminResponse(this.status, this.data);
+  final int status;
+  final Object? data;
+  bool get ok => status >= 200 && status < 300;
+
+  /// 오류 본문 {detail: ...} 의 detail (글자 또는 422 목록)
+  Object? get detail => data is Map ? (data as Map)['detail'] : null;
+  Map<String, dynamic> get json => data is Map<String, dynamic> ? data as Map<String, dynamic> : const {};
+}
+
 /// 서버(FastAPI)와 통하는 **유일한 문**. docs/api.md 의 "자전거 일주" 주소를 하나씩 메서드로 만들었습니다.
 /// 서버 오류는 모두 한국어 메시지를 담은 [ApiException] 으로 바뀌어 나옵니다.
 /// [client] 를 밖에서 넣을 수 있게 해 두면 테스트에서 가짜 서버를 꽂을 수 있습니다.
@@ -104,6 +116,37 @@ class ApiClient {
     };
     // AI 모델 두 개를 차례로 써 볼 수 있어 넉넉히 기다립니다 (웹 plan.js 와 같은 45초).
     return PlanResult.fromJson(await _post('/bike/plan', body, seconds: 45) as Map<String, dynamic>);
+  }
+
+  // ---- 관리자 (/bike/admin/...) ----
+
+  /// 관리자 주소 부르기. 웹 admin-api.js 처럼 **예외를 던지지 않고** 상태 코드를 그대로 돌려줍니다
+  /// (401·403·409·422 마다 화면이 하는 일이 달라서). 서버에 닿지 못하면 status 0.
+  /// [token] 은 로그인으로 받은 관리자 토큰 (앱을 끄면 사라지게 메모리에만 둠 — 웹 sessionStorage 와 같음).
+  Future<AdminResponse> admin(String method, String path,
+      {Map<String, String>? query, Object? body, String? token, int seconds = 10}) async {
+    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+    final req = http.Request(method, uri)..headers['Accept'] = 'application/json';
+    if (token != null) req.headers['Authorization'] = 'Bearer $token';
+    if (body != null) {
+      req.headers['Content-Type'] = 'application/json; charset=utf-8';
+      req.body = jsonEncode(body);
+    }
+    try {
+      final res = await http.Response.fromStream(await _client.send(req).timeout(Duration(seconds: seconds)))
+          .timeout(Duration(seconds: seconds));
+      Object? data;
+      if (res.statusCode != 204 && res.bodyBytes.isNotEmpty) {
+        try {
+          data = jsonDecode(utf8.decode(res.bodyBytes));
+        } on FormatException {
+          data = null;
+        }
+      }
+      return AdminResponse(res.statusCode, data);
+    } catch (_) {
+      return const AdminResponse(0, null);
+    }
   }
 
   // ---- 공통 처리 ----
