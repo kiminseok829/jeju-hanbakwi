@@ -346,52 +346,67 @@ class _MapPainter extends CustomPainter {
     _checkpoints(canvas, size, keys);
   }
 
-  /// 인증센터 점(구간 k 의 첫 점 = 인증센터 k) + 고른 구간 양 끝 이름 (웹 wind.js drawMap 과 같음)
+  /// 인증센터 점(구간 k 의 첫 점 = 인증센터 k) + 고른 구간 양 끝 이름표 (웹 wind.js drawMap 과 같은 내용)
   void _checkpoints(Canvas canvas, Size size, List<int> keys) {
     final next = keys.contains(selected + 1) ? selected + 1 : keys.first; // 10 다음은 1
+    final all = [for (final k in keys) xy[k]!.first];
+    final center = Offset(all.fold(0.0, (a, p) => a + p.$1) / all.length, all.fold(0.0, (a, p) => a + p.$2) / all.length);
+    final tags = <(Offset, TextPainter)>[];
     for (final k in keys) {
       final p = xy[k]!.first;
       final o = Offset(p.$1, p.$2);
       final on = k == selected || k == next;
-      canvas.drawCircle(o, on ? 7 : 4.5, Paint()..color = on ? Colors.white : AppColors.windNight);
+      canvas.drawCircle(o, on ? 6 : 4, Paint()..color = on ? Colors.white : AppColors.windNight);
       canvas.drawCircle(
           o,
-          on ? 7 : 4.5,
+          on ? 6 : 4,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = on ? 3 : 2
-            ..color = on ? AppColors.windGlow : AppColors.windIce.withValues(alpha: 0.7));
+            ..strokeWidth = on ? 2.5 : 1.5
+            ..color = on ? AppColors.windGlow : AppColors.windIce.withValues(alpha: 0.6));
       final name = names[k];
-      if (on && name != null && name.isNotEmpty) _label(canvas, size, name, o - const Offset(0, 16));
+      if (on && name != null && name.isNotEmpty) tags.add((o, _text(name)));
+    }
+    // 이름표 자리: 섬 바깥쪽으로 띄우고, 가까운 두 곳(예: 함덕·김녕)은 겹치지 않게 벌림
+    const padX = 10.0, padY = 5.0;
+    final rects = placeLabels(
+      [for (final (o, tp) in tags) (o, Size(tp.width + padX * 2, tp.height + padY * 2))],
+      center,
+      size,
+      top: _WindMapState._top + 6, // 하늘 칸·나침반 자리는 비움
+    );
+    for (var i = 0; i < tags.length; i++) {
+      final (o, tp) = tags[i];
+      final r = rects[i];
+      // 점 → 이름표 가는 선 (이름표가 점에서 떨어져 있어도 어느 점인지 알게)
+      canvas.drawLine(o, r.center, Paint()
+        ..color = AppColors.windIce.withValues(alpha: 0.45)
+        ..strokeWidth = 1);
+      final pill = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+      canvas.drawRRect(pill, Paint()..color = AppColors.windNight.withValues(alpha: 0.82));
+      canvas.drawRRect(pill, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = AppColors.windGlow.withValues(alpha: 0.6));
+      tp.paint(canvas, Offset(r.left + padX, r.top + padY));
     }
   }
 
-  /// 흰 글씨 + 밤색 테두리 (웹 .wind-label). 지도 밖으로 잘리지 않게 안쪽으로 붙잡음
-  void _label(Canvas canvas, Size size, String text, Offset at) {
-    TextPainter tp(Paint? stroke) => TextPainter(
-          text: TextSpan(
-            text: text,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              foreground: stroke,
-              color: stroke == null ? Colors.white : null,
-            ),
+  /// 이름표 글씨: 앱 글꼴(Pretendard)을 직접 지정 — CustomPainter 는 테마 글꼴을 물려받지 않음
+  TextPainter _text(String text) => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: const TextStyle(
+            fontFamily: 'Pretendard',
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+            height: 1.2,
+            color: Colors.white,
           ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-    final outline = tp(Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeJoin = StrokeJoin.round
-      ..color = AppColors.windNight);
-    final fill = tp(null);
-    final x = (at.dx - fill.width / 2).clamp(4.0, math.max(4.0, size.width - fill.width - 4)).toDouble();
-    final y = (at.dy - fill.height / 2).clamp(2.0, math.max(2.0, size.height - fill.height - 2)).toDouble();
-    outline.paint(canvas, Offset(x, y));
-    fill.paint(canvas, Offset(x, y));
-  }
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
 
   @override
   bool shouldRepaint(_MapPainter old) => old.xy != xy || old.selected != selected || old.wind != wind || old.mid != mid || old.names != names;

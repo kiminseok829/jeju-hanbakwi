@@ -9,6 +9,22 @@ import 'screens_test.dart' show pumpApp;
 import 'support.dart';
 
 void main() {
+  test('지도 이름표: 섬 바깥쪽으로, 가까운 두 곳(함덕·김녕)도 겹치지 않고, 지도 밖으로 안 나감', () {
+    const box = Size(300, 200), tag = Size(60, 22), center = Offset(150, 100);
+    // 북쪽 해안의 아주 가까운 두 점
+    final r = placeLabels([(const Offset(200, 40), tag), (const Offset(212, 44), tag)], center, box);
+    expect(r[0].overlaps(r[1]), isFalse);
+    for (final x in r) {
+      expect(x.left >= 4 && x.top >= 4 && x.right <= 296 && x.bottom <= 196, isTrue, reason: '$x');
+    }
+    // 비워 둘 위쪽(하늘)에 걸리면 섬 안쪽(아래)으로 뒤집음
+    final flipped = placeLabels([(const Offset(200, 40), tag)], center, box, top: 44);
+    expect(flipped.first.top, greaterThan(40));
+    // 하나뿐이면 점에서 바깥쪽(위)으로
+    final one = placeLabels([(const Offset(150, 60), tag)], center, box);
+    expect(one.first.bottom, lessThan(60));
+  });
+
   group('계산 (웹 wind-core.js 와 같은 규칙)', () {
     test('날짜는 한국 날짜로 오늘부터 7일', () {
       // UTC 12/6 16시 = 한국 12/7 01시 → 첫날은 12/7(월)

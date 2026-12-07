@@ -2,6 +2,7 @@
 // 말은 "일정을 바꾸라" 가 아니라 "대비하라" 로 씁니다 (바람 때문에 체크포인트를 바꾸기는 어려워서).
 
 import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'models/wind.dart';
 
@@ -112,4 +113,55 @@ Map<int, List<(double, double)>> projectRoute(Map<int, List<(double, double)>> s
     for (final e in segs.entries)
       e.key: [for (final (lat, lng) in e.value) (ox + (lng * k - minX) * scale, oy + (maxY - lat) * scale)],
   };
+}
+
+/// 지도 이름표 자리: 점에서 섬 바깥쪽(center 반대쪽)으로 띄우고, 지도 안에 붙잡고, 서로 겹치면 밀어 냄.
+/// (함덕·김녕처럼 가까운 인증센터 이름이 겹치지 않게) 돌려주는 값은 이름표 사각형, [labels] 와 같은 순서.
+/// [top] 위쪽은 비워 둠(하늘·나침반 자리). 바깥쪽이 그 자리에 걸리면 섬 안쪽으로 뒤집어 붙임.
+List<Rect> placeLabels(List<(Offset, Size)> labels, Offset center, Size bounds,
+    {double gap = 12, double margin = 4, double top = 0}) {
+  final minTop = math.max(margin, top);
+  Rect clampIn(Rect r) => r.shift(Offset(
+        (r.left < margin ? margin - r.left : 0) + (r.right > bounds.width - margin ? bounds.width - margin - r.right : 0),
+        (r.top < minTop ? minTop - r.top : 0) + (r.bottom > bounds.height - margin ? bounds.height - margin - r.bottom : 0),
+      ));
+  final rects = [
+    for (final (p, size) in labels)
+      () {
+        final d = p - center;
+        final dir = d.distance < 1e-6 ? const Offset(0, -1) : d / d.distance;
+        Rect at(Offset dir) => Rect.fromCenter(
+            center: p + Offset(dir.dx * (size.width / 2 + gap), dir.dy * (size.height / 2 + gap)),
+            width: size.width,
+            height: size.height);
+        final out = at(dir);
+        return clampIn(out.top < minTop ? at(-dir) : out);
+      }(),
+  ];
+  // 겹치면 둘을 반씩 벌림: 점이 옆으로 나란하면 좌우로, 아래위로 놓였으면 위아래로
+  // (몇 번 되풀이: 벌린 뒤 가장자리에 붙잡히면 다시 겹칠 수 있어서)
+  for (var round = 0; round < 6; round++) {
+    var moved = false;
+    for (var i = 0; i < rects.length; i++) {
+      for (var j = i + 1; j < rects.length; j++) {
+        final a = rects[i].inflate(2), b = rects[j].inflate(2);
+        if (!a.overlaps(b)) continue;
+        final d = labels[j].$1 - labels[i].$1;
+        if (d.dx.abs() >= d.dy.abs()) {
+          final left = d.dx >= 0; // i 의 점이 왼쪽이면 i 이름표를 왼쪽으로
+          final push = (left ? a.right - b.left : b.right - a.left) / 2 + 1;
+          rects[i] = clampIn(rects[i].shift(Offset(left ? -push : push, 0)));
+          rects[j] = clampIn(rects[j].shift(Offset(left ? push : -push, 0)));
+        } else {
+          final up = d.dy >= 0; // i 의 점이 위면 i 이름표를 위로
+          final push = (up ? a.bottom - b.top : b.bottom - a.top) / 2 + 1;
+          rects[i] = clampIn(rects[i].shift(Offset(0, up ? -push : push)));
+          rects[j] = clampIn(rects[j].shift(Offset(0, up ? push : -push)));
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return rects;
 }
