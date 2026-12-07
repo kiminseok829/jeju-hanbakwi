@@ -59,11 +59,34 @@ def direction_name(deg: float) -> str:
     return NAMES[round((deg % 360) / 45) % 8]
 
 
+# WMO 날씨 코드 → 하늘. 화면이 지도 배경(해·구름·비·눈)을 고르는 데 씁니다 (2026-12-07 사용자 요청).
+RAIN_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99}
+SNOW_CODES = {71, 73, 75, 77, 85, 86}
+SKY_OF_CODE = {0: "맑음", 1: "맑음", 2: "구름", 3: "흐림", 45: "흐림", 48: "흐림"}
+
+
+def sky_of(codes: list) -> str | None:
+    """낮 시간 날씨 코드들 → 맑음·구름·흐림·비·눈. 비·눈은 잠깐(1시간)이면 무시하고 2시간부터."""
+    codes = [c for c in codes if c is not None]
+    if not codes:
+        return None
+    snow = sum(c in SNOW_CODES for c in codes)
+    rain = sum(c in RAIN_CODES for c in codes)
+    if snow >= 2 and snow >= rain:
+        return "눈"
+    if rain + snow >= 2:
+        return "비"
+    skies = [SKY_OF_CODE.get(c, "흐림") for c in codes if c not in RAIN_CODES | SNOW_CODES]
+    return max(["맑음", "구름", "흐림"], key=skies.count)
+
+
 def summarize_day(hourly: dict, day: str) -> dict | None:
     """그날 09~18시 평균 풍속·최대 돌풍·벡터 평균 풍향. 풍속 값이 하나도 없으면 None(예보 범위 밖)."""
     wanted = {f"{day}T{h:02d}:00" for h in DAY_HOURS}
     rows = [i for i, t in enumerate(hourly.get("time") or []) if t in wanted]
     speeds, dirs, gusts = [], [], []
+    codes = [(hourly.get("weather_code") or [None] * (i + 1))[i] for i in rows]
+    rains = [r for r in ((hourly.get("precipitation") or [None] * (i + 1))[i] for i in rows) if r is not None]
     for i in rows:
         s = hourly["wind_speed_10m"][i]
         d = hourly["wind_direction_10m"][i]
@@ -83,6 +106,8 @@ def summarize_day(hourly: dict, day: str) -> dict | None:
         "speed_ms": round(sum(speeds) / len(speeds), 1),
         "gust_ms": round(max(gusts), 1) if gusts else None,
         "direction_deg": direction,
+        "sky": sky_of(codes),
+        "rain_mm": round(sum(rains), 1) if rains else None,
     }
 
 
@@ -94,7 +119,7 @@ def parse_date(text: str) -> str:
 def _fetch(lat: float, lng: float, day: str, model: str = "kma_seamless") -> dict:
     params = {
         "latitude": f"{lat:.4f}", "longitude": f"{lng:.4f}", "models": model,
-        "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m", "wind_speed_unit": "ms",
+        "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,precipitation", "wind_speed_unit": "ms",
         "timezone": "Asia/Seoul", "start_date": day, "end_date": day,
     }
     res = httpx.get(URL, params=params, timeout=8)

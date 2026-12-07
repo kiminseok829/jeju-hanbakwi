@@ -250,6 +250,8 @@ class BikeWind(BaseModel):
     heading_deg: int                  # 구간 출발 → 도착 직선 방위
     relative: str                     # 맞바람 · 옆바람 · 뒷바람
     strength: str                     # 약한 바람 · 꽤 센 바람 · 강한 바람
+    sky: str | None = None            # 맑음 · 구름 · 흐림 · 비 · 눈 (날씨 코드가 없으면 null)
+    rain_mm: float | None = None      # 09~18시 강수량 합(mm)
     source: str                       # open-meteo-kma · open-meteo(KMA 값이 비어 기본 모델로 받음)
 
 

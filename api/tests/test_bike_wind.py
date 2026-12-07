@@ -125,3 +125,27 @@ def test_KMA가_비면_기본_모델로_다시_받고_출처를_바꾼다(monkey
     got = bike_wind.segment_wind(SEG, CP1, CP2, "2026-12-03", today=TODAY)
     assert got["source"] == "open-meteo" and got["speed_ms"] == 3.0
     bike_wind._cache.clear()
+
+
+def test_하늘_비눈은_2시간부터_아니면_가장_많은_하늘():
+    assert bike_wind.sky_of([0, 1, 0, 2, 3]) == "맑음"
+    assert bike_wind.sky_of([3, 3, 45, 0]) == "흐림"
+    assert bike_wind.sky_of([2, 2, 1]) == "구름"
+    assert bike_wind.sky_of([0, 0, 0, 61, 0]) == "맑음"   # 비 1시간은 맑음으로
+    assert bike_wind.sky_of([0, 61, 80, 0]) == "비"
+    assert bike_wind.sky_of([71, 73, 61]) == "눈"
+    assert bike_wind.sky_of([None, None]) is None and bike_wind.sky_of([]) is None
+
+
+def test_낮_요약에_하늘과_강수량():
+    h = hourly("2026-12-03", speed=lambda h: 5, direction=lambda h: 90, gust=lambda h: 9)
+    h["weather_code"] = [61 if 10 <= x <= 12 else 3 for x in range(24)]
+    h["precipitation"] = [1.5 if 10 <= x <= 12 else 0 for x in range(24)]
+    got = bike_wind.summarize_day(h, "2026-12-03")
+    assert got["sky"] == "비" and got["rain_mm"] == 4.5
+
+
+def test_날씨_코드가_없으면_하늘은_null():
+    h = hourly("2026-12-03", speed=lambda h: 5, direction=lambda h: 90, gust=lambda h: 9)
+    got = bike_wind.summarize_day(h, "2026-12-03")
+    assert got["sky"] is None and got["rain_mm"] is None
