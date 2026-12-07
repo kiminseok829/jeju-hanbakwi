@@ -32,6 +32,15 @@ class AppColors {
   static const windGlow = Color(0xFF5FB0FF); // 고른 구간
   static const windIce = Color(0xFFCFE4FF); // 길·글자
 
+  /// 전체 루트 지도의 날짜별 색 (웹 style.css --day-1 ~ --day-7). 8일째부터는 색상환을 황금각씩 돌림 (웹과 같음).
+  static const _days = [
+    Color(0xFFF47A20), Color(0xFF2F7CF6), Color(0xFF1D9E75), Color(0xFF8E5BD9),
+    Color(0xFFE2483D), Color(0xFFD4A106), Color(0xFF0097A7),
+  ];
+  static Color day(int n) => n < _days.length
+      ? _days[n]
+      : HSLColor.fromAHSL(1, (n * 137.5 + 20) % 360, 0.62, 0.45).toColor();
+
   /// 하늘(서버 sky) → 지도 배경 그라데이션 위→아래 (웹 .sky-* 와 같은 색). 모르면 밤바다.
   static List<Color> windSky(String? sky) => switch (sky) {
         '맑음' => const [Color(0xFF2C6CB0), Color(0xFF4F8FD0), Color(0xFF86BBE6)],

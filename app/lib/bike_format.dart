@@ -177,3 +177,18 @@ String tripPageUrl(String site, {required int start, required List<PlanDay> days
 /// 준비물 그림 파일. 그림 번호는 서버(DB bike_packing)의 준비물 id 와 같습니다(1~20). 없으면 null.
 String? packingArtAsset(int id) =>
     id >= 1 && id <= 20 ? 'assets/packing/P${id.toString().padLeft(2, '0')}.png' : null;
+
+/// 인증센터에서 인증센터까지 하루에 달리는 구간 번호들. 구간 i = 인증센터 i → i+1 (구간 10 = 10 → 1).
+/// 예: C9 → C2 는 [9, 10, 1]. id 가 "C숫자" 가 아니면 빈 목록 (쉼터에서 끝나는 날은 아직 앱에 없음).
+List<int> daySegments(String fromId, String toId, {int count = 10}) {
+  int? n(String id) => id.startsWith('C') ? int.tryParse(id.substring(1)) : null;
+  final a = n(fromId), b = n(toId);
+  if (a == null || b == null) return [];
+  final out = <int>[];
+  var k = a;
+  do {
+    out.add(k);
+    k = k % count + 1;
+  } while (k != b && out.length < count);
+  return out;
+}

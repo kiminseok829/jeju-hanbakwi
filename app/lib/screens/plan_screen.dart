@@ -8,6 +8,7 @@ import '../controllers/plan_controller.dart';
 import '../models/ai.dart';
 import '../models/bike.dart';
 import '../theme.dart';
+import 'trip_screen.dart';
 import '../widgets/ai_bits.dart';
 import '../widgets/links.dart';
 import '../widgets/section.dart';
@@ -295,11 +296,11 @@ class _PlanScreenState extends State<PlanScreen> {
             FilledButton(
               onPressed: p.busy || p.plan.isEmpty
                   ? null
-                  : () => openLink(context, tripPageUrl(bikeSiteUrl, start: p.start, days: p.plan, date: p.date)),
+                  : () => openTrip(context, start: p.start, days: p.plan, date: p.date),
               child: const Text('🚩 이 일정으로 도전!'),
             ),
             const SizedBox(height: 6),
-            const Text('지도 위 전체 루트는 웹 화면으로 열려요. ${Brand.planFineNote}',
+            const Text(Brand.planFineNote,
                 style: TextStyle(color: AppColors.muted, fontSize: 12)),
           ],
         ),
