@@ -347,8 +347,15 @@ class AdminSegmentList(BaseModel):
 
 # ---------------------------------------------------------------- 관리자 AI 에게 시키기
 
+class AdminAiTurn(BaseModel):
+    role: Literal["user", "ai"]
+    text: str = Field(max_length=500)
+
+
 class AdminAiAsk(BaseModel):
     message: str = Field(min_length=1, max_length=500)
+    history: list[AdminAiTurn] = Field(default=[], max_length=20)       # 이어 말하기: 앞 대화
+    draft: list["AdminAiChange"] = Field(default=[], max_length=50)     # 이어 말하기: 지금 미리보기 초안
 
 
 class AdminAiChange(BaseModel):
@@ -363,6 +370,7 @@ class AdminAiChange(BaseModel):
 
 
 class AdminAiPlan(BaseModel):
+    reply: str = ""      # AI 가 관리자에게 하는 답 (대화 기록에 쌓음)
     summary: str
     changes: list[AdminAiChange]
     skipped: list[str]

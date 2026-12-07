@@ -1,7 +1,7 @@
 // admin-core.js 계산 확인:  node --test bike/   (저장소 맨 위 폴더에서)
 const test = require("node:test");
 const assert = require("node:assert");
-const { KINDS, toBody, toForm, listQuery, statusMessage, rowTitle, aiChangeTitle, aiChangeDiff } = require("./admin-core.js");
+const { KINDS, toBody, toForm, listQuery, statusMessage, rowTitle, aiChangeTitle, aiChangeDiff, aiNextHistory } = require("./admin-core.js");
 
 test("쉼터·준비물만 추가·지우기, 인증센터·구간은 고치기만", () => {
   assert.strictEqual(KINDS.spots.canCreate, true);
@@ -73,4 +73,15 @@ test("AI 미리보기: 제목과 바뀌는 칸", () => {
   assert.strictEqual(aiChangeTitle(del), "🗑️ 지우기 · 준비물 · 3");
   assert.deepStrictEqual(aiChangeDiff(del), [{ label: "이름", before: "지퍼백", after: null }]);
   assert.match(statusMessage(429, "오늘 AI 사용량을 다 썼어요."), /사용량/);
+});
+
+test("이어 말하기 기록: 관리자 말 + AI 답, 최근 20개만", () => {
+  const h1 = aiNextHistory([], "우비 추가해 줘", "우비를 넣었어요.");
+  assert.deepStrictEqual(h1, [{ role: "user", text: "우비 추가해 줘" }, { role: "ai", text: "우비를 넣었어요." }]);
+  assert.strictEqual(aiNextHistory(h1, "이유 짧게", "").length, 3);          // AI 답이 비면 관리자 말만
+  let h = [];
+  for (let i = 0; i < 15; i++) h = aiNextHistory(h, `말${i}`, `답${i}`);
+  assert.strictEqual(h.length, 20);
+  assert.strictEqual(h[0].text, "말5");                                     // 오래된 것부터 빠짐
+  assert.strictEqual(aiNextHistory([], "x".repeat(600), "").at(0).text.length, 500);
 });

@@ -132,7 +132,8 @@ def update_segment(segment_id: int, body: SegmentEdit, repo=Depends(get_repo)):
 @guarded.post("/ai/plan", response_model=AdminAiPlan)
 def ai_plan(body: AdminAiAsk, repo=Depends(get_repo), limit=Depends(get_admin_ai_limit)):  # 방문자와 따로 셈
     try:
-        return admin_ai.plan(body.message, repo.list_packing(), repo.list_bike_spots(), limit=limit)
+        return admin_ai.plan(body.message, repo.list_packing(), repo.list_bike_spots(), limit=limit,
+                             history=[h.model_dump() for h in body.history], draft=[d.model_dump() for d in body.draft])
     except gemini.AiLimited as e:
         raise HTTPException(status_code=429, detail=e.notice) from e
     except gemini.AiUnavailable as e:

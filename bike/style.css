@@ -758,3 +758,9 @@ tr.hl-target td { background: var(--blue-soft) !important; }
 .ai-diff ins { color: var(--easy); text-decoration: none; font-weight: 500; }
 .admin-ai-skipped { margin: 8px 0 0; padding-left: 18px; color: var(--gray); font-size: 13px; }
 .admin-ai-actions { display: flex; gap: 8px; margin-top: 12px; }
+/* 이어 말하기 대화 기록 */
+.admin-ai-chat { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.ai-turn { padding: 8px 12px; border-radius: 12px; font-size: 14px; max-width: 85%; overflow-wrap: anywhere; }
+.ai-turn.user { justify-self: end; background: var(--orange-soft); }
+.ai-turn.ai { justify-self: start; background: var(--bg); border: 1px solid var(--line); }
+.ai-turn b { margin-right: 4px; }

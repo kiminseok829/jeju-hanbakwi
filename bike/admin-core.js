@@ -158,6 +158,14 @@ function aiChangeDiff(ch) {
   }));
 }
 
+// 이어 말하기: 대화 기록에 관리자 말과 AI 답을 더함. 서버가 20개까지 받으므로 최근 20개만 남김.
+const AI_HISTORY_MAX = 20;
+function aiNextHistory(history, userText, aiText) {
+  const next = [...history, { role: "user", text: String(userText).slice(0, 500) }];
+  if (aiText) next.push({ role: "ai", text: String(aiText).slice(0, 500) });
+  return next.slice(-AI_HISTORY_MAX);
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { KINDS, toBody, toForm, listQuery, statusMessage, rowTitle, rowSub, aiChangeTitle, aiChangeDiff };
+  module.exports = { KINDS, toBody, toForm, listQuery, statusMessage, rowTitle, rowSub, aiChangeTitle, aiChangeDiff, aiNextHistory };
 }
