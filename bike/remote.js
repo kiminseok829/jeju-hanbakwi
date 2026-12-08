@@ -1,4 +1,5 @@
-// 쉼터 20곳을 서버(API) → DB 에서 불러와 화면을 다시 그립니다.
+// 쉼터를 서버(API) → DB 에서 받습니다. 구간 대표 4곳은 추천(fetchRecommend), 나머지는 "더보기" 때 8곳씩(fetchSpotPage).
+// 231곳을 처음에 한꺼번에 받지 않습니다 (2026-12-08).
 //
 // 왜 이렇게 하나?
 //   자료를 DB 한 곳에서 고치면 화면이 따라 바뀌게 하려고요. (화면 → 서버 → DB)
@@ -57,22 +58,6 @@ function showSpotsSource(text, ok) {
   el.classList.toggle("ok", ok);
 }
 
-async function loadSpotsFromServer() {
-  showSpotsSource("서버에서 불러오는 중…", false);
-  try {
-    const res = await apiGet("/bike/spots", 8000);
-    if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
-    const data = await res.json();
-    if (!data.items.length) throw new Error("서버에 쉼터가 없음");
-    // SPOTS 는 const 라 새로 넣지 못하므로, 안의 내용만 바꿉니다.
-    SPOTS.splice(0, SPOTS.length, ...data.items.map(toScreenSpot));
-    renderSpots();
-    showSpotsSource(`서버(DB)에서 불러옴 · ${data.total}곳${usingDeployedFallback() ? " (내 PC 서버 대신 배포 서버)" : ""}`, true);
-  } catch (e) {
-    console.warn("쉼터를 서버에서 못 불러와 내장 자료를 씁니다:", e.message);
-    showSpotsSource("내장 자료로 보는 중 (서버 연결 안 됨)", false);
-  }
-}
 // 구간 추천(AI 가 고른 대표 4곳 + 나머지) — app.js 의 requestPick 이 부릅니다.
 // 구간 추천(무작위 랜드마크 + AI 가 정한 이유·순서) — app.js 의 requestPick 이 부릅니다.
 // seg 는 화면 기준 0~9, 서버는 1~10.
@@ -92,6 +77,14 @@ async function fetchRecommend(seg, exclude = []) {
   return { picks: picks.map(toScreenSpot), rest: data.more.filter((s) => !pickIds.has(s.id)).map(toScreenSpot), reasons, source: data.source };
 }
 
-// 쉼터 불러오기(loadSpotsFromServer)는 app.js 가 처음 그리기를 마친 뒤 부릅니다.
-// (2026-12-07 부터 이 파일은 app.js 보다 먼저 읽힙니다. live-data.js 가 apiGet 으로 준비물·인증센터·구간을 먼저 받아야 해서.
-//  여기서 바로 부르면 renderSpots 가 아직 없을 수 있어요.)
+// "더보기" 한 쪽 — 구간 쉼터를 커서로 나눠 받습니다 (docs/api.md 의 /bike/spots). 231곳을 한 번에 받지 않으려고 (2026-12-08)
+// seg 는 화면 기준 0~9. cursor: 앞 응답의 next_cursor (첫 쪽은 null). → { items, total, next_cursor }
+async function fetchSpotPage(seg, cursor, size) {
+  const params = new URLSearchParams({ segment: seg + 1, limit: size });
+  if (cursor) params.set("cursor", cursor);
+  const res = await apiGet(`/bike/spots?${params}`, 8000);
+  if (!res.ok) throw new Error(`서버 응답 ${res.status}`);
+  const data = await res.json();
+  return { items: data.items.map(toScreenSpot), total: data.total, next_cursor: data.next_cursor };
+}
+

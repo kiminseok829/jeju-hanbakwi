@@ -186,8 +186,12 @@
       </div>
       <div class="seg-picker" id="spots-filter"></div>
       <div id="spot-feature"></div>
-      <div class="spot-more-wrap"><button class="spot-more" id="spot-more" hidden></button></div>
+      <!-- 더보기는 목록 아래에: 누를 때마다 서버에서 한 쪽(8곳)씩 이어 받습니다 (커서) -->
       <div class="spot-grid" id="spot-list" hidden></div>
+      <div class="spot-more-wrap">
+        <button class="spot-more" id="spot-more" hidden></button>
+        <button class="spot-more" id="spot-fold" hidden>접기 ▴</button>
+      </div>
       <p class="muted source">
         211곳은 공공데이터포털의 한국관광공사 관광정보(TourAPI)에서 자전거길 가까이(대부분 1.5km 안)의 자연경관·문화시설을, 20곳은 샘플 관광지에서 골랐습니다. 카페·음식점은 넣지 않았습니다.
         라이더 한마디·쉬어 가는 시간은 예시로 적은 값입니다. 사진은 한국관광공사(공공누리 제1·3유형)와 위키미디어 공용의 공개 라이선스 사진이며 출처를 사진마다 표시했습니다.

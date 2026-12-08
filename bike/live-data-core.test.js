@@ -1,7 +1,7 @@
 // live-data-core.js 계산 확인:  node --test bike/   (저장소 맨 위 폴더에서)
 const test = require("node:test");
 const assert = require("node:assert");
-const { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl } = require("./live-data-core.js");
+const { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl, spotsForAi, localSpotPage } = require("./live-data-core.js");
 
 const PACKING = [
   { category: "달리면서 먹을 것", icon: "🍊", items: [
@@ -108,4 +108,31 @@ test("서버 자료 바꾸기: 준비물·인증센터·구간 글에 섞인 태
   assert.deepStrictEqual(cps[0].tags, ["＜i＞"]);
   assert.strictEqual(cps[0].stay, "＜img＞");
   assert.strictEqual(segmentsFromServer([{ id: 1, note: "<svg onload=x>" }], SEGS)[0].note, "＜svg onload=x＞");
+});
+
+// ── 쉼터: AI 질문 자료는 구간마다 대표 4곳만 ──
+const sp = (id, seg, extra = {}) => ({ id, seg, name: `곳${id}`, kind: "해변", ...extra });
+
+test("spotsForAi: 구간마다 4곳만 — 231곳을 다 보내지 않음", () => {
+  const spots = [];
+  for (let seg = 0; seg < 10; seg++) for (let i = 0; i < 23; i++) spots.push(sp(`S${seg}-${i}`, seg));
+  const picked = spotsForAi(spots);
+  assert.strictEqual(picked.length, 40);
+  for (let seg = 0; seg < 10; seg++) assert.strictEqual(picked.filter((s) => s.seg === seg).length, 4);
+});
+
+test("spotsForAi: AI 가 고른 대표가 먼저, 그다음 featured, 가게는 맨 뒤", () => {
+  const spots = [sp("cafe", 0, { kind: "카페" }), sp("a", 0), sp("b", 0), sp("f", 0, { featured: true }), sp("c", 0), sp("d", 0)];
+  assert.deepStrictEqual(spotsForAi(spots).map((s) => s.id), ["f", "a", "b", "c"]);
+  assert.deepStrictEqual(spotsForAi(spots, { 0: ["d", "없는곳"] }).map((s) => s.id), ["d", "f", "a", "b"]);
+  assert.deepStrictEqual(spotsForAi(spots.slice(0, 2)).map((s) => s.id), ["a", "cafe"]); // 모자라면 가게도
+});
+
+test("localSpotPage: 서버 /bike/spots 와 같은 모양으로 쪽을 나눔", () => {
+  const list = Array.from({ length: 10 }, (_, i) => i);
+  const p1 = localSpotPage(list, null, 4);
+  assert.deepStrictEqual(p1, { items: [0, 1, 2, 3], total: 10, next_cursor: "4" });
+  const p3 = localSpotPage(list, "8", 4);
+  assert.deepStrictEqual(p3, { items: [8, 9], total: 10, next_cursor: null });
+  assert.deepStrictEqual(localSpotPage([], null, 4), { items: [], total: 0, next_cursor: null });
 });

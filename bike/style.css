@@ -458,6 +458,8 @@ tr.hl-target td { background: var(--blue-soft) !important; }
   border-radius: var(--pill); padding: 10px 26px; font-size: 15px; cursor: pointer;
 }
 .spot-more:hover { background: var(--orange-soft); }
+.spot-more + .spot-more { margin-left: 8px; }
+.spot-more:disabled { opacity: .6; cursor: wait; }
 .spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .spot-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; background: #fff; }
 .spot-photo { position: relative; aspect-ratio: 4 / 3; background: var(--bg-gray); }

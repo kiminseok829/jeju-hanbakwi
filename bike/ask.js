@@ -178,8 +178,13 @@ function buildRefs() {
 
 const REFS = buildRefs();
 
+// 쉼터는 구간마다 대표 4곳만 보냅니다 (AI 가 고른 대표가 있으면 그곳). 231곳을 다 보내면 44KB 라
+// 서버 한도(30KB)에 걸려 늘 자동 답변이 떴습니다 (2026-12-08). 다른 항목(구간·숙소·준비물)은 그대로.
 function buildFacts() {
-  return Object.entries(REFS).map(([id, r]) => `[${id}] ${r.fact}`).join("\n");
+  const spotIds = new Set(spotsForAi(SPOTS, typeof pickedBySeg === "object" ? pickedBySeg : {}).map((s) => `spot-${s.id}`));
+  return Object.entries(REFS)
+    .filter(([id]) => !id.startsWith("spot-") || spotIds.has(id))
+    .map(([id, r]) => `[${id}] ${r.fact}`).join("\n");
 }
 
 // ── AI 없이 답하기 (키가 없거나 AI 가 실패했을 때) ──────────────

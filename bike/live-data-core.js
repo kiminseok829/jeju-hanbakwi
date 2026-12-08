@@ -100,6 +100,32 @@ function segmentsFromServer(rows, current) {
   });
 }
 
+// ── 쉼터: AI 질문에는 구간마다 대표 4곳만, 나머지는 "더보기" 때 쪽마다 (2026-12-08) ──
+// 쉼터가 231곳으로 늘어 AI 질문 자료가 44KB 가 되자 서버 한도(30KB)에 걸려 늘 "자동 답변" 이 떴습니다.
+// AI 에게는 구간마다 대표 4곳(40곳)만 보내 토큰을 줄입니다. 대표는 AI 가 고른 곳이 있으면 그곳, 없으면 featured → 가게 아닌 곳 순.
+const SHOP_RE = /카페|커피|식당|맛집|베이커리/;
+const isShopSpot = (s) => s.kind === "카페" || SHOP_RE.test(s.name);
+
+// spots: 화면 모양 쉼터 전부 · picksBySeg: { 구간(0~9): [AI 가 고른 쉼터 id] } → 구간마다 n곳씩 고른 쉼터 목록
+function spotsForAi(spots, picksBySeg = {}, n = 4) {
+  const bySeg = {};
+  spots.forEach((s) => (bySeg[s.seg] = bySeg[s.seg] || []).push(s));
+  return Object.keys(bySeg).sort((a, b) => a - b).flatMap((seg) => {
+    const list = bySeg[seg];
+    const picked = (picksBySeg[seg] || []).map((id) => list.find((s) => s.id === id)).filter(Boolean);
+    const others = [...list.filter((s) => s.featured), ...list.filter((s) => !s.featured && !isShopSpot(s)), ...list.filter((s) => !s.featured && isShopSpot(s))];
+    return [...new Set([...picked, ...others])].slice(0, n);
+  });
+}
+
+// 서버가 안 될 때 "더보기" 를 화면 안 자료로 나눠 보여 주기. cursor 는 앞 쪽이 끝난 자리(숫자 글자), 없으면 처음.
+// 서버 /bike/spots 와 같은 모양 { items, total, next_cursor } 으로 돌려줘서 부르는 쪽이 같은 코드를 씁니다.
+function localSpotPage(list, cursor, size) {
+  const start = cursor ? Number(cursor) || 0 : 0;
+  const items = list.slice(start, start + size);
+  return { items, total: list.length, next_cursor: start + size < list.length ? String(start + size) : null };
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl };
+  module.exports = { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl, spotsForAi, localSpotPage };
 }

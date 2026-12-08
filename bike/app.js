@@ -537,6 +537,10 @@ const PICK_COUNT = 4;
 let spotSeg = 0;       // 고른 구간 (0~9)
 let spotMore = false;  // "더보기" 를 펼쳤는지
 let spotPick = null;   // { seg, picks: [대표 4곳], rest: [나머지], reasons: {id: 이유}, source: "ai"|"local"|"loading" }
+// "더보기" 는 누를 때마다 서버(/bike/spots)에서 한 쪽씩 커서로 받습니다. 구간 쉼터를 한꺼번에 받지 않으려고 (2026-12-08)
+const PAGE_SIZE = 8;
+let spotPage = null;   // { seg, items: [받은 곳], next: next_cursor, loading, source: "server"|"local" }
+const pickedBySeg = {}; // { 구간: [AI 가 고른 대표 id] } — ask.js 가 AI 질문 자료에 대표만 넣을 때 씀
 let spotsSeen = !("IntersectionObserver" in window);  // 쉼터 칸이 한 번이라도 보였는지 (못 살피는 브라우저는 처음부터 true)
 
 // 쉼터 칸이 화면 가까이(300px 앞) 오면 그때 한 번만 추천을 받습니다.
@@ -576,7 +580,7 @@ async function requestPick(seg, exclude) {
   const turn = ++pickTurn;
   spotPick = { seg, picks: [], rest: [], reasons: {}, source: "loading" };
   renderSpots();
-  let pick;
+  let pick, fromServer = true;
   try {
     // 첫 화면을 그릴 때는 서버 연결 코드(remote.js)가 아직 읽히기 전이라, 페이지의 스크립트가 다 읽힐 때까지 기다립니다.
     if (document.readyState === "loading") await new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true }));
@@ -586,9 +590,36 @@ async function requestPick(seg, exclude) {
   } catch (e) {
     console.warn("추천을 서버에서 못 받아 직접 고릅니다:", e.message);
     pick = localPick(seg, exclude);
+    fromServer = false;
   }
   if (turn !== pickTurn) return;
   spotPick = pick;
+  pickedBySeg[seg] = pick.picks.map((s) => s.id);
+  if (typeof showSpotsSource === "function") {
+    showSpotsSource(!fromServer ? "내장 자료로 보는 중 (서버 연결 안 됨)" : `서버(DB)에서 불러옴 · 더보기는 ${PAGE_SIZE}곳씩${usingDeployedFallback() ? " (내 PC 서버 대신 배포 서버)" : ""}`, fromServer);
+  }
+  renderSpots();
+}
+
+// 더보기 한 쪽 받기. 서버가 안 되면 추천 때 받은 나머지(p.rest)에서 아직 안 보인 곳을 8곳씩 보여 줍니다.
+async function loadMoreSpots() {
+  const seg = spotSeg;
+  const p = spotPick;
+  const cur = spotPage && spotPage.seg === seg ? spotPage : { seg, items: [], next: null, source: "server" };
+  spotPage = { ...cur, loading: true };
+  renderSpots();
+  const hide = new Set([...p.picks, ...cur.items].map((s) => s.id)); // 대표·이미 보인 곳은 다시 넣지 않음
+  let page, source = cur.source;
+  try {
+    if (source !== "server" || typeof fetchSpotPage !== "function") throw new Error("서버 쪽 받기를 쓰지 않음");
+    page = await fetchSpotPage(seg, cur.next, PAGE_SIZE);
+  } catch (e) {
+    if (source === "server") console.warn("더보기를 서버에서 못 받아 화면 자료로 보여 줍니다:", e.message);
+    source = "local";
+    page = localSpotPage(p.rest.filter((s) => !hide.has(s.id)), null, PAGE_SIZE);
+  }
+  if (!spotPage || spotPage.seg !== seg || spotPick !== p) return; // 기다리는 동안 구간·대표가 바뀜
+  spotPage = { seg, items: [...cur.items, ...page.items.filter((s) => !hide.has(s.id))], next: page.next_cursor, loading: false, fetched: true, source };
   renderSpots();
 }
 
@@ -628,7 +659,7 @@ function renderSpots() {
     return `<button class="seg-chip ${spotSeg === i ? "on" : ""}" data-seg="${i}" ${n ? "" : "disabled"}>${segName(i)}<small>${n}</small></button>`;
   }).join("");
   $("spots-filter").querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => { spotSeg = Number(b.dataset.seg); spotMore = false; renderSpots(); }));
+    b.addEventListener("click", () => { spotSeg = Number(b.dataset.seg); spotMore = false; spotPage = null; renderSpots(); }));
   const on = $("spots-filter").querySelector(".on");
   if (on) $("spots-filter").scrollLeft = on.offsetLeft - $("spots-filter").offsetLeft - 40;
 
@@ -662,22 +693,43 @@ function renderSpots() {
     ${loading ? '<p class="pick-loading">AI 가 이 구간에서 들를 곳을 고르는 중</p>'
       : `<div class="spot-grid picks">${p.picks.map((s) => spotCard(s, true, p.reasons[s.id])).join("")}</div>`}`;
   // 다른 곳 추천받기: 방금 본 4곳을 빼고 다시 고름
-  if (!loading) $("pick-reroll").addEventListener("click", () => { spotMore = false; requestPick(spotSeg, p.picks.map((s) => s.id)); });
+  if (!loading) $("pick-reroll").addEventListener("click", () => { spotMore = false; spotPage = null; requestPick(spotSeg, p.picks.map((s) => s.id)); });
 
-  $("spot-more").hidden = loading || !p.rest.length;
-  $("spot-more").textContent = spotMore ? "접기 ▴" : `이 구간 ${p.rest.length}곳 더보기 ▾`;
-  $("spot-list").hidden = !spotMore || loading;
-  $("spot-list").innerHTML = spotMore && !loading ? p.rest.map((s) => spotCard(s, false, p.reasons[s.id])).join("") : "";
+  // 더보기: 받은 쪽들을 이어 붙이고, 다음 쪽이 있으면 "더 보기", 다 봤으면 "접기" 만
+  const pg = spotPage && spotPage.seg === spotSeg ? spotPage : { items: [], next: null, loading: false };
+  const left = Math.max(0, p.rest.length - pg.items.length);
+  const hasNext = !pg.fetched || pg.next !== null; // 아직 서버에 안 물어봤거나, 다음 쪽이 있음
+  const open = spotMore && !loading;
+  $("spot-more").hidden = loading || !p.rest.length || (open && !hasNext);
+  $("spot-more").disabled = !!pg.loading;
+  $("spot-more").textContent = pg.loading ? "불러오는 중…"
+    : !open ? `이 구간 ${p.rest.length}곳 더보기 ▾` : `${Math.min(PAGE_SIZE, left) || PAGE_SIZE}곳 더 보기 ▾ (남은 ${left}곳)`;
+  $("spot-fold").hidden = !open;
+  $("spot-list").hidden = !open || !pg.items.length;
+  $("spot-list").innerHTML = open ? pg.items.map((s) => spotCard(s, false, p.reasons[s.id])).join("") : "";
   redrawHighlights();
 }
-$("spot-more").addEventListener("click", () => { spotMore = !spotMore; renderSpots(); });
+// 처음 누르면 펼치고 첫 쪽을 받습니다. 이미 받은 쪽이 있으면 펼치기만 (다시 받지 않음).
+$("spot-more").addEventListener("click", () => {
+  const had = spotPage && spotPage.seg === spotSeg && spotPage.items.length;
+  if (!spotMore && had) { spotMore = true; return void renderSpots(); }
+  spotMore = true;
+  loadMoreSpots();
+});
+$("spot-fold").addEventListener("click", () => { spotMore = false; renderSpots(); });
 
 // 다른 곳(AI 답변 등)에서 어떤 쉼터를 보여 달라고 하면: 그 구간을 고르고, 이번 대표 4곳이 아니면 펼칩니다.
 function openSpot(id) {
   const s = SPOTS.find((x) => x.id === id);
   if (!s) return;
+  if (spotSeg !== s.seg) spotPage = null;
   spotSeg = s.seg;
   spotMore = !(spotPick && spotPick.seg === s.seg && spotPick.picks.some((x) => x.id === id));
+  // 더보기 쪽을 아직 안 받았어도 그 곳은 바로 보이게 목록 맨 앞에 넣어 둡니다 (나머지는 "더 보기" 로 이어 받음)
+  if (spotMore) {
+    const pg = spotPage || { seg: s.seg, items: [], next: null, source: "server" };
+    if (!pg.items.some((x) => x.id === id)) spotPage = { ...pg, items: [s, ...pg.items] };
+  }
   renderSpots();
 }
 
@@ -685,6 +737,7 @@ function openSpot(id) {
 function showSpotsOf(i) {
   spotSeg = i;
   spotMore = false;
+  spotPage = null;
   renderSpots();
   $("spots").scrollIntoView();
 }
@@ -726,5 +779,5 @@ renderClimbTable();
 renderCourse();
 renderSpots();
 renderStays();
-// 쉼터는 서버(DB)에서 받아 다시 그립니다. (remote.js — 준비물·인증센터·구간은 live-data.js 가 이 파일보다 먼저 받아 둠)
-if (typeof loadSpotsFromServer === "function") loadSpotsFromServer();
+// 쉼터 231곳을 처음에 서버에서 한꺼번에 받던 것(loadSpotsFromServer)은 뺐습니다 (2026-12-08).
+// 대표 4곳은 구간 추천(fetchRecommend)으로, 나머지는 "더보기" 때 쪽마다(fetchSpotPage) 받습니다.
