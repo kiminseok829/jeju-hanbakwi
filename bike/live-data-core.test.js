@@ -1,7 +1,7 @@
 // live-data-core.js 계산 확인:  node --test bike/   (저장소 맨 위 폴더에서)
 const test = require("node:test");
 const assert = require("node:assert");
-const { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl, spotsForAi, localSpotPage } = require("./live-data-core.js");
+const { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl, spotsForAi, localSpotPage, askFallbackNote } = require("./live-data-core.js");
 
 const PACKING = [
   { category: "달리면서 먹을 것", icon: "🍊", items: [
@@ -135,4 +135,18 @@ test("localSpotPage: 서버 /bike/spots 와 같은 모양으로 쪽을 나눔", 
   const p3 = localSpotPage(list, "8", 4);
   assert.deepStrictEqual(p3, { items: [8, 9], total: 10, next_cursor: null });
   assert.deepStrictEqual(localSpotPage([], null, 4), { items: [], total: 0, next_cursor: null });
+});
+
+// ── AI 질문 자동 답변의 까닭: 키가 있는데 "AI 연결 전" 이라고 하지 않기 ──
+test("askFallbackNote: 서버가 준 까닭마다 다른 안내", () => {
+  assert.match(askFallbackNote(502, { error: "ai_failed", reason: "slow" }), /늦어/);
+  assert.match(askFallbackNote(502, { error: "ai_failed", reason: "busy" }), /붐벼/);
+  assert.match(askFallbackNote(502, { error: "ai_failed" }), /답하지 못해/);
+  assert.match(askFallbackNote(503, { error: "no_key" }), /AI 연결 전/);
+  assert.match(askFallbackNote(413, { error: "too_large" }), /너무 커서/);
+  assert.match(askFallbackNote(429, { error: "limit", message: "AI 에게 너무 빨리 물어봤어요." }), /^AI 에게 너무 빨리 물어봤어요\. 그동안은/);
+  assert.match(askFallbackNote(0), /닿지 못해/);
+  for (const [st, b] of [[502, { error: "ai_failed", reason: "slow" }], [413, {}], [0, undefined], [500, {}]]) {
+    assert.doesNotMatch(askFallbackNote(st, b), /연결 전/);
+  }
 });

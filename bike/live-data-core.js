@@ -126,6 +126,23 @@ function localSpotPage(list, cursor, size) {
   return { items, total: list.length, next_cursor: start + size < list.length ? String(start + size) : null };
 }
 
+// ── AI 질문이 자동 답변으로 바뀐 까닭 (2026-12-08) ──
+// 예전엔 늘 "AI 연결 전이라…" 라고 했는데, 키가 있어도 AI 가 늦거나 붐비면 같은 말이 떠서 헷갈렸습니다.
+// status: 서버 응답 번호(서버에 닿지 못했으면 0) · body: 서버가 준 내용 (bike/api/ask.py 의 error·reason·message)
+function askFallbackNote(status, body = {}) {
+  const again = "잠시 뒤 다시 물어봐 주세요.";
+  if (body.error === "limit" && body.message) return `${body.message} 그동안은 사이트 자료로 답해요`;
+  if (body.error === "ai_failed") {
+    if (body.reason === "slow") return `AI 답이 늦어 사이트 자료로 먼저 답했어요. ${again}`;
+    if (body.reason === "busy") return `AI 가 지금 붐벼 사이트 자료로 먼저 답했어요. ${again}`;
+    return `AI 가 답하지 못해 사이트 자료로 답했어요. ${again}`;
+  }
+  if (body.error === "no_key") return "AI 연결 전이라 사이트 자료로 계산했어요";
+  if (status === 413) return "질문 자료가 너무 커서 사이트 자료로 답했어요";
+  if (!status) return "AI 서버에 닿지 못해 사이트 자료로 답했어요";
+  return `AI 서버가 답하지 못해(${status}) 사이트 자료로 답했어요`;
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl, spotsForAi, localSpotPage };
+  module.exports = { formatMinutes, packingFromServer, checkpointsFromServer, segmentsFromServer, safeText, safeUrl, spotsForAi, localSpotPage, askFallbackNote };
 }

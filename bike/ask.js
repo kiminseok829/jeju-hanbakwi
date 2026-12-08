@@ -302,7 +302,7 @@ function renderAnswer({ answer, refs, source, model, note }) {
   const valid = [...new Set(refs)].filter((id) => REFS[id]).slice(0, 5);
   const head = source === "ai"
     ? `<span class="ai-badge">AI</span><b>AI 답변</b><span>· ${esc(model || "Gemini")} · 틀릴 수 있으니 중요한 건 출발 전 확인하세요</span>`
-    : `<span class="ai-badge" style="background:#8d959c">자동</span><b>자동 답변</b><span>· ${note ? `${esc(note)} 그동안은 사이트 자료로 답해요` : "AI 연결 전이라 사이트 자료로 계산했어요"}</span>`;
+    : `<span class="ai-badge" style="background:#8d959c">자동</span><b>자동 답변</b><span>· ${esc(note || askFallbackNote(0))}</span>`;
   box.innerHTML = `
     <div class="answer-head">${head}</div>
     <p class="answer-text"></p>
@@ -347,9 +347,9 @@ async function ask(question) {
       body: JSON.stringify({ question: q, facts: buildFacts() }),
     });
     if (!res.ok) {
-      // 사용량 한도에 걸리면 서버가 까닭을 적어 보냅니다. 자동 답변을 주면서 그 까닭도 알려 줍니다.
+      // 서버가 준 까닭(한도·AI 늦음·붐빔·자료 너무 큼·키 없음)으로 자동 답변의 안내 문구를 만듭니다.
       const err = await res.json().catch(() => ({}));
-      throw Object.assign(new Error(res.status), { note: err.error === "limit" ? err.message : "" });
+      throw Object.assign(new Error(res.status), { note: askFallbackNote(res.status, err) });
     }
     const data = await res.json();
     // AI 가 관련 항목을 못 고르면 사이트 자료로 고른 목록을 대신 붙입니다.
@@ -357,7 +357,7 @@ async function ask(question) {
     renderAnswer(data);
   } catch (e) {
     // 서버가 없거나(파일로 직접 연 경우), 키가 없거나, AI 가 실패하거나, 사용량 한도면 자동 답변
-    renderAnswer({ ...localAnswer(q), source: "local", note: e.note });
+    renderAnswer({ ...localAnswer(q), source: "local", note: e.note || askFallbackNote(0) });
   }
 }
 

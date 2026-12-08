@@ -10,6 +10,7 @@
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler
@@ -24,7 +25,16 @@ except ImportError:
 # 3.5-flash-lite 는 3~5초에 사이트 자료를 잘 반영해 답해서 lite 를 먼저 씁니다.
 # 다른 모델을 먼저 쓰고 싶으면 환경 변수 BIKE_GEMINI_MODEL 에 이름을 넣습니다.
 MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
-TRY_TIMEOUT = 10     # 모델 하나를 기다리는 시간(초) — 넘으면 다음 모델로
+TRY_TIMEOUT = 10     # 모델 하나를 기다리는 시간(초) — 넘으면 다음 모델로 (질문 /api/ask 는 아래 ASK_ 값을 씀)
+# 2026-12-08 다시 잼: lite 는 보통 4~6초인데 가끔 10초를 넘기거나 503(붐빔). 다음 차례 3.5-flash 는 "생각하기" 가 켜져
+# 17~21초라 10초 안에 한 번도 답하지 못했어요 → 둘 다 실패해 자동 답변. 그래서
+#   - 질문은 모델마다 10초가 아니라 "전체 22초" 안에서 나눠 씁니다 (Vercel 함수 한도 30초, vercel.json).
+#   - 3.5-flash 는 생각하기를 끄면 8초 안팎이라 끄고 부릅니다. lite 는 이 설정을 주면 400 이라 주지 않습니다.
+ASK_TOTAL_WAIT = 22   # 질문 하나에 AI 를 기다리는 전체 시간(초)
+ASK_TRY_MAX = 13      # 그중 모델 하나에 주는 최대 시간 — lite 가 늦어도 다음 모델 몫(약 9초)이 남게
+ASK_TRY_MIN = 4       # 남은 시간이 이보다 적으면 다음 모델을 부르지 않음 (어차피 못 받음)
+NO_THINKING = {"gemini-3.5-flash"}  # 생각하기를 끄고 부를 모델
+ASK_MAX_TOKENS = 800  # 답은 보통 150~200 토큰. 길게 늘어지지 않게
 MAX_QUESTION = 200    # 질문 글자 수 제한 — 긴 글로 AI 비용을 키우지 못하게
 MAX_FACTS = 30_000    # 화면이 보내는 사이트 자료 크기 제한
 
@@ -40,12 +50,18 @@ SYSTEM_PROMPT = """너는 제주 자전거 일주를 잘 아는 친절한 여행
 - 반드시 JSON 한 개로만 답한다: {"answer": "...", "refs": ["id", ...]}"""
 
 
-def gemini_json(system: str, text: str, key: str, model: str, timeout: float = TRY_TIMEOUT) -> dict:
-    """Gemini 에 묻고 JSON 으로 받은 답을 dict 로 돌려줍니다. (/api/ask 와 /api/plan 이 함께 씁니다)"""
+def gemini_json(system: str, text: str, key: str, model: str, timeout: float = TRY_TIMEOUT, fast: bool = False) -> dict:
+    """Gemini 에 묻고 JSON 으로 받은 답을 dict 로 돌려줍니다. (/api/ask 와 /api/plan 이 함께 씁니다)
+    fast: 짧은 답을 빨리 받기 (질문용) — 답 길이를 줄이고, NO_THINKING 모델은 생각하기를 끕니다."""
+    config = {"responseMimeType": "application/json", "temperature": 0.3}
+    if fast:
+        config["maxOutputTokens"] = ASK_MAX_TOKENS
+        if model in NO_THINKING:
+            config["thinkingConfig"] = {"thinkingBudget": 0}
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": text}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
+        "generationConfig": config,
     }
     request = urllib.request.Request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -64,8 +80,8 @@ def models_to_try(model: str) -> list[str]:
     return ([model] if model else []) + [m for m in MODELS if m != model]
 
 
-def ask_gemini(question: str, facts: str, key: str, model: str) -> dict:
-    result = gemini_json(SYSTEM_PROMPT, f"FACTS:\n{facts}\n\n질문: {question}", key, model)
+def ask_gemini(question: str, facts: str, key: str, model: str, timeout: float = TRY_TIMEOUT) -> dict:
+    result = gemini_json(SYSTEM_PROMPT, f"FACTS:\n{facts}\n\n질문: {question}", key, model, timeout=timeout, fast=True)
     answer = str(result.get("answer", "")).strip()
     refs = [str(r) for r in result.get("refs", []) if isinstance(r, (str, int))][:5]
     if not answer:
@@ -94,16 +110,29 @@ def handle_ask(raw: bytes, key: str, model: str, limit) -> tuple[int, dict]:
     reason = limit()
     if reason != "ok":
         return blocked(reason)
+    # reason: 화면이 자동 답변에 까닭을 알려 주려고 — slow(늦음) · busy(Gemini 붐빔·할당량) · error(그 밖)
+    deadline = time.monotonic() + ASK_TOTAL_WAIT
+    why = "slow"
     for m in models_to_try(model):
+        left = deadline - time.monotonic()
+        if left < ASK_TRY_MIN:
+            break
         try:
-            return 200, ask_gemini(question, facts, key, m)
+            return 200, ask_gemini(question, facts, key, m, timeout=min(ASK_TRY_MAX, left))
         except urllib.error.HTTPError as e:
             print(f"[AI] {m} 오류 {e.code}", flush=True)  # 응답 본문에 키가 섞일 수 있어 코드만 남깁니다.
+            why = "busy" if e.code in (429, 503) else "error"
             if e.code in (400, 401, 403):
                 break  # 키가 틀렸거나 막힌 경우 — 다른 모델로 바꿔도 같으므로 멈춤
         except Exception as e:  # 시간 초과, 네트워크 끊김, 형식이 틀린 답 등 → 다음 모델
             print(f"[AI] {m} 실패: {type(e).__name__}", flush=True)
-    return 502, {"error": "ai_failed"}
+            why = "slow" if is_timeout(e) else "error"
+    return 502, {"error": "ai_failed", "reason": why}
+
+
+def is_timeout(e: Exception) -> bool:
+    """기다리다 끊김인지. 읽다 끊기면 TimeoutError, 연결하다 끊기면 URLError 안에 들어 있습니다."""
+    return isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
 
 
 def vercel_limit(h: BaseHTTPRequestHandler):
